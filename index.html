@@ -454,6 +454,30 @@ h1 span { color: var(--purple); }
 #un details { background: var(--paper); border: 3px solid var(--ink); padding: 8px 12px; margin-bottom: 12px; }
 #un summary { font-weight: 900; cursor: pointer; }
 #un .nm { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; font-size: .85rem; font-weight: 700; }
+/* 天下取り */
+#mapCv { display: block; width: 100%; height: auto; border: 3px solid var(--ink); image-rendering: pixelated; cursor: pointer; background: #9CC9E8; }
+.mapinfo { margin-top: 10px; font-size: .9rem; font-weight: 700; }
+.mapinfo b.nn { font-family: var(--f-display); font-weight: 400; font-size: 1.15rem; }
+.wbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.wbtn { background: var(--gold); color: var(--on-gold); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 6px 12px; font-family: var(--f-body); font-weight: 900; font-size: .88rem; }
+.wbtn.sub { background: var(--paper); color: var(--ink); }
+.wbtn.bad { background: var(--ng); color: var(--on-ng); }
+.wbtn:disabled { opacity: .5; }
+.nlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.nlist li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-weight: 900; font-size: .9rem; }
+.nlist li i { width: 14px; height: 14px; border: 2px solid var(--ink); }
+.nlist li small { font-weight: 700; }
+.wrow { padding: 8px 0; border-top: 1px solid rgba(128,128,128,.4); font-size: .88rem; font-weight: 700; }
+.wrow:first-of-type { border-top: 0; }
+.wrow b { font-weight: 900; }
+.ccard .inv { display: flex; gap: 8px; margin-top: 8px; }
+.ccard .inv input { flex: 1; min-width: 0; padding: 6px 8px; border: 3px solid var(--ink); background: var(--paper); color: var(--ink); font: inherit; font-weight: 700; }
+.warscore { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; text-align: center; font-weight: 900; }
+.warscore b { font-family: var(--f-display); font-weight: 400; font-size: 1.8rem; }
+.warscore .me { color: var(--purple); }
+.war-msg { min-height: 1.4em; margin: 12px 0 0; font-weight: 900; }
+.war-end { margin-top: 16px; }
+.war-end .big { font-family: var(--f-display); font-size: 2rem; margin: 0 0 6px; }
 .bk-stat { margin: 6px 4px 0 0; font-size: .8rem; font-weight: 900; }
 .bk-stat.low { color: var(--ng); }
 
@@ -565,6 +589,14 @@ h1 span { color: var(--purple); }
       </button>
     </div>
 
+    <h2 class="home-h">天下取り</h2>
+    <div class="modes">
+      <button class="mode battle" id="openWorld" type="button">
+        <span class="big">領土戦へ</span>
+        <span class="sub" id="worldSub"></span>
+      </button>
+    </div>
+
     <h2 class="home-h">忘却曲線</h2>
     <div class="modes">
       <button class="mode practice" id="openDue" type="button">
@@ -605,6 +637,43 @@ h1 span { color: var(--purple); }
     <h2 class="home-h">ランキング</h2>
     <p class="rank-note" id="rankNote">読み込み中…</p>
     <ol class="ranklist" id="rankList"></ol>
+  </section>
+
+  <!-- WORLD -->
+  <section id="world" hidden>
+    <div class="topbar">
+      <button class="back" id="worldBack" type="button">← ホーム</button>
+      <p class="count" id="worldCount"></p>
+    </div>
+    <h2 class="home-h">天下取り　<small>解いた単語の数だけ領土が広がる</small></h2>
+    <div class="ccard">
+      <canvas id="mapCv" width="480" height="320" role="img" aria-label="架空の大陸の地図"></canvas>
+      <div class="mapinfo" id="mapInfo">地図の国をタップすると、くわしく見られます。</div>
+    </div>
+    <p class="acc-msg" id="worldMsg" role="status"></p>
+    <div id="worldMe"></div>
+    <div class="ccard"><p class="lab">国の一覧（面積の大きい順）</p><ol class="nlist" id="nationList"></ol></div>
+    <p class="acc-note">面積は、解いた単語の合計 ÷ 2 マス（同盟した仲間の分も足されます）に、戦争の戦果を足し引きしたものです。戦争に勝つと、負けた国の領域の30%を得ます。</p>
+  </section>
+
+  <!-- WAR -->
+  <section id="war" hidden>
+    <div class="topbar">
+      <button class="back" id="warBack" type="button">← 地図へ</button>
+      <p class="count" id="warCount"></p>
+    </div>
+    <p class="stageline" id="warLine"></p>
+    <div class="ccard warscore"><span id="warA"></span><b id="warScore">0 − 0</b><span id="warB"></span></div>
+    <div class="timer" id="warTimer"><div class="tbar"><i id="warFill"></i></div><b id="warNum"></b></div>
+    <p class="line" id="warQ"></p>
+    <p class="prompt" id="warPrompt"></p>
+    <div class="choices" id="warChoices"></div>
+    <p class="war-msg" id="warMsg" role="status"></p>
+    <div class="war-end" id="warEnd" hidden>
+      <p class="big" id="warEndT"></p>
+      <p id="warEndS"></p>
+      <button class="slot-go" id="warEndBtn" type="button">地図へもどる</button>
+    </div>
   </section>
 
   <!-- CURVE -->
@@ -2990,7 +3059,7 @@ h1 span { color: var(--purple); }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function show(id) {
-    ["home", "stages", "ranking", "practice", "book", "curve", "quiz", "result"].forEach(function (s) { $(s).hidden = (s !== id); });
+    ["home", "stages", "ranking", "practice", "book", "curve", "world", "war", "quiz", "result"].forEach(function (s) { $(s).hidden = (s !== id); });
     $("badge").hidden = id === "home";
     window.scrollTo(0, 0);
   }
@@ -3670,6 +3739,408 @@ h1 span { color: var(--purple); }
   $("curveSlider").addEventListener("change", function () { drawCurve(); });
   $("openDue").addEventListener("click", startDue);
 
+  /* ---------- 天下取り：地図・同盟・戦争 ---------- */
+  var MAP_W = 60, MAP_H = 40, CELL = 8, WAR_NQ = 10, WAR_MS = 12000;
+  var landMask = null, world = null, meInfo = null, selNation = null, ownArr = [], warCtx = null, worldMsgT = 0;
+  function hueOf(id) { return (id * 137) % 360; }
+  function nationColor(id, l) { return "hsl(" + hueOf(id) + ",65%," + (l || 56) + "%)"; }
+  function myNationId() { return meInfo && meInfo.nation ? meInfo.nation.id : null; }
+  function wmsg(t) { $("worldMsg").textContent = t || ""; clearTimeout(worldMsgT); if (t) worldMsgT = setTimeout(function () { $("worldMsg").textContent = ""; }, 6000); }
+  function auth(extra) { var o = { p_id: player.key, p_ph: player.ph }; for (var k in extra) o[k] = extra[k]; return o; }
+
+  async function loadWorld() {
+    try { if (!landMask) landMask = await rpc("kb_land_mask", {}); world = await rpc("kb_world", {}); return true; }
+    catch (e) { return false; }
+  }
+  async function loadMe() {
+    if (!player || !dbApi) { meInfo = null; return; }
+    try { meInfo = await rpc("kb_me", auth({})); } catch (e) { meInfo = null; }
+  }
+  function paintWorldSub() {
+    var el = $("worldSub");
+    if (!el) return;
+    var base = "解いた単語の数だけ領土が広がる。同盟を組んで、戦争で奪い合おう。";
+    if (!meInfo || !meInfo.nation) { el.textContent = base; return; }
+    var att = (meInfo.wars || []).some(function (w) { return (w.status === "lobby" || w.status === "open") && (w.side === "b" || w.side === "tb"); });
+    var inv = (meInfo.invites || []).length;
+    el.textContent = (att ? "⚔ 攻撃を受けています！　" : "") + (inv ? "同盟の誘いが " + inv + " 件。　" : "") + "あなたの国：" + meInfo.nation.name + "（" + meInfo.nation.cells + "マス）";
+  }
+
+  function drawMap() {
+    var cv = $("mapCv"), g = cv.getContext("2d");
+    g.fillStyle = "#9CC9E8"; g.fillRect(0, 0, cv.width, cv.height);
+    if (!landMask) return;
+    var mine = myNationId(), N = MAP_W * MAP_H, i, x, y;
+    ownArr = new Array(N).fill(0);
+    if (world) world.cells.forEach(function (c) { ownArr[c[0]] = c[1]; });
+    function land(j) { return j >= 0 && j < N && landMask.charAt(j) === "1"; }
+    for (i = 0; i < N; i++) {
+      if (!land(i)) continue;
+      x = i % MAP_W; y = (i / MAP_W) | 0;
+      g.fillStyle = ownArr[i] ? nationColor(ownArr[i], ownArr[i] === mine ? 48 : 60) : "#E8DDB5";
+      g.fillRect(x * CELL, y * CELL, CELL, CELL);
+    }
+    function edge(x1, y1, x2, y2, col, w) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+    for (i = 0; i < N; i++) {
+      if (!land(i)) continue;
+      x = i % MAP_W; y = (i / MAP_W) | 0;
+      var px = x * CELL, py = y * CELL;
+      var nb = [[x < MAP_W - 1 ? i + 1 : -1, px + CELL, py, px + CELL, py + CELL], [i + MAP_W, px, py + CELL, px + CELL, py + CELL],
+                [x > 0 ? i - 1 : -1, px, py, px, py + CELL], [i - MAP_W, px, py, px + CELL, py]];
+      nb.forEach(function (n) {
+        if (!land(n[0])) edge(n[1], n[2], n[3], n[4], "rgba(70,50,20,.65)", 1);
+        else if (ownArr[n[0]] !== ownArr[i]) {
+          var sel = selNation && (ownArr[i] === selNation || ownArr[n[0]] === selNation);
+          edge(n[1], n[2], n[3], n[4], sel ? "#F2B705" : "rgba(30,15,50,.55)", sel ? 2 : 1);
+        }
+      });
+    }
+    if (world) {
+      var sx = {}, sy = {}, cn = {};
+      world.cells.forEach(function (c) { var n = c[1]; sx[n] = (sx[n] || 0) + c[0] % MAP_W; sy[n] = (sy[n] || 0) + ((c[0] / MAP_W) | 0); cn[n] = (cn[n] || 0) + 1; });
+      g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+      world.nations.forEach(function (n) {
+        if (n.cap != null) {
+          var cx = (n.cap % MAP_W) * CELL + CELL / 2, cy = ((n.cap / MAP_W) | 0) * CELL + CELL / 2;
+          g.beginPath(); g.arc(cx, cy, 2.6, 0, 6.3); g.fillStyle = "#fff"; g.fill(); g.strokeStyle = "#1B1030"; g.lineWidth = 1.2; g.stroke();
+        }
+        if ((cn[n.id] || 0) >= 4) {
+          var lx = sx[n.id] / cn[n.id] * CELL + CELL / 2, ly = sy[n.id] / cn[n.id] * CELL + CELL / 2 + 8;
+          g.font = "bold " + (cn[n.id] >= 30 ? 14 : 11) + "px sans-serif";
+          var t = n.name.replace(/の国$/, "");
+          g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.9)"; g.strokeText(t, lx, ly);
+          g.fillStyle = n.id === mine ? "#5B33B0" : "#1B1030"; g.fillText(t, lx, ly);
+        }
+      });
+    }
+  }
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function btn(label, act, data, cls) {
+    var b = el("button", "wbtn" + (cls ? " " + cls : ""), label); b.type = "button"; b.dataset.act = act;
+    if (data) for (var k in data) b.dataset[k] = data[k];
+    return b;
+  }
+  function nationById(id) { return world && world.nations.filter(function (n) { return n.id === id; })[0]; }
+
+  function renderMapInfo() {
+    var box = $("mapInfo");
+    box.innerHTML = "";
+    var n = selNation ? nationById(selNation) : null;
+    if (!n) { box.textContent = "地図の国をタップすると、くわしく見られます。"; return; }
+    var t = el("div"); var b = el("b", "nn", n.name); t.appendChild(b);
+    t.appendChild(document.createTextNode("　" + n.cells + "マス・単語 " + n.words + "語"));
+    box.appendChild(t);
+    box.appendChild(el("div", "", "メンバー：" + (n.members || []).join("、")));
+    var mine = n.id === myNationId();
+    if (mine) box.appendChild(el("div", "", "あなたの国です。"));
+    else if (player && dbApi) {
+      var row = el("div", "wbtns");
+      row.appendChild(btn("リアルタイムで挑む", "declare", { id: n.id, mode: "live" }));
+      row.appendChild(btn("非同期で挑む", "declare", { id: n.id, mode: "async" }, "sub"));
+      box.appendChild(row);
+    } else box.appendChild(el("div", "acc-note", "戦争を挑むには、ホームでログインしてください。"));
+  }
+
+  function warLabel(w) {
+    var mine = w.side === "a" || w.side === "b" ? true : false;
+    var att = w.side === "a" || w.side === "ta";
+    var other = att ? w.def_name : w.att_name;
+    var kind = w.mode === "live" ? "リアルタイム" : "非同期";
+    var row = el("div", "wrow");
+    var head = el("div"); head.appendChild(el("b", "", (att ? "攻撃 → " : "防衛 ← ") + other)); head.appendChild(document.createTextNode("　" + kind));
+    row.appendChild(head);
+    var acts = el("div", "wbtns");
+    var line = "";
+    if (w.status === "lobby") {
+      if (att) { line = "相手の参戦を待っています（3分以内）。"; acts.appendChild(btn("戦場へ", "live", { id: w.id })); }
+      else { line = w.att_pname + " が攻めてきた！　参戦できます（3分以内）。"; acts.appendChild(btn("参戦する", "join", { id: w.id }, "bad")); }
+    } else if (w.status === "att_play") {
+      line = "10問を解いて、挑戦状を出そう。"; acts.appendChild(btn("10問を解く", "async-att", { id: w.id }));
+    } else if (w.status === "open") {
+      if (att) line = "相手の応戦待ち（24時間以内）。";
+      else { line = w.att_pname + " が挑戦状を出した！　同じ10問を解いて受けて立とう。"; acts.appendChild(btn("受けて立つ", "async-def", { id: w.id }, "bad")); }
+    } else if (w.status === "live") {
+      line = "戦闘中！"; acts.appendChild(btn("戦場へ", "live", { id: w.id }));
+    } else if (w.status === "done") {
+      var won = (w.winner === "att" && att) || (w.winner === "def" && !att);
+      line = w.winner === "draw" ? "引き分け（" + w.pa + "−" + w.pb + "）。領域は動かず。" :
+        (won ? "勝利！ " : "敗北… ") + (att ? w.pa + "−" + w.pb : w.pb + "−" + w.pa) + "　領域 " + (won ? "+" : "−") + w.loot + "マス";
+    }
+    row.appendChild(el("div", "", line));
+    if (acts.childNodes.length) row.appendChild(acts);
+    return row;
+  }
+
+  function renderWorldMe() {
+    var box = $("worldMe");
+    box.innerHTML = "";
+    if (!player || !dbApi) { var c0 = el("div", "ccard"); c0.appendChild(el("p", "lab", "自分の国")); c0.appendChild(el("p", "acc-note", "ホームでログインすると、自分の国が持てます。解いた単語の数だけ領土が広がります。")); box.appendChild(c0); return; }
+    if (!meInfo || !meInfo.nation) { var c1 = el("div", "ccard"); c1.appendChild(el("p", "acc-note", "自分の国を読み込めませんでした。")); box.appendChild(c1); return; }
+    var n = meInfo.nation, card = el("div", "ccard");
+    card.appendChild(el("p", "lab", "あなたの国：" + n.name));
+    var words = n.members.reduce(function (a, m) { return a + m.words; }, 0);
+    card.appendChild(el("p", "sub", "面積 " + n.cells + " マス（単語 " + words + " 語 → " + Math.ceil(words / 2) + " マス" + (n.delta ? "　戦果 " + (n.delta > 0 ? "+" : "") + n.delta : "") + "）"));
+    card.appendChild(el("p", "sub", "メンバー：" + n.members.map(function (m) { return m.name + "（" + m.words + "語）"; }).join("、")));
+    var inv = el("div", "inv"); var inp = el("input"); inp.id = "invName"; inp.maxLength = 12; inp.placeholder = "同盟に誘う人の名前"; inv.appendChild(inp);
+    inv.appendChild(btn("同盟に誘う", "invite")); card.appendChild(inv);
+    if (n.members.length > 1) { var lv = el("div", "wbtns"); lv.appendChild(btn("同盟を抜ける", "leave", null, "sub")); card.appendChild(lv); }
+    box.appendChild(card);
+    if ((meInfo.invites || []).length) {
+      var c2 = el("div", "ccard"); c2.appendChild(el("p", "lab", "同盟のお誘い"));
+      meInfo.invites.forEach(function (v) {
+        var r = el("div", "wrow"); r.appendChild(el("div", "", v.from + " さんの「" + v.nation + "」から。入ると、あなたの領土はその国に合流します。"));
+        var a = el("div", "wbtns"); a.appendChild(btn("同盟に入る", "accept", { id: v.id })); a.appendChild(btn("ことわる", "decline", { id: v.id }, "sub")); r.appendChild(a); c2.appendChild(r);
+      });
+      box.appendChild(c2);
+    }
+    var c3 = el("div", "ccard"); c3.appendChild(el("p", "lab", "戦争"));
+    if (!(meInfo.wars || []).length) c3.appendChild(el("p", "acc-note", "いま戦争はありません。地図の国をタップして、挑んでみよう。"));
+    (meInfo.wars || []).forEach(function (w) { c3.appendChild(warLabel(w)); });
+    box.appendChild(c3);
+  }
+
+  function renderNationList() {
+    var ol = $("nationList"); ol.innerHTML = "";
+    var ns = world ? world.nations.slice().sort(function (a, b) { return b.cells - a.cells || a.id - b.id; }) : [];
+    if (!ns.length) ol.appendChild(el("li", "", "まだ国がありません。ログインして単語を解くと、最初の国ができます。"));
+    ns.forEach(function (n, k) {
+      var li = el("li"); var sw = el("i"); sw.style.background = nationColor(n.id);
+      var nm = el("span", "", (k + 1) + ". " + n.name + (n.id === myNationId() ? "（あなた）" : ""));
+      var ct = el("small", "", n.cells + "マス・" + (n.members || []).length + "人");
+      li.appendChild(sw); li.appendChild(nm); li.appendChild(ct);
+      li.style.cursor = "pointer";
+      li.addEventListener("click", function () { selNation = n.id; renderMapInfo(); drawMap(); });
+      ol.appendChild(li);
+    });
+  }
+
+  function renderWorld() {
+    $("worldCount").textContent = world ? "国 " + world.nations.length + " つ" : "";
+    drawMap(); renderMapInfo(); renderWorldMe(); renderNationList(); paintWorldSub();
+  }
+  async function refreshWorld() {
+    var ok = await loadWorld();
+    await loadMe();
+    if (!ok) wmsg("地図を読み込めませんでした。通信状態を確かめてください。");
+    if (!$("world").hidden) renderWorld();
+    paintWorldSub();
+  }
+
+  $("openWorld").addEventListener("click", function () {
+    if (!dbApi) { $("worldSub").textContent = "いまは使えません。通信状態を確かめてください。"; return; }
+    selNation = null; show("world"); renderWorld(); refreshWorld();
+  });
+  $("worldBack").addEventListener("click", function () { renderHome(); show("home"); });
+  $("mapCv").addEventListener("click", function (e) {
+    var r = $("mapCv").getBoundingClientRect();
+    var x = Math.floor((e.clientX - r.left) / r.width * MAP_W), y = Math.floor((e.clientY - r.top) / r.height * MAP_H);
+    var o = ownArr[y * MAP_W + x] || 0;
+    selNation = o || null; renderMapInfo(); drawMap();
+  });
+
+  var ERRS = { busy: "いまほかの国に戦争を仕掛けています。終わってから挑んでください。", already: "この国とは、すでに戦争中です。", cooldown: "この国とは30分以内に戦いました。少し待ってください。",
+    self: "自分の国には挑めません。", nonation: "その国は見つかりませんでした。", gone: "その戦争はもう終わっています。" };
+  var INVERRS = { nouser: "その名前の人が見つかりません。", self: "自分は誘えません。", same: "すでに同じ国にいます。", full: "この国は8人までです。" };
+
+  async function worldAct(a, d) {
+    if (!player || !dbApi) return;
+    try {
+      if (a === "invite") {
+        var nm = ($("invName").value || "").trim(); if (!nm) { wmsg("誘う人の名前を入れてください。"); return; }
+        var r = await rpc("kb_invite", auth({ p_name: nm })); wmsg(r === "ok" ? "「" + nm + "」さんを同盟に誘いました。承諾されると領土が合流します。" : (INVERRS[r] || "誘えませんでした。"));
+      } else if (a === "accept") {
+        var r2 = await rpc("kb_accept", auth({ p_invite: +d.id })); wmsg(r2 === "ok" ? "同盟が成立しました！領土が合流します。" : r2 === "full" ? "その国は8人までです。" : "そのお誘いはもう無効です。");
+      } else if (a === "decline") { await rpc("kb_decline", auth({ p_invite: +d.id })); }
+      else if (a === "leave") {
+        if (!window.confirm("同盟を抜けますか？（領土は、あなたの単語の分だけ新しい国になります）")) return;
+        var r3 = await rpc("kb_leave", auth({})); wmsg(r3 === "ok" ? "同盟を抜けて、新しい国をつくりました。" : r3 === "war" ? "戦争中は抜けられません。" : "抜けられませんでした。");
+      } else if (a === "declare") {
+        var r4 = await rpc("kb_war_declare", auth({ p_target: +d.id, p_mode: d.mode }));
+        if (r4.err) { wmsg(ERRS[r4.err] || "宣戦できませんでした。"); return; }
+        await loadMe();
+        if (d.mode === "async") playAsync(r4.war, "att"); else enterLive(r4.war.id);
+        return;
+      } else if (a === "join") {
+        var r5 = await rpc("kb_war_join", auth({ p_war: +d.id }));
+        if (r5.err) { wmsg(ERRS[r5.err] || "参戦できませんでした。"); await refreshWorld(); return; }
+        enterLive(+d.id); return;
+      } else if (a === "live") { enterLive(+d.id); return; }
+      else if (a === "async-att" || a === "async-def") {
+        var w = ((meInfo && meInfo.wars) || []).filter(function (x) { return x.id === +d.id; })[0];
+        if (!w) { await refreshWorld(); return; }
+        playAsync(w, a === "async-att" ? "att" : "def"); return;
+      }
+    } catch (e) { wmsg("通信できませんでした。少し待ってからもう一度お試しください。"); }
+    await refreshWorld();
+  }
+  $("world").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act]");
+    if (b && !b.disabled) worldAct(b.dataset.act, b.dataset);
+  });
+
+  /* ----- 戦争：問題（両者で同じになるよう seed から作る） ----- */
+  function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function seededShuffle(arr, r) { var a = arr.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function warQuestions(seed, poolMax) {
+    var pool = Q.filter(function (q) { return q.s <= poolMax; });
+    return seededShuffle(pool, mulberry(seed)).slice(0, WAR_NQ).map(function (q, k) {
+      var opts = q.c.slice(0, 3).map(function (c, i) { var o = typeof c === "string" ? { t: c } : { t: c.t }; o.ok = i === 0; return o; });
+      return { q: q, opts: seededShuffle(opts, mulberry(seed + k * 7919 + 1)) };
+    });
+  }
+  function paintWarQ(item, k, onPick) {
+    var q = item.q;
+    $("warQ").innerHTML = esc(q.line).replace(/\[\[(.+?)\]\]/g, "<mark>$1</mark>");
+    $("warPrompt").textContent = "黄色の言葉の意味を答えよ";
+    $("warCount").textContent = "第 " + (k + 1) + " 問 / 全 " + WAR_NQ + " 問";
+    var box = $("warChoices"); box.innerHTML = "";
+    item.opts.forEach(function (o, i) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "choice"; b.dataset.ok = o.ok ? "1" : "0";
+      b.innerHTML = '<span class="n">' + (i + 1) + '</span><span class="t"><b>「' + esc(o.t) + '」</b>' + esc(q.suffix) + '</span>';
+      b.addEventListener("click", function () { onPick(o.ok, b); });
+      box.appendChild(b);
+    });
+  }
+  function lockWarChoices(pick) {
+    $("warChoices").querySelectorAll(".choice").forEach(function (b) {
+      b.disabled = true;
+      if (b.dataset.ok === "1") b.classList.add("correct"); else if (b === pick) b.classList.add("wrong"); else b.classList.add("dim");
+    });
+  }
+  function warScreen(line, nameA, nameB) {
+    $("warLine").textContent = line; $("warA").textContent = nameA; $("warB").textContent = nameB; $("warScore").textContent = "0 − 0";
+    $("warQ").textContent = ""; $("warPrompt").textContent = ""; $("warChoices").innerHTML = ""; $("warMsg").textContent = ""; $("warEnd").hidden = true;
+    $("warCount").textContent = ""; $("warTimer").hidden = false; $("warFill").style.width = "100%"; $("warNum").textContent = "";
+    $("warA").className = "me"; $("warB").className = "";
+    show("war");
+  }
+  function warStop() {
+    if (warCtx) { clearTimeout(warCtx.poll); clearInterval(warCtx.tick); clearTimeout(warCtx.to); warCtx.over = true; }
+    warCtx = null;
+  }
+  function showWarResult(w) {
+    var att = w.side === "a" || w.side === "ta", won = (w.winner === "att" && att) || (w.winner === "def" && !att);
+    var my = att ? w.pa : w.pb, their = att ? w.pb : w.pa;
+    $("warTimer").hidden = true; $("warPrompt").textContent = ""; $("warQ").textContent = ""; $("warChoices").innerHTML = ""; $("warMsg").textContent = "";
+    $("warScore").textContent = my + " − " + their;
+    $("warEndT").textContent = w.winner === "draw" ? "引き分け" : won ? "勝利！" : "敗北…";
+    $("warEndS").textContent = w.winner === "draw" ? "同点のため、領域は動きません。" :
+      won ? "「" + (att ? w.def_name : w.att_name) + "」の領域の30%（" + w.loot + "マス）を得ました。" : "領域の30%（" + w.loot + "マス）を奪われました。";
+    $("warEnd").hidden = false;
+  }
+  $("warBack").addEventListener("click", function () { warStop(); show("world"); renderWorld(); refreshWorld(); });
+  $("warEndBtn").addEventListener("click", function () { warStop(); show("world"); renderWorld(); refreshWorld(); });
+
+  /* ----- 非同期戦：先に10問を解いて記録する ----- */
+  function playAsync(w, role) {
+    warStop();
+    var att = role === "att";
+    var c = warCtx = { mode: "async", id: w.id, qs: warQuestions(w.seed, w.pool_max), res: [], k: 0, t0: 0, over: false };
+    warScreen("非同期戦：対 " + (att ? w.def_name : w.att_name) + "（10問・速く正解するほど有利）", att ? w.att_name : w.def_name, att ? w.def_name : w.att_name);
+    $("warMsg").textContent = "1問あたり12秒。同じ10問を相手も解き、1問ごとに早く正解した方が1点です。";
+    asyncNext();
+  }
+  function asyncNext() {
+    var c = warCtx; if (!c || c.over) return;
+    if (c.k >= WAR_NQ) { asyncSubmit(); return; }
+    paintWarQ(c.qs[c.k], c.k, function (ok, b) { asyncAnswer(ok, b); });
+    c.t0 = Date.now(); c.answered = false;
+    clearInterval(c.tick);
+    c.tick = setInterval(function () {
+      var left = WAR_MS - (Date.now() - c.t0);
+      $("warFill").style.width = Math.max(0, left / WAR_MS * 100) + "%"; $("warNum").textContent = Math.max(0, Math.ceil(left / 1000));
+      $("warTimer").classList.toggle("low", left < 4000);
+      if (left <= 0) asyncAnswer(false, null);
+    }, 100);
+  }
+  function asyncAnswer(ok, b) {
+    var c = warCtx; if (!c || c.over || c.answered) return;
+    c.answered = true; clearInterval(c.tick);
+    var ms = Math.min(WAR_MS, Date.now() - c.t0);
+    c.res.push([!!ok, ok ? ms : WAR_MS]);
+    recordMem(c.qs[c.k].q.w, !!ok, false);
+    lockWarChoices(b);
+    $("warMsg").textContent = ok ? "正解！（" + (ms / 1000).toFixed(1) + "秒）" : (b ? "不正解…" : "時間切れ…");
+    c.k++;
+    c.to = setTimeout(asyncNext, 900);
+  }
+  async function asyncSubmit() {
+    var c = warCtx; if (!c) return;
+    $("warMsg").textContent = "結果を送っています…"; $("warChoices").innerHTML = ""; $("warQ").textContent = ""; $("warPrompt").textContent = ""; $("warTimer").hidden = true;
+    try {
+      var r = await rpc("kb_war_submit", auth({ p_war: c.id, p_res: c.res }));
+      if (r.err) { $("warMsg").textContent = "もう受け付けられませんでした。（期限切れ・相手が先に決着など）"; $("warEnd").hidden = false; $("warEndT").textContent = ""; $("warEndS").textContent = ""; return; }
+      if (r.war.status === "done") showWarResult(r.war);
+      else { $("warEnd").hidden = false; $("warEndT").textContent = "挑戦状を出した"; $("warEndS").textContent = "相手の国が同じ10問を解くと、結果が決まります（24時間以内）。地図の「戦争」欄で確かめられます。"; $("warMsg").textContent = ""; }
+    } catch (e) { $("warMsg").textContent = "送れませんでした。通信状態を確かめて、地図の戦争欄からもう一度どうぞ。"; $("warEnd").hidden = false; }
+  }
+
+  /* ----- リアルタイム戦：同じ問題を早押し。先に正解した方が1点（6点先取か10問で決着） ----- */
+  function enterLive(id) {
+    warStop();
+    var c = warCtx = { mode: "live", id: id, qs: null, shown: -1, pending: -1, startAt: 0, answered: false, last: null, over: false, t0: 0 };
+    warScreen("リアルタイム戦", "あなた", "相手");
+    $("warMsg").textContent = "つないでいます…";
+    $("warTimer").hidden = true;
+    livePoll();
+    c.tick = setInterval(liveTick, 100);
+  }
+  async function livePoll() {
+    var c = warCtx; if (!c || c.over) return;
+    try { var st = await rpc("kb_war_state", auth({ p_war: c.id })); if (c === warCtx && st) liveApply(st); } catch (e) {}
+    if (c === warCtx && !c.over) c.poll = setTimeout(livePoll, 700);
+  }
+  function liveApply(st) {
+    var c = warCtx; if (!c || c.over) return;
+    var a = st.side === "a" || st.side === "ta";
+    var me = a ? st.pa : st.pb, they = a ? st.pb : st.pa;
+    $("warLine").textContent = "リアルタイム戦：" + st.att_name + " 対 " + st.def_name + "（6点先取）";
+    $("warA").textContent = "あなた（" + (a ? st.att_name : st.def_name) + "）"; $("warB").textContent = a ? st.def_name : st.att_name;
+    $("warScore").textContent = me + " − " + they;
+    var prev = c.last; c.last = st;
+    if (st.status === "lobby") { $("warMsg").textContent = "相手の国が参戦するのを待っています…（3分以内）"; return; }
+    if (st.status === "cancelled" || st.status === "expired") { c.over = true; clearTimeout(c.poll); clearInterval(c.tick); $("warMsg").textContent = "相手が現れなかったので、戦争は取りやめになりました。"; $("warEnd").hidden = false; $("warEndT").textContent = ""; $("warEndS").textContent = ""; return; }
+    if (st.status === "live" || st.status === "done") {
+      if (!c.qs) c.qs = warQuestions(st.seed, st.pool_max);
+      // 直前の問題の結果を知らせる
+      if (c.shown >= 0 && st.ans && st.ans[c.shown] && (st.cur !== c.shown || st.status === "done")) {
+        var w = st.ans[c.shown].w, mine = a ? "a" : "b";
+        $("warMsg").textContent = w ? (w === mine ? "あなたが先に正解！" : "相手が先に正解…") : "どちらも正解できず。";
+        lockWarChoices(null);
+      }
+      if (st.status === "done") { c.over = true; clearTimeout(c.poll); clearInterval(c.tick); c.to = setTimeout(function () { showWarResult(st); loadWorld(); loadMe(); }, 1200); return; }
+      if (st.cur !== c.shown && st.cur !== c.pending) { c.pending = st.cur; }
+      if (c.pending === st.cur && c.shown !== st.cur) c.startAt = Date.now() + (st.ms_to_start || 0);
+    }
+  }
+  function liveTick() {
+    var c = warCtx; if (!c || c.over || !c.last) return;
+    var st = c.last;
+    if (c.pending >= 0 && c.pending !== c.shown) {
+      var wait = c.startAt - Date.now();
+      if (wait > 0) { if (c.shown < 0 || !$("warMsg").textContent) $("warMsg").textContent = "開始まで " + Math.ceil(wait / 1000) + " 秒…"; return; }
+      c.shown = c.pending; c.answered = false; c.t0 = Date.now();
+      $("warTimer").hidden = false; $("warMsg").textContent = "";
+      paintWarQ(c.qs[c.shown], c.shown, function (ok, b) { liveAnswer(ok, b); });
+      return;
+    }
+    if (c.shown >= 0 && st.status === "live") {
+      var left = WAR_MS - (Date.now() - c.startAt);
+      $("warFill").style.width = Math.max(0, left / WAR_MS * 100) + "%"; $("warNum").textContent = Math.max(0, Math.ceil(left / 1000));
+      $("warTimer").classList.toggle("low", left < 4000);
+    }
+  }
+  async function liveAnswer(ok, b) {
+    var c = warCtx; if (!c || c.over || c.answered) return;
+    c.answered = true;
+    var q = c.shown;
+    recordMem(c.qs[q].q.w, !!ok, false);
+    lockWarChoices(b);
+    $("warMsg").textContent = ok ? "正解！ 判定中…" : "不正解…　相手の解答を待っています";
+    try { var st = await rpc("kb_war_answer", auth({ p_war: c.id, p_q: q, p_ok: !!ok })); if (c === warCtx && st) liveApply(st); } catch (e) {}
+  }
+
   /* ---------- online: name + 合言葉 login, shared ranking (db capability) ---------- */
   var LOGIN_KEY = "kobun-login";
   var SB_URL = "https://ipztkjhosfkccmrdckhz.supabase.co", SB_KEY = "sb_publishable_Au5EeIpZ0m7GnoSBgtu3nw_Ag91xSRH";
@@ -3716,10 +4187,10 @@ h1 span { color: var(--purple); }
     try {
       var ok = await rpc("kb_save", {
         p_id: player.key, p_ph: player.ph, p_rank: rank, p_correct: player.correctTotal || 0, p_rank_at: player.rankAt,
-        p_data: { stars: stars.slice(), slot: slots[0], met: met.slice(), mem: mem }
+        p_data: { stars: stars.slice(), slot: slots[0], met: met.slice(), mem: mem }, p_words: Object.keys(mem).length
       });
       setSync(ok ? "記録を保存しました" : "記録を保存できませんでした");
-      if (ok) loadRanking();
+      if (ok) { loadRanking(); if (!$("world").hidden && $("war").hidden) refreshWorld(); else loadMe().then(paintWorldSub); }
     } catch (e) {
       setSync("記録を保存できませんでした");
     }
@@ -3766,6 +4237,7 @@ h1 span { color: var(--purple); }
       if (!res || res.status === "bad") { msg.textContent = "この名前はすでに使われています。合言葉が違います。"; return; }
       applyPlayer(res, key, ph);
       queueSync();
+      loadMe().then(paintWorldSub);
       try { localStorage.setItem(LOGIN_KEY, JSON.stringify({ key: key, ph: ph })); } catch (e) {}
       $("loginPass").value = "";
       setSync("");
@@ -3817,6 +4289,7 @@ h1 span { color: var(--purple); }
     try { localStorage.removeItem(LOGIN_KEY); } catch (e) {}
     // この端末の進み具合はその人の記録なので、ログアウトしたら初めの状態に戻す
     rank = 0; stars = []; slots = [{ type: "star", ch: 0 }]; met = []; mem = {};
+    meInfo = null; selNation = null; warStop(); paintWorldSub();
     saveLocalOnly();
     renderAccount();
     renderHome();
@@ -3829,7 +4302,7 @@ h1 span { color: var(--purple); }
     if (!saved || typeof saved.key !== "string" || !/^p[0-9a-f]{32}$/.test(saved.key) || typeof saved.ph !== "string") return;
     try {
       var d = await rpc("kb_get", { p_id: saved.key, p_ph: saved.ph });
-      if (d) { applyPlayer(d, saved.key, saved.ph); renderAccount(); renderHome(); }
+      if (d) { applyPlayer(d, saved.key, saved.ph); renderAccount(); renderHome(); loadMe().then(paintWorldSub); }
     } catch (e) {}
   }
 
@@ -3901,7 +4374,9 @@ h1 span { color: var(--purple); }
     renderAccount();
     renderRanking();
     autoLogin();
-    setInterval(function () { if (!document.hidden) loadRanking().then(function (ok) { if (ok) { renderRanking(); renderStatus(); } }); }, 60000);
+    setInterval(function () { if (!document.hidden) loadRanking().then(function (ok) { if (ok) { renderRanking(); renderStatus(); } }); if (!document.hidden && player && $("world").hidden && $("war").hidden) loadMe().then(paintWorldSub); }, 60000);
+    setInterval(function () { if (!document.hidden && !$("world").hidden && $("war").hidden) refreshWorld(); }, 15000);
+    paintWorldSub();
   }
 
   $("loginForm").addEventListener("submit", function (e) { e.preventDefault(); login($("loginName").value, $("loginPass").value); });
