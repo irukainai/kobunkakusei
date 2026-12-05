@@ -483,6 +483,15 @@ body.has-tabs #tabs { display: flex; }
 .nlist li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-weight: 900; font-size: .9rem; }
 .nlist li i { width: 14px; height: 14px; border: 2px solid var(--ink); }
 .nlist li small { font-weight: 700; }
+.rankcard { background: linear-gradient(180deg, #FFF6D6, var(--paper)); }
+.rk-h { margin: 0 0 8px; font-weight: 900; font-size: 1.15rem; } .rk-h small { margin-left: 8px; font-size: .75rem; font-weight: 700; opacity: .7; }
+.nlist li.nk { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; padding: 8px 10px; border: 2px solid var(--ink); border-left-width: 10px; background: #fff; cursor: pointer; }
+.nlist li.nk.top1 { background: #FFE9A0; } .nlist li.nk.mine { outline: 3px solid var(--purple); }
+.nk .medal { font-size: 1.5rem; text-align: center; font-weight: 900; }
+.nk .nname { display: block; font-size: 1.02rem; }
+.nk .nmem { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.nk .chip { font-size: .72rem; font-weight: 800; padding: 1px 7px; border: 1.5px solid var(--ink); border-radius: 99px; background: #F3EEFF; }
+.nk .ncells { text-align: right; line-height: 1; } .nk .ncells b { font-size: 1.7rem; display: block; } .nk .ncells small { font-size: .7rem; }
 .wrow { padding: 8px 0; border-top: 1px solid rgba(128,128,128,.4); font-size: .88rem; font-weight: 700; }
 .wrow:first-of-type { border-top: 0; }
 .wrow b { font-weight: 900; }
@@ -664,13 +673,13 @@ body.has-tabs #tabs { display: flex; }
       <p class="count" id="worldCount"></p>
     </div>
     <h2 class="home-h">天下取り　<small>正解数と貴族の撃破で領土が広がる</small></h2>
+    <div class="ccard rankcard"><p class="rk-h">👑 国ランキング<small>領地の大きい順</small></p><ol class="nlist" id="nationList"></ol></div>
     <div class="ccard">
       <canvas id="mapCv" width="760" height="504" role="img" aria-label="架空の大陸の地図"></canvas>
       <div class="mapinfo" id="mapInfo">地図の国をタップすると、くわしく見られます。</div>
     </div>
     <p class="acc-msg" id="worldMsg" role="status"></p>
     <div id="worldMe"></div>
-    <div class="ccard"><p class="lab">国の一覧（面積の大きい順）</p><ol class="nlist" id="nationList"></ol></div>
     <p class="acc-note">面積は、①単語の総正解数（貴族戦・練習・戦争すべて）100問につき10マス、②貴族を初めて退けたときの領土（最終3人は300マスずつ、ほかは50マスずつ）を、同盟した仲間の分まで足し、③戦争の戦果を足し引きしたものです。戦争に勝つと、負けた国の領域の30%を得ます。　戦争：リアルタイム戦は早押し。非同期戦は制限時間（60秒）内の正解数で勝負し、間違えると20秒減ります（単語は全範囲）。挑まれた国は24時間以内に受けて立たないと不戦敗です。</p>
   </section>
 
@@ -3971,12 +3980,16 @@ body.has-tabs #tabs { display: flex; }
     var ns = world ? world.nations.slice().sort(function (a, b) { return b.cells - a.cells || a.id - b.id; }) : [];
     if (!ns.length) ol.appendChild(el("li", "", "まだ国がありません。ログインして単語を解くと、最初の国ができます。"));
     ns.forEach(function (n, k) {
-      var li = el("li"); var sw = el("i"); sw.style.background = nationColor(n.id);
-      var nm = el("span", "", (k + 1) + ". " + n.name + (n.id === myNationId() ? "（あなた）" : ""));
-      var ct = el("small", "", n.cells + "マス・" + (n.members || []).length + "人");
-      li.appendChild(sw); li.appendChild(nm); li.appendChild(ct);
-      li.style.cursor = "pointer";
-      li.addEventListener("click", function () { selNation = n.id; renderMapInfo(); drawMap(); });
+      var li = el("li", "nk" + (k < 3 ? " top" + (k + 1) : "") + (n.id === myNationId() ? " mine" : ""));
+      li.style.borderLeftColor = nationColor(n.id);
+      var medal = el("span", "medal", k === 0 ? "🥇" : k === 1 ? "🥈" : k === 2 ? "🥉" : String(k + 1));
+      var mid = el("div", "nmid");
+      mid.appendChild(el("b", "nname", n.name + (n.id === myNationId() ? "（あなた）" : "")));
+      var ms = el("div", "nmem"); (n.members || []).forEach(function (m) { ms.appendChild(el("span", "chip", "👤 " + m)); });
+      mid.appendChild(ms);
+      var ct = el("div", "ncells"); ct.appendChild(el("b", "", String(n.cells))); ct.appendChild(el("small", "", "マス"));
+      li.appendChild(medal); li.appendChild(mid); li.appendChild(ct);
+      li.addEventListener("click", function () { selNation = n.id; renderMapInfo(); drawMap(); $("mapCv").scrollIntoView({ behavior: "smooth", block: "center" }); });
       ol.appendChild(li);
     });
   }
