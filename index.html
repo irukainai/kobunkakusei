@@ -3930,13 +3930,13 @@ body.has-tabs #tabs { display: flex; }
     card.appendChild(el("p", "sub", "メンバー：" + n.members.map(function (m) { return m.name + "（正解" + m.solved + "問・" + m.cells + "マス）"; }).join("、")));
     var inv = el("div", "inv"); var inp = el("input"); inp.id = "invName"; inp.maxLength = 12; inp.placeholder = "同盟に誘う人の名前"; inv.appendChild(inp);
     inv.appendChild(btn("同盟に誘う", "invite")); card.appendChild(inv);
-    if (n.members.length > 1) { var lv = el("div", "wbtns"); lv.appendChild(btn("同盟を抜ける", "leave", null, "sub")); card.appendChild(lv); }
+    
     box.appendChild(card);
     if ((meInfo.invites || []).length) {
       var c2 = el("div", "ccard"); c2.appendChild(el("p", "lab", "同盟のお誘い"));
       meInfo.invites.forEach(function (v) {
         var r = el("div", "wrow"); r.appendChild(el("div", "", v.from + " さんの「" + v.nation + "」から。入ると、あなたの領土はその国に合流します。"));
-        var a = el("div", "wbtns"); a.appendChild(btn("同盟に入る", "accept", { id: v.id })); a.appendChild(btn("ことわる", "decline", { id: v.id }, "sub")); r.appendChild(a); c2.appendChild(r);
+        var a = el("div", "wbtns"); a.appendChild(btn("同盟に入る", "accept", { id: v.id })); r.appendChild(a); c2.appendChild(r);
       });
       box.appendChild(c2);
     }
@@ -3985,7 +3985,7 @@ body.has-tabs #tabs { display: flex; }
     selNation = o || null; renderMapInfo(); drawMap();
   });
 
-  var ERRS = { busy: "いまほかの国に戦争を仕掛けています。終わってから挑んでください。", already: "この国とは、すでに戦争中です。", cooldown: "この国とは30分以内に戦いました。少し待ってください。",
+  var ERRS = { busy: "いまほかの国に戦争を仕掛けています。終わってから挑んでください。", already: "この国とは、戦争中か、30分以内に戦っています。少し待ってください。",
     self: "自分の国には挑めません。", nonation: "その国は見つかりませんでした。", gone: "その戦争はもう終わっています。" };
   var INVERRS = { nouser: "その名前の人が見つかりません。", self: "自分は誘えません。", same: "すでに同じ国にいます。", full: "この国は8人までです。" };
 
@@ -3997,10 +3997,6 @@ body.has-tabs #tabs { display: flex; }
         var r = await rpc("kb_invite", auth({ p_name: nm })); wmsg(r === "ok" ? "「" + nm + "」さんを同盟に誘いました。承諾されると領土が合流します。" : (INVERRS[r] || "誘えませんでした。"));
       } else if (a === "accept") {
         var r2 = await rpc("kb_accept", auth({ p_invite: +d.id })); wmsg(r2 === "ok" ? "同盟が成立しました！領土が合流します。" : r2 === "full" ? "その国は8人までです。" : "そのお誘いはもう無効です。");
-      } else if (a === "decline") { await rpc("kb_decline", auth({ p_invite: +d.id })); }
-      else if (a === "leave") {
-        if (!window.confirm("同盟を抜けますか？（領土は、あなたの単語の分だけ新しい国になります）")) return;
-        var r3 = await rpc("kb_leave", auth({})); wmsg(r3 === "ok" ? "同盟を抜けて、新しい国をつくりました。" : r3 === "war" ? "戦争中は抜けられません。" : "抜けられませんでした。");
       } else if (a === "declare") {
         var r4 = await rpc("kb_war_declare", auth({ p_target: +d.id, p_mode: d.mode }));
         if (r4.err) { wmsg(ERRS[r4.err] || "宣戦できませんでした。"); return; }
