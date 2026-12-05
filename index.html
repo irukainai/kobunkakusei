@@ -476,6 +476,8 @@ h1 span { color: var(--purple); }
 #un .nm { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; font-size: .85rem; font-weight: 700; }
 /* 下のタブ */
 body.has-tabs .wrap { padding-bottom: 110px; }
+#seikeiGo { display: none; position: fixed; right: 10px; bottom: 84px; z-index: 29; background: var(--paper, #fff); color: var(--ink); border: 3px solid var(--ink); padding: 6px 12px; font-size: .85rem; font-weight: 700; text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+body.has-tabs #seikeiGo { display: block; }
 #tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: none; justify-content: center; align-items: flex-end; gap: 6px;
   background: var(--paper); border-top: 4px solid var(--ink); padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
 body.has-tabs #tabs { display: flex; }
@@ -1066,6 +1068,7 @@ body.has-tabs #tabs { display: flex; }
   </div>
 </div>
 
+<a id="seikeiGo" href="https://irukainai.github.io/seikei/">📘 政経へ</a>
 <nav id="tabs" aria-label="メニュー">
   <button type="button" data-tab="practice"><span class="ti">📖</span>じいと特訓</button>
   <button type="button" data-tab="curve"><span class="ti">📈</span>忘却曲線<i class="tbadge" id="tabBadge" hidden></i></button>
