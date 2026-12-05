@@ -18,10 +18,6 @@ create table if not exists public.kb_players (
   mastered      int not null default 0,      -- 定着している単語の数
   best_rank     int not null default 0       -- いままでに退けた貴族の数の最高（打ち首で下がらない）
 );
-alter table public.kb_players add column if not exists nation_id bigint;
-alter table public.kb_players add column if not exists solved int not null default 0;
-alter table public.kb_players add column if not exists best_rank int not null default 0;
-alter table public.kb_players add column if not exists mastered int not null default 0;
 
 -- 表を直接読み書きされないようにする（ポリシーを作らない＝anon は何もできない）
 alter table public.kb_players enable row level security;
@@ -38,7 +34,7 @@ create or replace function public.kb_login(
   p_id text, p_name text, p_ph text, p_rank int, p_rank_at bigint, p_data jsonb
 ) returns jsonb
 language plpgsql as $$
-declare r public.kb_players;
+declare r public.kb_players; k int := least(greatest(coalesce(p_rank,0),0),99);
 begin
   if p_id !~ '^p[0-9a-f]{32}$' or p_ph !~ '^[0-9a-f]{64}$' or char_length(coalesce(p_name,'')) not between 1 and 12 then return '{"status":"bad"}'; end if;
   select * into r from kb_players where id = p_id;
@@ -47,7 +43,7 @@ begin
     return _kb_prof(r) || '{"status":"ok"}';
   end if;
   insert into kb_players(id,name,ph,rank,best_rank,score,rank_at,data)
-  values (p_id, p_name, p_ph, least(greatest(coalesce(p_rank,0),0),99), least(greatest(coalesce(p_rank,0),0),99), least(greatest(coalesce(p_rank,0),0),99)*1000000,
+  values (p_id, p_name, p_ph, k, k, k*1000000,
           coalesce(p_rank_at,0), case when pg_column_size(p_data) < 100000 then coalesce(p_data,'{}'::jsonb) else '{}'::jsonb end)
   returning * into r;
   return _kb_prof(r) || '{"status":"created"}';
@@ -126,7 +122,8 @@ $$;
 -- 貴族を退けた数 r に対する領土ボーナス：最終3人（21〜23人目）は300マスずつ、ほかは50マスずつ
 create or replace function public._kb_bonus(r int) returns int
 language sql immutable as $$
-  select 50 * least(greatest(r,0), 20) + 300 * greatest(0, least(r,23) - 20);
+  select 20 * least(greatest(r,0), 7) + 30 * greatest(0, least(r,14) - 7) + 40 * greatest(0, least(r,17) - 14)
+       + 50 * greatest(0, least(r,20) - 17) + 300 * greatest(0, least(r,23) - 20);
 $$;
 
 create or replace function public._kb_auth(p_id text, p_ph text) returns public.kb_players
@@ -290,7 +287,6 @@ begin
 end $$;
 
 -- ランキング（上位）。合言葉などは返さない
-drop function if exists public.kb_top(int);
 create or replace function public.kb_top(p_limit int default 50, p_sort text default 'rank')
 returns table(id text, name text, rank int, correct_total int, score bigint, rank_at bigint, solved int, best_rank int, mastered int, cells int)
 language sql stable as $$
@@ -484,6 +480,16 @@ begin
 end $$;
 
 
+
+-- 領地の計算式を変えたとき（i=-2 は「貴族ボーナス 20/30/40/50 版」の目印）：戦争の増減を0に戻して、全員の領地を計算し直す
+do $$ declare r record;
+begin
+  if not exists (select 1 from kb_land where i = -2) then
+    insert into kb_land(i) values (-2);
+    update kb_nations set delta = 0;
+    for r in select id from kb_nations order by id loop perform _kb_rebalance(r.id); end loop;
+  end if;
+end $$;
 
 -- ---------- 関数の設定：すべて security definer・search_path 固定。kb_ で始まる関数だけ公開、_kb_ で始まる内部の道具は非公開 ----------
 do $$ declare r regprocedure;
