@@ -1,0 +1,17 @@
+name: Apply Supabase SQL
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [supabase-update.sql]
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run supabase-update.sql
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$DB_URL" ]; then echo "SUPABASE_DB_URL is not set"; exit 1; fi
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase-update.sql
