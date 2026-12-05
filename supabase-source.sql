@@ -15,11 +15,13 @@ create table if not exists public.kb_players (
   updated_at    timestamptz not null default now(),
   nation_id     bigint,
   solved        int not null default 0,      -- 正解した総数（貴族戦・練習・戦争すべて）
+  mastered      int not null default 0,      -- 定着している単語の数
   best_rank     int not null default 0       -- いままでに退けた貴族の数の最高（打ち首で下がらない）
 );
 alter table public.kb_players add column if not exists nation_id bigint;
 alter table public.kb_players add column if not exists solved int not null default 0;
 alter table public.kb_players add column if not exists best_rank int not null default 0;
+alter table public.kb_players add column if not exists mastered int not null default 0;
 
 -- 表を直接読み書きされないようにする（ポリシーを作らない＝anon は何もできない）
 alter table public.kb_players enable row level security;
@@ -256,7 +258,7 @@ begin
   if pg_column_size(p_data) > 100000 then return false; end if;
   update kb_players
      set rank = rk, correct_total = ct, score = rk::bigint*1000000 + ct, solved = greatest(solved, sv),
-         best_rank = greatest(best_rank, rk, bt),
+         best_rank = greatest(best_rank, rk, bt), mastered = coalesce((p_data->>'mastered')::int, mastered),
          rank_at = coalesce(p_rank_at, rank_at), data = coalesce(p_data,'{}'::jsonb), updated_at = now()
    where id = p_id and ph = p_ph;
   if not found then return false; end if;
@@ -280,12 +282,13 @@ begin
 end $$;
 
 -- ランキング（上位）。合言葉などは返さない
-create or replace function public.kb_top(p_limit int default 50)
-returns table(id text, name text, rank int, correct_total int, score bigint, rank_at bigint)
+drop function if exists public.kb_top(int);
+create or replace function public.kb_top(p_limit int default 50, p_sort text default 'rank')
+returns table(id text, name text, rank int, correct_total int, score bigint, rank_at bigint, solved int, best_rank int, mastered int, cells int)
 language sql stable as $$
-  select id, name, rank, correct_total, score, rank_at
+  select id, name, rank, correct_total, score, rank_at, solved, best_rank, mastered, solved / 10 + _kb_bonus(best_rank)
     from kb_players
-   order by score desc, rank_at asc
+   order by case p_sort when 'cells' then solved / 10 + _kb_bonus(best_rank) when 'solved' then solved when 'mastered' then mastered else 0 end desc, score desc, rank_at
    limit greatest(1, least(coalesce(p_limit,50), 100));
 $$;
 

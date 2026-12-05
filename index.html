@@ -432,6 +432,9 @@ h1 span { color: var(--purple); }
 .rankrow.me .rk { color: var(--on-gold); }
 .rankrow .ct { font-size: .85rem; font-weight: 900; text-align: right; }
 .rank-note { margin: 0 0 12px; font-size: .88rem; }
+.seg.rk-seg { grid-template-columns: repeat(4, 1fr); margin-bottom: 10px; }
+.rankrow .big { font-family: var(--f-display); font-size: 1.15rem; text-align: right; }
+.rankrow .sub { grid-column: 2 / -1; font-size: .72rem; font-weight: 700; opacity: .8; margin-top: -4px; }
 /* forgetting curve (政経と同じ構成) */
 .ccard { background: var(--paper); border: 3px solid var(--ink); padding: 12px; margin-bottom: 12px; }
 .ccard .cs { margin: 0 0 8px; font-size: 1rem; font-weight: 900; }
@@ -662,6 +665,9 @@ body.has-tabs #tabs { display: flex; }
       <p class="count">上位50人</p>
     </div>
     <h2 class="home-h">ランキング</h2>
+    <div class="seg rk-seg" id="rankSeg">
+      <button type="button" data-s="cells" aria-pressed="false">領地</button><button type="button" data-s="rank" aria-pressed="true">位</button><button type="button" data-s="solved" aria-pressed="false">総正解数</button><button type="button" data-s="mastered" aria-pressed="false">習得率</button>
+    </div>
     <p class="rank-note" id="rankNote">読み込み中…</p>
     <ol class="ranklist" id="rankList"></ol>
   </section>
@@ -3004,6 +3010,7 @@ body.has-tabs #tabs { display: flex; }
     });
     return out;
   }
+  function masteredCount() { return Q.filter(function (q) { var e = mem[q.w]; return e && retOf(e) >= DUE; }).length; }
   function dueWords() {
     return Q.filter(function (q) { var e = mem[q.w]; return e && retOf(e) < DUE && !memLocked(e); })
       .sort(function (a, b) { return retOf(mem[a.w]) - retOf(mem[b.w]); });
@@ -4288,7 +4295,7 @@ body.has-tabs #tabs { display: flex; }
     try {
       var ok = await rpc("kb_save", {
         p_id: player.key, p_ph: player.ph, p_rank: rank, p_correct: player.correctTotal || 0, p_rank_at: player.rankAt,
-        p_data: { stars: stars.slice(), slot: slots[0], met: met.slice(), mem: mem }, p_solved: totalSolved(), p_best: bestRank
+        p_data: { stars: stars.slice(), slot: slots[0], met: met.slice(), mem: mem, mastered: masteredCount() }, p_solved: totalSolved(), p_best: bestRank
       });
       setSync(ok ? "記録を保存しました" : "記録を保存できませんでした");
       if (ok) { loadRanking(); if (!$("world").hidden && $("war").hidden) refreshWorld(); else loadMe().then(paintWorldSub); }
@@ -4334,7 +4341,7 @@ body.has-tabs #tabs { display: flex; }
       var ph = await sha("kobun-pass:" + key + ":" + pass);
       var res = await rpc("kb_login", {
         p_id: key, p_name: name, p_ph: ph, p_rank: rank, p_rank_at: Date.now(),
-        p_data: { stars: stars.slice(), slot: slots[0], met: met.slice(), mem: mem }
+        p_data: { stars: stars.slice(), slot: slots[0], met: met.slice(), mem: mem, mastered: masteredCount() }
       });
       if (!res || res.status === "bad") { msg.textContent = "この名前はすでに使われています。合言葉が違います。"; return; }
       applyPlayer(res, key, ph);
@@ -4443,25 +4450,39 @@ body.has-tabs #tabs { display: flex; }
     });
   }
 
+  var rankSort = "rank", rankBy = {};
+  function rowRank(r) { return LADDER[Math.max(0, Math.min(LADDER.length - 1, r.rank | 0))]; }
+  function masteryPct(r) { return Math.round((r.mastered | 0) / Q.length * 100) + "%"; }
   function renderRanking() {
     var note = $("rankNote"), ol = $("rankList");
     ol.innerHTML = "";
+    document.querySelectorAll("#rankSeg button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.s === rankSort ? "true" : "false"); });
     if (!dbApi) { note.textContent = "ランキングを読み込めませんでした。通信状態を確かめてください。"; return; }
-    if (!rankDocs) return;
-    var rows = rankRows();
-    note.textContent = rows.length ? "位が同じなら、貴族戦の総正解数が多い方が上。それも同じなら、先にその位に着いた方が上。" : "まだ誰も登録していません。ホームでログインすると載ります。";
+    var rows = rankBy[rankSort];
+    if (!rows) { note.textContent = "読み込み中…"; return; }
+    note.textContent = rows.length ? { cells: "個人の領地（正解10問ごとに1マス＋貴族撃破ボーナス）の大きい順。", rank: "位が高い順。同じなら貴族戦の総正解数、それも同じなら先に着いた方が上。", solved: "総正解数（貴族戦・練習・戦争すべて）の多い順。", mastered: "いま定着している単語（保持率75%以上）の割合が高い順。" }[rankSort] : "まだ誰も登録していません。ホームでログインすると載ります。";
+    var big = { cells: function (r) { return (r.cells | 0) + "マス"; }, rank: rowRank, solved: function (r) { return (r.solved | 0) + "問"; }, mastered: masteryPct }[rankSort];
     rows.forEach(function (r, i) {
       var li = document.createElement("li");
       li.className = "rankrow" + (player && r.id === player.key ? " me" : "");
-      var cells = [["no", String(i + 1)], ["nm", r.v.name], ["rk", LADDER[Math.max(0, Math.min(LADDER.length - 1, r.v.rank | 0))]], ["ct", "正解 " + (r.v.correctTotal | 0)]];
-      cells.forEach(function (c) { var sp = document.createElement("span"); sp.className = c[0]; sp.textContent = c[1]; li.appendChild(sp); });
+      [["no", i < 3 ? ["🥇", "🥈", "🥉"][i] : String(i + 1)], ["nm", r.name], ["big", big(r)]].forEach(function (c) { var sp = document.createElement("span"); sp.className = c[0]; sp.textContent = c[1]; li.appendChild(sp); });
+      var sub = document.createElement("span"); sub.className = "sub";
+      sub.textContent = "領地 " + (r.cells | 0) + "マス ／ 位 " + rowRank(r) + " ／ 正解 " + (r.solved | 0) + "問 ／ 習得 " + masteryPct(r);
+      li.appendChild(sub);
       ol.appendChild(li);
     });
   }
+  async function loadRankSort(sort) {
+    try { var rows = await rpc("kb_top", { p_limit: 50, p_sort: sort }); if (Array.isArray(rows)) rankBy[sort] = rows; } catch (e) {}
+    if (sort === rankSort) renderRanking();
+  }
+  document.querySelectorAll("#rankSeg button").forEach(function (b) {
+    b.addEventListener("click", function () { rankSort = b.dataset.s; renderRanking(); loadRankSort(rankSort); });
+  });
 
   async function loadRanking() {
     try {
-      var rows = await rpc("kb_top", { p_limit: 50 });
+      var rows = await rpc("kb_top", { p_limit: 50, p_sort: "rank" });
       if (!Array.isArray(rows)) throw new Error("bad");
       rankDocs = rows.map(function (r) {
         return { id: r.id, v: { name: String(r.name), rank: r.rank | 0, correctTotal: r.correct_total | 0, score: r.score || 0, rankAt: r.rank_at || 0 } };
@@ -4477,7 +4498,7 @@ body.has-tabs #tabs { display: flex; }
     renderAccount();
     renderRanking();
     autoLogin();
-    setInterval(function () { if (!document.hidden) loadRanking().then(function (ok) { if (ok) { renderRanking(); renderStatus(); } }); if (!document.hidden && player && $("world").hidden && $("war").hidden) loadMe().then(paintWorldSub); }, 60000);
+    setInterval(function () { if (!document.hidden) loadRanking().then(function (ok) { if (ok) renderStatus(); }); if (!document.hidden && player && $("world").hidden && $("war").hidden) loadMe().then(paintWorldSub); }, 60000);
     setInterval(function () { if (!document.hidden && !$("world").hidden && $("war").hidden) refreshWorld(); }, 15000);
     paintWorldSub();
   }
@@ -4488,7 +4509,7 @@ body.has-tabs #tabs { display: flex; }
   $("deleteCancel").addEventListener("click", closeDelete);
   $("deleteDo").addEventListener("click", deleteAccount);
   $("delPass").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); deleteAccount(); } });
-  $("openRanking").addEventListener("click", function () { renderRanking(); show("ranking"); loadRanking().then(function (ok) { if (ok) { renderRanking(); renderStatus(); } }); });
+  $("openRanking").addEventListener("click", function () { renderRanking(); show("ranking"); loadRankSort(rankSort); loadRanking().then(function (ok) { if (ok) renderStatus(); }); });
   $("rankingBack").addEventListener("click", function () { renderHome(); show("home"); });
 
   stars = loadStars();
