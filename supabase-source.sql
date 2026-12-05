@@ -21,8 +21,6 @@ create table if not exists public.kb_players (
 
 -- 表を直接読み書きされないようにする（ポリシーを作らない＝anon は何もできない）
 alter table public.kb_players add column if not exists last_seen timestamptz;   -- 最後にアプリを開いていた時刻（オンライン表示用）
-alter table public.kb_players enable row level security;
-revoke all on public.kb_players from anon, authenticated;
 
 -- プレイヤーの記録をまとめて返す
 create or replace function public._kb_prof(r public.kb_players) returns jsonb
@@ -100,12 +98,10 @@ select y*190 + x from generate_series(0,189) x, generate_series(0,125) y
  where power((x-94.5)/85.0,2) + power((y-62.5)/55.0,2) + 0.12*sin(x*0.174) + 0.12*cos(y*0.22) + 0.08*sin((x+y)*0.142) < 1.0
 on conflict do nothing;
 
-alter table public.kb_nations enable row level security;
-alter table public.kb_cells   enable row level security;
-alter table public.kb_invites enable row level security;
-alter table public.kb_wars    enable row level security;
-alter table public.kb_land    enable row level security;
-revoke all on public.kb_nations, public.kb_cells, public.kb_invites, public.kb_wars, public.kb_land from anon, authenticated;
+create table if not exists public.kb_log (          -- お知らせの履歴（k: t=通知する, l=記録のみ）
+  id bigserial primary key, to_id text not null references public.kb_players(id) on delete cascade,
+  k text not null, txt text not null, created_at timestamptz not null default now()
+);
 
 -- ---------- 内部の道具（外からは呼べない） ----------
 create or replace function public._kb_d2(a int, b int) returns int
@@ -125,6 +121,9 @@ create or replace function public._kb_forced(n bigint) returns boolean
 language sql as $$
   select delta < 0 and (select count(*) from kb_cells where nation_id = n) < 5 from kb_nations where id = n;
 $$;
+
+create or replace function public._kb_lg(a bigint, b bigint, who text, k text, t text) returns void
+language sql as $$ insert into kb_log(to_id,k,txt) select id,k,t from kb_players where nation_id in (a,b) or id = who; $$;
 
 create or replace function public._kb_auth(p_id text, p_ph text) returns public.kb_players
 language plpgsql as $$
@@ -214,6 +213,7 @@ begin
       end if;
     end if;
   end if;
+  perform _kb_lg(w.att_nation, w.def_nation, null, 't', '戦争の結果：'||w.att_name||' 対 '||w.def_name||'　'||case win when 'att' then w.att_name||'の勝ち' when 'def' then w.def_name||'の勝ち' else '引き分け' end||case when n>0 then '（'||n||'マス移動）' else '' end||case when w.pb<0 then '（不戦）' else '' end);
   update kb_wars set status = 'done', winner = win, loot = n, finished_at = now() where id = p_war;
 end $$;
 
@@ -221,6 +221,7 @@ end $$;
 create or replace function public._kb_war_expire() returns void
 language plpgsql as $$
 begin
+  delete from kb_log where created_at < now() - interval '7 days';
   update kb_wars set status = 'cancelled' where (status = 'lobby' and created_at < now() - interval '3 minutes')
                                               or (status = 'att_play' and created_at < now() - interval '10 minutes');
   update kb_wars set pb = -1 where status = 'open' and created_at < now() - interval '24 hours';   -- 24時間以内に応じなければ不戦敗
@@ -332,6 +333,8 @@ begin
     'invites', coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'nation', n.name, 'from', v.from_pname) order by v.id)
                 from kb_invites v join kb_nations n on n.id = v.from_nation
                where v.to_id = p_id and v.created_at > now() - interval '3 days'), '[]'::jsonb),
+    'log', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'k', x.k, 't', x.txt, 's', extract(epoch from now() - x.created_at)::int) order by x.id desc)
+                from (select * from kb_log where to_id = p_id order by id desc limit 40) x), '[]'::jsonb),
     'forced', coalesce(_kb_forced(nid), false),
     'wars', coalesce((select jsonb_agg(_kb_war_view(p, x.id) order by x.id desc) from (
                 select id from kb_wars
@@ -356,6 +359,8 @@ begin
   if (select count(*) from kb_players where nation_id = nid) >= 8 then return 'full'; end if;
   insert into kb_invites(from_nation, from_pname, to_id) values (nid, p.name, t.id)
     on conflict (from_nation, to_id) do update set created_at = now(), from_pname = excluded.from_pname;
+  perform _kb_lg(null, null, t.id, 't', p.name||'さん（'||(select name from kb_nations where id = nid)||'）から同盟のお誘いが届いた');
+  perform _kb_lg(null, null, p.id, 'l', t.name||'さんを同盟に誘った');
   return 'ok';
 end $$;
 
@@ -374,6 +379,8 @@ begin
   if not exists (select 1 from kb_nations where id = v.from_nation) then delete from kb_invites where id = v.id; return 'gone'; end if;
   if (select count(*) from kb_players where nation_id = v.from_nation) >= 8 then return 'full'; end if;
   old := p.nation_id;
+  perform _kb_lg(v.from_nation, null, null, 't', p.name||'さんが同盟に加わった');
+  perform _kb_lg(null, null, p_id, 'l', '「'||(select name from kb_nations where id = v.from_nation)||'」の同盟に加わった');
   update kb_players set nation_id = v.from_nation where id = p_id;
   delete from kb_invites where to_id = p_id;
   if old is not null and old <> v.from_nation then
@@ -385,7 +392,17 @@ begin
 end $$;
 
 
-
+create or replace function public.kb_decline(p_id text, p_ph text, p_invite bigint) returns text
+language plpgsql as $$
+declare p kb_players; v kb_invites;
+begin
+  p := _kb_auth(p_id, p_ph);
+  delete from kb_invites where id = p_invite and to_id = p_id returning * into v;
+  if not found then return 'gone'; end if;
+  perform _kb_lg(v.from_nation, null, null, 't', p.name||'さんが同盟のお誘いを断った');
+  perform _kb_lg(null, null, p_id, 'l', '「'||v.from_pname||'」さんのお誘いを断った');
+  return 'ok';
+end $$;
 
 -- ---------- 戦争 ----------
 -- 宣戦。mode は live（リアルタイム）か async（非同期）
@@ -408,6 +425,7 @@ begin
   values (p_mode, nid, tn.id, (select name from kb_nations where id = nid), tn.name, p.id, p.name, floor(random()*2147483646)::int + 1, case when p_mode = 'live' then greatest(0, coalesce(pm,0)) else 99 end,
           case when p_mode = 'live' then 'lobby' else 'att_play' end)
   returning id into wid;
+  perform _kb_lg(nid, tn.id, null, 'l', p.name||'さんの「'||(select name from kb_nations where id = nid)||'」が「'||tn.name||'」に宣戦した（'||case p_mode when 'live' then 'リアルタイム' else '非同期' end||'）');
   return jsonb_build_object('war', _kb_war_view(p, wid));
 end $$;
 
@@ -490,15 +508,14 @@ end $$;
 
 
 -- ---------- 関数の設定：すべて security definer・search_path 固定。kb_ で始まる関数だけ公開、_kb_ で始まる内部の道具は非公開 ----------
-do $$ declare r regprocedure;
+do $$ declare r regprocedure; t text;
 begin
-  for r in select oid::regprocedure from pg_proc where pronamespace = 'public'::regnamespace and proname like '\_kb\_%' loop
-    execute 'revoke all on function ' || r || ' from public, anon, authenticated';
+  for t in select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and relname like 'kb\_%' loop
+    execute 'alter table ' || t || ' enable row level security';
+    execute 'revoke all on ' || t || ' from anon, authenticated';
   end loop;
   for r in select oid::regprocedure from pg_proc where pronamespace = 'public'::regnamespace and proname like '%kb\_%' loop
     execute 'alter function ' || r || ' security definer set search_path = public';
-  end loop;
-  for r in select oid::regprocedure from pg_proc where pronamespace = 'public'::regnamespace and proname like 'kb\_%' loop
-    execute 'grant execute on function ' || r || ' to anon';
+    execute case when r::text ~ '^(public\.)?_' then 'revoke all on function ' || r || ' from public, anon, authenticated' else 'grant execute on function ' || r || ' to anon' end;
   end loop;
 end $$;

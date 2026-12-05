@@ -482,6 +482,8 @@ body.has-tabs #tabs { display: flex; }
 #tabs button { position: relative; flex: 1; min-width: 0; max-width: 130px; height: 54px; border: 3px solid transparent; background: transparent; color: var(--ink);
   font-family: var(--f-body); font-weight: 900; font-size: .72rem; line-height: 1.2; padding: 2px 0; white-space: nowrap; letter-spacing: -.02em;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.logrow { display: flex; gap: 10px; padding: 7px 0; border-top: 1px dashed rgba(0,0,0,.25); font-size: .9rem; }
+.logrow .sub { flex: none; min-width: 4.5em; }
 #tabs .ti { font-size: 1.15rem; line-height: 1; }
 #tabs button.on { background: var(--gold); color: var(--on-gold); border-color: var(--ink); }
 #tabs button.ctr { height: 66px; max-width: 150px; margin-top: -22px; font-family: var(--f-display); font-weight: 400; font-size: .95rem;
@@ -714,7 +716,7 @@ body.has-tabs #tabs { display: flex; }
   <!-- WAR -->
   <section id="war" hidden>
     <div class="topbar">
-      <button class="back" id="warBack" type="button">← 地図へ</button>
+      <button class="back" id="warBack" type="button" hidden>← 地図へ</button>
       <p class="count" id="warCount"></p>
     </div>
     <p class="stageline" id="warLine"></p>
@@ -3900,18 +3902,26 @@ body.has-tabs #tabs { display: flex; }
   function memName(m) { return typeof m === "string" ? m : m.n; }
   /* 戦争の通知を画面の上に出す（貴族戦の最中でも見える） */
   var toastT = 0;
-  function showToast(html, canGo) {
+  function warBusy() { return !!(warCtx && !warCtx.over && !$("war").hidden); }
+  function showToast(html, canGo, joinId) {
     var t = $("toast"); t.innerHTML = ""; t.appendChild(el("span", "", html));
-    var inGame = !$("quiz").hidden || !$("war").hidden;
-    if (canGo && !inGame) { var g = btn("見る", "toastgo", null, ""); t.appendChild(g); }
+    var inQuiz = !$("quiz").hidden, inGame = inQuiz || !$("war").hidden;
+    if (joinId && inQuiz) t.appendChild(btn("貴族戦を抜けて参戦", "toastjoin", { id: joinId }, ""));
+    else if (canGo && !inGame) { var g = btn("見る", "toastgo", null, ""); t.appendChild(g); }
     var x = btn("×", "toastx", null, "sub"); t.appendChild(x);
-    t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 20000);
+    t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, joinId ? 60000 : 20000);
     try { if (navigator.vibrate) navigator.vibrate(200); } catch (e) {}
   }
   $("toast").addEventListener("click", function (e) {
     var b = e.target.closest("[data-act]"); if (!b) return;
-    $("toast").hidden = true;
-    if (b.dataset.act === "toastgo") { if (warCtx) warStop(); selNation = null; show("world"); renderWorld(); refreshWorld(); }
+    if (b.dataset.act === "toastgo") {
+      if (!$("quiz").hidden || warBusy()) return;   // 戦いの最中は離れられない
+      $("toast").hidden = true; warStop(); selNation = null; show("world"); renderWorld(); refreshWorld();
+    } else if (b.dataset.act === "toastjoin") {
+      if (warBusy() || $("quiz").hidden) return;
+      if (!window.confirm("貴族戦（練習）を途中でやめて、リアルタイム戦に参戦します。よろしいですか？")) return;
+      $("toast").hidden = true; stopTimer(); selNation = null; show("world"); renderWorld(); worldAct("join", { id: b.dataset.id });
+    } else $("toast").hidden = true;
   });
   /* 戦争で領土が5マス未満になった国は、ほかの国の配下にならなければならない（選ぶまで画面を閉じられない） */
   var forcedBusy = false;
@@ -3943,14 +3953,28 @@ body.has-tabs #tabs { display: flex; }
   });
   /* 攻められている国：自分の国が守る側で、まだ応じていない戦争 */
   function attacks() { return meInfo ? (meInfo.wars || []).filter(function (w) { return (w.status === "open" || w.status === "lobby") && (w.side === "b" || w.side === "tb"); }) : []; }
+  /* お知らせ（同盟のお誘い・断られた・加わった・戦争の結果）：新しいものを上に出す */
+  function notifyLog() {
+    if (!player) return;
+    var L = (meInfo && meInfo.log) || [], key = "kobun-seenlog-" + player.key, top = L.length ? L[0].id : 0, seen = localStorage.getItem(key);
+    try { localStorage.setItem(key, String(Math.max(top, +seen || 0))); } catch (e) {}
+    if (seen === null) return;
+    var fresh = L.filter(function (x) { return x.id > +seen && x.k === "t"; });
+    if (!fresh.length) return;
+    var msg = fresh[0].t + (fresh.length > 1 ? "（ほか" + (fresh.length - 1) + "件）" : "");
+    showToast("🔔 " + msg, true);
+    try { if (window.Notification && Notification.permission === "granted") new Notification("古文単語 御前問答", { body: msg }); } catch (e) {}
+  }
+  function logAgo(s) { return s < 60 ? "いま" : s < 3600 ? Math.floor(s / 60) + "分前" : s < 172800 ? Math.floor(s / 3600) + "時間前" : Math.floor(s / 86400) + "日前"; }
   function notifyAttacks() {
+    notifyLog();
     var list = attacks(), b = $("battleBadge");
     if (b) { b.hidden = !list.length; b.textContent = String(list.length); }
     var seen = {}; try { seen = JSON.parse(localStorage.getItem("kobun-seenwar") || "{}"); } catch (e) {}
     list.forEach(function (w) {
       if (seen[w.id]) return; seen[w.id] = 1;
       var msg = w.att_name + " が攻めてきた！" + (w.mode === "live" ? "3分以内に参戦しよう。" : "24時間以内に受けて立たないと不戦敗になります。");
-      showToast("⚔ " + msg, true);
+      showToast("⚔ " + msg, true, w.mode === "live" && w.status === "lobby" ? w.id : 0);
       try { if (window.Notification && Notification.permission === "granted") new Notification("古文単語 御前問答", { body: msg }); } catch (e) {}
     });
     try { localStorage.setItem("kobun-seenwar", JSON.stringify(seen)); } catch (e) {}
@@ -4098,7 +4122,7 @@ body.has-tabs #tabs { display: flex; }
       var c2 = el("div", "ccard"); c2.appendChild(el("p", "lab", "同盟のお誘い"));
       meInfo.invites.forEach(function (v) {
         var r = el("div", "wrow"); r.appendChild(el("div", "", v.from + " さんの「" + v.nation + "」から。入ると、あなたの領土はその国に合流します。"));
-        var a = el("div", "wbtns"); a.appendChild(btn("同盟に入る", "accept", { id: v.id })); r.appendChild(a); c2.appendChild(r);
+        var a = el("div", "wbtns"); a.appendChild(btn("同盟に入る", "accept", { id: v.id })); a.appendChild(btn("断る", "decline", { id: v.id }, "sub")); r.appendChild(a); c2.appendChild(r);
       });
       box.appendChild(c2);
     }
@@ -4106,6 +4130,11 @@ body.has-tabs #tabs { display: flex; }
     if (!(meInfo.wars || []).length) c3.appendChild(el("p", "acc-note", "いま戦争はありません。地図の国をタップして、挑んでみよう。"));
     (meInfo.wars || []).forEach(function (w) { c3.appendChild(warLabel(w)); });
     box.appendChild(c3);
+    var c4 = el("div", "ccard"), L = meInfo.log || [];
+    c4.appendChild(el("p", "lab", "📜 お知らせ履歴（7日分）"));
+    if (!L.length) c4.appendChild(el("p", "acc-note", "同盟のお誘い・承諾・お断り・戦争の結果が、ここに残ります。"));
+    L.forEach(function (x) { var r = el("div", "logrow"); r.appendChild(el("span", "sub", logAgo(x.s))); r.appendChild(el("span", "", x.t)); c4.appendChild(r); });
+    box.appendChild(c4);
   }
 
   function renderNationList() {
@@ -4163,6 +4192,8 @@ body.has-tabs #tabs { display: flex; }
         var r = await rpc("kb_invite", auth({ p_name: nm })); wmsg(r === "ok" ? "「" + nm + "」さんを同盟に誘いました。承諾されると領土が合流します。" : (INVERRS[r] || "誘えませんでした。"));
       } else if (a === "accept") {
         var r2 = await rpc("kb_accept", auth({ p_invite: +d.id })); wmsg(r2 === "ok" ? "同盟が成立しました！領土が合流します。" : r2 === "full" ? "その国は8人までです。" : "そのお誘いはもう無効です。");
+      } else if (a === "decline") {
+        var r3 = await rpc("kb_decline", auth({ p_invite: +d.id })); wmsg(r3 === "ok" ? "お誘いを断りました。" : "そのお誘いはもう無効です。");
       } else if (a === "declare") {
         var r4 = await rpc("kb_war_declare", auth({ p_target: +d.id, p_mode: d.mode }));
         if (r4.err) { wmsg(ERRS[r4.err] || "宣戦できませんでした。"); return; }
@@ -4366,7 +4397,10 @@ body.has-tabs #tabs { display: flex; }
     else { renderHome(); show("home"); }
   }
   document.querySelectorAll("#tabs button").forEach(function (b) {
-    b.addEventListener("click", function () { if (warCtx) warStop(); stopTimer(); openTab(b.dataset.tab); });
+    b.addEventListener("click", function () { if (warBusy()) return; warStop(); stopTimer(); openTab(b.dataset.tab); });
+  });
+  window.addEventListener("beforeunload", function (e) {
+    if (warBusy() || (!$("quiz").hidden && mode === "battle")) { e.preventDefault(); e.returnValue = ""; }
   });
   setInterval(updateTabBadge, 30000);
 

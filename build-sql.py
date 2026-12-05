@@ -19,3 +19,18 @@ for a, b in [('_kb_ensure_nation','_kb_en'),('_kb_war_expire','_kb_ex'),('_kb_wa
 m = m.replace('$$ ', '$$').replace(';create', ';\ncreate').replace(';do ', ';\ndo ')
 open('supabase-setup.sql', 'w', encoding='utf-8').write(m + '\n')
 print(len(m))
+
+# ---- 差分版：いま変わった部分だけ（全部は20,000字を超えるので、すでに前のSQLを流した人はこちらを貼る） ----
+import re as _re
+names = ['_kb_bn','_kb_fz','_kb_au','_kb_lg','_kb_wf','_kb_ex','kb_top','kb_world','kb_me','kb_invite','kb_accept','kb_decline','kb_war_declare']
+chunks = ["alter table kb_players add column if not exists last_seen timestamptz;"]
+chunks.append(_re.search(r"create table if not exists kb_log\(.*?\);", m).group(0))
+for nm in names:
+    mm = _re.search(r"create or replace function " + _re.escape(nm) + r"\(.*?(?=;\ncreate|;\ndo |\Z)", m, _re.S)
+    assert mm, nm
+    if nm == 'kb_top': chunks.append("drop function if exists kb_top(int,text);")
+    chunks.append(mm.group(0).rstrip(';\n') + ';')
+chunks.append(_re.search(r"do \$\$declare r regprocedure;t text;.*", m, _re.S).group(0).strip())
+d = '\n'.join(chunks) + '\n'
+open('supabase-update.sql', 'w', encoding='utf-8').write(d)
+print('update', len(d))
