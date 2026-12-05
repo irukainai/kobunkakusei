@@ -281,6 +281,24 @@ begin
   return true;
 end $$;
 
+-- 国から脱退（自分ひとりの新しい国になる。戦争中の国は抜けられない）
+create or replace function public.kb_leave(p_id text, p_ph text) returns text
+language plpgsql as $$
+declare p kb_players; old bigint;
+begin
+  p := _kb_auth(p_id, p_ph);
+  perform _kb_war_expire();
+  old := _kb_ensure_nation(p_id);
+  if (select count(*) from kb_players where nation_id = old) < 2 then return 'alone'; end if;
+  if exists (select 1 from kb_wars where (att_nation = old or def_nation = old) and status in ('lobby','att_play','open','live')) then return 'war'; end if;
+  update kb_players set nation_id = null where id = p_id;
+  perform _kb_ensure_nation(p_id);
+  perform _kb_rebalance(old);
+  perform _kb_lg(old, null, null, 't', p.name||'さんが同盟を抜けた');
+  perform _kb_lg(null, null, p_id, 'l', '「'||(select name from kb_nations where id = old)||'」を抜けて、自分の国をつくった');
+  return 'ok';
+end $$;
+
 -- アカウント削除
 create or replace function public.kb_delete(p_id text, p_ph text) returns boolean
 language plpgsql as $$

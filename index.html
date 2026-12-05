@@ -4291,6 +4291,7 @@ body.has-tabs #tabs { display: flex; }
     card.appendChild(el("p", "sub", "メンバー：" + n.members.map(function (m) { return dot(m.a) + mname(n.members, m) + "（正解" + m.solved + "問・" + m.cells + "マス・" + agoTxt(m.a) + "）"; }).join("、")));
     var inv = el("div", "inv"); var inp = el("input"); inp.id = "invName"; inp.maxLength = 12; inp.placeholder = "同盟に誘う人の名前"; inv.appendChild(inp);
     inv.appendChild(btn("同盟に誘う", "invite")); card.appendChild(inv);
+    if ((n.members || []).length > 1) { var lv = el("div", "inv"); lv.appendChild(btn("この国を脱退する", "leave", {}, "sub")); card.appendChild(lv); }
     
     box.appendChild(card);
     if ((meInfo.invites || []).length) {
@@ -4359,6 +4360,7 @@ body.has-tabs #tabs { display: flex; }
     self: "自分の国には挑めません。", nonation: "その国は見つかりませんでした。", gone: "その戦争はもう終わっています。" };
   var INVERRS = { nouser: "その名前の人が見つかりません。", self: "自分は誘えません。", same: "すでに同じ国にいます。", full: "この国は8人までです。" };
 
+  function n_members_of_mine() { return meInfo && meInfo.nation ? (meInfo.nation.members || []).length : 0; }
   async function worldAct(a, d) {
     if (!player || !dbApi) return;
     try {
@@ -4367,6 +4369,11 @@ body.has-tabs #tabs { display: flex; }
         var r = await rpc("kb_invite", auth({ p_name: nm })); wmsg(r === "ok" ? "「" + nm + "」さんを同盟に誘いました。承諾されると領土が合流します。" : (INVERRS[r] || "誘えませんでした。"));
       } else if (a === "accept") {
         var r2 = await rpc("kb_accept", auth({ p_invite: +d.id })); wmsg(r2 === "ok" ? "同盟が成立しました！領土が合流します。" : r2 === "full" ? "その国は8人までです。" : "そのお誘いはもう無効です。");
+      } else if (a === "leave") {
+        if (n_members_of_mine() < 2) { wmsg("あなたしかいない国は、脱退できません。"); return; }
+        if (!window.confirm("「" + meInfo.nation.name + "」を脱退して、自分ひとりの新しい国になります。あなたの領土は新しい国に移り、元の国は小さくなります。よろしいですか？")) return;
+        var r6 = await rpc("kb_leave", auth({}));
+        wmsg(r6 === "ok" ? "国を脱退しました。あなたの新しい国ができました。" : r6 === "war" ? "戦争中の国は脱退できません。戦争が終わってからにしてください。" : "この国は、あなたしかいないので脱退できません。");
       } else if (a === "decline") {
         var r3 = await rpc("kb_decline", auth({ p_invite: +d.id })); wmsg(r3 === "ok" ? "お誘いを断りました。" : "そのお誘いはもう無効です。");
       } else if (a === "declare") {
