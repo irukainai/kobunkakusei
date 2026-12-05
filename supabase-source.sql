@@ -507,6 +507,19 @@ end $$;
 
 
 
+-- ---------- 政経アプリとの連携：復習が必要な単語数・攻められている戦争・新しいお知らせを返す（last_seen は更新しない） ----------
+create or replace function public.kb_link(p_id text, p_ph text) returns jsonb
+language sql stable as $$
+select jsonb_build_object('name', r.name,
+  'due', (select count(*) from jsonb_each(case when jsonb_typeof(r.data->'mem') = 'object' then r.data->'mem' else '{}'::jsonb end) e
+           where jsonb_typeof(e.value) = 'array' and extract(epoch from now())/60 - (e.value->>0)::float >= 10
+             and (e.value->>2)::float * exp(-least(50, greatest(0, (extract(epoch from now())/60 - (e.value->>0)::float)/1440) / greatest((e.value->>1)::float, 0.01))) < 0.75),
+  'atk', coalesce((select jsonb_agg(jsonb_build_object('id', w.id, 'n', w.att_name, 'm', w.mode) order by w.id) from kb_wars w
+           where w.def_nation = r.nation_id and ((w.status = 'lobby' and w.created_at > now() - interval '3 minutes') or (w.status = 'open' and w.created_at > now() - interval '24 hours'))), '[]'::jsonb),
+  'log', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 't', x.txt) order by x.id desc) from (select * from kb_log where to_id = p_id and k = 't' order by id desc limit 5) x), '[]'::jsonb))
+from kb_players r where r.id = p_id and r.ph = p_ph;
+$$;
+
 -- ---------- 関数の設定：すべて security definer・search_path 固定。kb_ で始まる関数だけ公開、_kb_ で始まる内部の道具は非公開 ----------
 do $$ declare r regprocedure; t text;
 begin

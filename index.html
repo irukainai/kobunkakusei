@@ -4574,13 +4574,19 @@ body.has-tabs #tabs { display: flex; }
   $("introLogin").addEventListener("click", function () { closeIntro(); openTab("account"); setTimeout(function () { var f = $("loginName"); if (f) f.focus(); }, 50); });
   $("hintLogin").addEventListener("click", function () { openTab("account"); setTimeout(function () { var f = $("loginName"); if (f) f.focus(); }, 50); });
   (function () { var seen = false, saved = false; try { seen = !!localStorage.getItem(INTRO_KEY); saved = !!localStorage.getItem(LOGIN_KEY); } catch (e) {} if (!seen && !saved) $("intro").hidden = false; })();
+  /* 政経アプリのリンクから来たとき：?go=due で復習、?go=world で天下取りを開く */
+  function handleGo() {
+    var g = ""; try { g = new URLSearchParams(location.search).get("go") || ""; history.replaceState(null, "", location.pathname); } catch (e) {}
+    if (g === "due") { slots[0].type = "due"; saveSlots(); openTab("practice"); }
+    else if (g === "world") $("openWorld").click();
+  }
   async function autoLogin() {
     var saved = null;
     try { saved = JSON.parse(localStorage.getItem(LOGIN_KEY) || "null"); } catch (e) {}
     if (!saved || typeof saved.key !== "string" || !/^p[0-9a-f]{32}$/.test(saved.key) || typeof saved.ph !== "string") return;
     try {
       var d = await rpc("kb_get", { p_id: saved.key, p_ph: saved.ph });
-      if (d) { applyPlayer(d, saved.key, saved.ph); renderAccount(); renderHome(); loadMe().then(paintWorldSub); }
+      if (d) { applyPlayer(d, saved.key, saved.ph); renderAccount(); renderHome(); loadMe().then(paintWorldSub); handleGo(); }
     } catch (e) {}
   }
 
