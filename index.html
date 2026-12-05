@@ -3425,13 +3425,25 @@ h1 span { color: var(--purple); }
 
   /* ---------- online: name + 合言葉 login, shared ranking (db capability) ---------- */
   var LOGIN_KEY = "kobun-login";
-  var dbApi = null, player = null, rankDocs = null, syncTimer = null, pushing = false, pushAgain = false;
+  var SB_URL = "https://ipztkjhosfkccmrdckhz.supabase.co", SB_KEY = "sb_publishable_Au5EeIpZ0m7GnoSBgtu3nw_Ag91xSRH";
+  var dbApi = false, player = null, rankDocs = null, syncTimer = null, pushing = false, pushAgain = false;
+
+  async function rpc(fn, args) {
+    var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, 15000);
+    try {
+      var r = await fetch(SB_URL + "/rest/v1/rpc/" + fn, {
+        method: "POST", signal: ctl.signal,
+        headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify(args)
+      });
+      if (!r.ok) throw new Error("http " + r.status);
+      return await r.json();
+    } finally { clearTimeout(tm); }
+  }
 
   async function sha(text) {
     var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
     return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
   }
-  function playerRef(key) { return dbApi.collection("players").doc(key); }
   function scoreOf(r, total) { return r * 1000000 + Math.min(total || 0, 999999); }
   function saveLocalOnly() {
     try {
@@ -3454,13 +3466,14 @@ h1 span { color: var(--purple); }
     pushing = true;
     if (player.lastRank !== rank) { player.rankAt = Date.now(); player.lastRank = rank; }
     try {
-      await playerRef(player.key).update({
-        rank: rank, stars: stars.slice(), slot: slots[0], met: met.slice(), correctTotal: player.correctTotal || 0,
-        score: scoreOf(rank, player.correctTotal), rankAt: player.rankAt, updated: Date.now()
+      var ok = await rpc("kb_save", {
+        p_id: player.key, p_ph: player.ph, p_rank: rank, p_correct: player.correctTotal || 0, p_rank_at: player.rankAt,
+        p_data: { stars: stars.slice(), slot: slots[0], met: met.slice() }
       });
-      setSync("記録を保存しました");
+      setSync(ok ? "記録を保存しました" : "記録を保存できませんでした");
+      if (ok) loadRanking();
     } catch (e) {
-      setSync(e && e.code === "invalid_argument" ? "この共有設定では記録を保存できません" : "記録を保存できませんでした");
+      setSync("記録を保存できませんでした");
     }
     pushing = false;
     if (pushAgain) { pushAgain = false; pushPlayer(); }
@@ -3476,13 +3489,13 @@ h1 span { color: var(--purple); }
     renderStatus();
   }
 
-  function applyPlayer(d, key) {
+  function applyPlayer(d, key, ph) {
     rank = Math.max(0, Math.min(LADDER.length - 1, parseInt(d.rank, 10) || 0));
     stars = Array.isArray(d.stars) ? d.stars.filter(function (w) { return typeof w === "string"; }) : [];
     var sl = d.slot && SLOT_TYPES.indexOf(d.slot.type) !== -1 ? d.slot : { type: "star", ch: 0 };
     slots = [{ type: sl.type, ch: typeof sl.ch === "number" ? sl.ch : 0 }];
     met = Array.isArray(d.met) ? d.met.filter(function (n) { return typeof n === "number"; }) : [];
-    player = { key: key, name: String(d.name || ""), correctTotal: d.correctTotal || 0, rankAt: d.rankAt || Date.now(), lastRank: rank };
+    player = { key: key, ph: ph, name: String(d.name || ""), correctTotal: d.correctTotal || 0, rankAt: d.rankAt || Date.now(), lastRank: rank };
     saveLocalOnly();
   }
 
@@ -3497,26 +3510,12 @@ h1 span { color: var(--purple); }
     try {
       var key = "p" + (await sha("kobun-name:" + name)).slice(0, 32);
       var ph = await sha("kobun-pass:" + key + ":" + pass);
-      var ref = playerRef(key);
-      try { await ref.acquire({ holder: key + Math.random().toString(36).slice(2), ttlMs: 5000 }); } catch (e) {}
-      var snap = await ref.get();
-      if (snap.exists) {
-        var d = snap.data();
-        if (d.pass !== ph) { msg.textContent = "この名前はすでに使われています。合言葉が違います。"; return; }
-        applyPlayer(d, key);
-      } else {
-        var now = Date.now();
-        var body = { name: name, pass: ph, rank: rank, stars: stars.slice(), slot: slots[0], met: met.slice(), correctTotal: 0,
-          score: scoreOf(rank, 0), rankAt: now, created: now, updated: now };
-        try { await ref.set(body); }
-        catch (e) {
-          msg.textContent = e && e.code === "invalid_argument"
-            ? "この共有設定では登録できません。共有した人に「Contributor（使える）」以上にしてもらってください。"
-            : "登録できませんでした。少し待ってからもう一度お試しください。";
-          return;
-        }
-        applyPlayer(body, key);
-      }
+      var res = await rpc("kb_login", {
+        p_id: key, p_name: name, p_ph: ph, p_rank: rank, p_rank_at: Date.now(),
+        p_data: { stars: stars.slice(), slot: slots[0], met: met.slice() }
+      });
+      if (!res || res.status === "bad") { msg.textContent = "この名前はすでに使われています。合言葉が違います。"; return; }
+      applyPlayer(res, key, ph);
       try { localStorage.setItem(LOGIN_KEY, JSON.stringify({ key: key, ph: ph })); } catch (e) {}
       $("loginPass").value = "";
       setSync("");
@@ -3550,18 +3549,13 @@ h1 span { color: var(--purple); }
     $("deleteDo").disabled = true;
     try {
       var ph = await sha("kobun-pass:" + player.key + ":" + pass);
-      var ref = playerRef(player.key);
-      var snap = await ref.get();
-      if (snap.exists && snap.data().pass !== ph) { msg.textContent = "合言葉が違います。"; return; }
+      if (!await rpc("kb_delete", { p_id: player.key, p_ph: ph })) { msg.textContent = "合言葉が違います。"; return; }
       clearTimeout(syncTimer);
-      if (snap.exists) await ref.delete();
       var name = player.name;
       logout();
       $("accNotice").textContent = "「" + name + "」のアカウントを削除しました。";
     } catch (e) {
-      msg.textContent = e && e.code === "invalid_argument"
-        ? "この共有設定では削除できません。共有した人に相談してください。"
-        : "削除できませんでした。少し待ってからもう一度お試しください。";
+      msg.textContent = "削除できませんでした。少し待ってからもう一度お試しください。";
     } finally {
       $("deleteDo").disabled = false;
     }
@@ -3582,15 +3576,15 @@ h1 span { color: var(--purple); }
   async function autoLogin() {
     var saved = null;
     try { saved = JSON.parse(localStorage.getItem(LOGIN_KEY) || "null"); } catch (e) {}
-    if (!saved || typeof saved.key !== "string" || !/^p[0-9a-f]{32}$/.test(saved.key)) return;
+    if (!saved || typeof saved.key !== "string" || !/^p[0-9a-f]{32}$/.test(saved.key) || typeof saved.ph !== "string") return;
     try {
-      var snap = await playerRef(saved.key).get();
-      if (snap.exists && snap.data().pass === saved.ph) { applyPlayer(snap.data(), saved.key); renderAccount(); renderHome(); }
+      var d = await rpc("kb_get", { p_id: saved.key, p_ph: saved.ph });
+      if (d) { applyPlayer(d, saved.key, saved.ph); renderAccount(); renderHome(); }
     } catch (e) {}
   }
 
   function rankRows() {
-    return (rankDocs || []).map(function (d) { return { id: d.id, v: d.data() }; })
+    return (rankDocs || []).slice()
       .filter(function (r) { return r.v && typeof r.v.name === "string"; })
       .sort(function (a, b) { return (b.v.score || 0) - (a.v.score || 0) || (a.v.rankAt || 0) - (b.v.rankAt || 0); });
   }
@@ -3600,7 +3594,7 @@ h1 span { color: var(--purple); }
     $("stRank").textContent = LADDER[rank];
     var pos = $("stPos"), top = $("stTop3");
     top.innerHTML = "";
-    if (!dbApi) { pos.textContent = "ランキングは、claude.ai にサインインして開くと使えます。"; $("openRanking").hidden = true; return; }
+    if (!dbApi) { pos.textContent = "ランキングは準備中です。"; $("openRanking").hidden = true; return; }
     $("openRanking").hidden = false;
     if (!rankDocs) { pos.textContent = "ランキングを読み込み中…"; return; }
     var rows = rankRows();
@@ -3626,11 +3620,9 @@ h1 span { color: var(--purple); }
   function renderRanking() {
     var note = $("rankNote"), ol = $("rankList");
     ol.innerHTML = "";
-    if (!dbApi) { note.textContent = "この表示ではランキングを使えません。claude.ai にサインインして開くと見られます。"; return; }
+    if (!dbApi) { note.textContent = "ランキングを読み込めませんでした。通信状態を確かめてください。"; return; }
     if (!rankDocs) return;
-    var rows = rankDocs.map(function (d) { return { id: d.id, v: d.data() }; })
-      .filter(function (r) { return r.v && typeof r.v.name === "string"; })
-      .sort(function (a, b) { return (b.v.score || 0) - (a.v.score || 0) || (a.v.rankAt || 0) - (b.v.rankAt || 0); });
+    var rows = rankRows();
     note.textContent = rows.length ? "位が同じなら、貴族戦の総正解数が多い方が上。それも同じなら、先にその位に着いた方が上。" : "まだ誰も登録していません。ホームでログインすると載ります。";
     rows.forEach(function (r, i) {
       var li = document.createElement("li");
@@ -3641,28 +3633,25 @@ h1 span { color: var(--purple); }
     });
   }
 
-  function initOnline() {
-    renderAccount();
-    var c = window.claude;
-    if (!c || typeof c.use !== "function") { $("accUnavailable").textContent = "この表示ではログインとランキングを使えません。"; return; }
-    c.use("db").then(function (db) {
-      if (!db) { $("accUnavailable").textContent = "ログインとランキングは、claude.ai にサインインして開くと使えます。"; return; }
-      dbApi = db;
-      renderAccount();
-      autoLogin();
-      var loadTimer = setTimeout(function () {
-        if (!rankDocs) $("rankNote").textContent = "ランキングをまだ読み込めません。通信状態を確かめてください。";
-      }, 10000);
-      db.collection("players").orderBy("score", "desc").limit(50).onSnapshot(function (snap) {
-        if (!snap.metadata.fromCache) clearTimeout(loadTimer);
-        rankDocs = snap.docs;
-        renderRanking();
-        renderStatus();
-      }, function () {
-        clearTimeout(loadTimer);
-        $("rankNote").textContent = "ランキングを読み込めませんでした。";
+  async function loadRanking() {
+    try {
+      var rows = await rpc("kb_top", { p_limit: 50 });
+      if (!Array.isArray(rows)) throw new Error("bad");
+      rankDocs = rows.map(function (r) {
+        return { id: r.id, v: { name: String(r.name), rank: r.rank | 0, correctTotal: r.correct_total | 0, score: r.score || 0, rankAt: r.rank_at || 0 } };
       });
-    }).catch(function () { $("accUnavailable").textContent = "ログインとランキングを使えません。"; });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  async function initOnline() {
+    renderAccount();
+    if (!await loadRanking()) { $("accUnavailable").textContent = "ログインとランキングを使えません。通信状態を確かめてください。"; $("rankNote").textContent = "ランキングを読み込めませんでした。"; return; }
+    dbApi = true;
+    renderAccount();
+    renderRanking();
+    autoLogin();
+    setInterval(function () { if (!document.hidden) loadRanking().then(function (ok) { if (ok) { renderRanking(); renderStatus(); } }); }, 60000);
   }
 
   $("loginForm").addEventListener("submit", function (e) { e.preventDefault(); login($("loginName").value, $("loginPass").value); });
@@ -3671,7 +3660,7 @@ h1 span { color: var(--purple); }
   $("deleteCancel").addEventListener("click", closeDelete);
   $("deleteDo").addEventListener("click", deleteAccount);
   $("delPass").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); deleteAccount(); } });
-  $("openRanking").addEventListener("click", function () { renderRanking(); show("ranking"); });
+  $("openRanking").addEventListener("click", function () { renderRanking(); show("ranking"); loadRanking().then(function (ok) { if (ok) { renderRanking(); renderStatus(); } }); });
   $("rankingBack").addEventListener("click", function () { renderHome(); show("home"); });
 
   stars = loadStars();
