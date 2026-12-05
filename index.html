@@ -3248,7 +3248,7 @@ body.has-tabs #tabs { display: flex; }
       if (key) for (var i = 0; i < Q.length; i++) if (Q[i].w === key) { q = Q[i]; break; }
       if (!mean && q) mean = q.m;
       var seen = key ? !!mem[key] : false;
-      return seen || !mean ? surf : '<span class="nw">' + surf + '</span><span class="an">（' + mean + '）</span>';
+      return surf;
     });
   }
   function openExercise(i) {
@@ -3256,7 +3256,7 @@ body.has-tabs #tabs { display: flex; }
     var e = EXC[i];
     exOrder = e.q.map(function (q) { var o = [0, 1, 2, 3]; for (var k = 3; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)), t = o[k]; o[k] = o[j]; o[j] = t; } return o; });
     $("exTitle").textContent = "問題演習　" + e.t;
-    $("exNote").textContent = "「" + STAGES[i].name + "」の単語を使った物語です。縦書きの物語を読んで答えます（左へ読み進めます）。すでに解いた単語に注釈はなく、まだ解いていない単語には（）で意味がついています。最後の問いは「本文の内容として正しいもの」を選びます。5問中4問以上正解で" + (exDone.indexOf(i) === -1 ? "領土+5マス（この貴族では1回だけ）。" : "合格です（領土はすでに獲得済み）。") + "間違えても位は下がりません。";
+    $("exNote").textContent = "「" + STAGES[i].name + "」の単語を使った物語です。縦書きの物語を読んで答えます（左へ読み進めます）。注釈はありません。最後の問いは「本文の内容として正しいもの」を選びます。5問中4問以上正解で" + (exDone.indexOf(i) === -1 ? "領土+5マス（この貴族では1回だけ）。" : "合格です（領土はすでに獲得済み）。") + "間違えても位は下がりません。";
     $("exStory").innerHTML = exStoryHtml(e.x);
     var box = $("exQs"); box.innerHTML = "";
     e.q.forEach(function (q, qi) {
