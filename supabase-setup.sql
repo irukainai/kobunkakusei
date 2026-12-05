@@ -35,7 +35,7 @@ begin
   end if;
   insert into kb_players(id,name,ph,rank,score,rank_at,data)
   values (p_id, p_name, p_ph, greatest(0,least(coalesce(p_rank,0),99)), greatest(0,least(coalesce(p_rank,0),99))*1000000,
-          coalesce(p_rank_at,0), case when pg_column_size(p_data) < 20000 then coalesce(p_data,'{}'::jsonb) else '{}'::jsonb end);
+          coalesce(p_rank_at,0), case when pg_column_size(p_data) < 100000 then coalesce(p_data,'{}'::jsonb) else '{}'::jsonb end);
   return jsonb_build_object('status','created','name',p_name,'rank',greatest(0,least(coalesce(p_rank,0),99)),'correctTotal',0,'rankAt',coalesce(p_rank_at,0)) || coalesce(p_data,'{}'::jsonb);
 end $$;
 
@@ -57,7 +57,7 @@ language plpgsql security definer set search_path = public as $$
 declare rk int := greatest(0, least(coalesce(p_rank,0), 99));
         ct int := greatest(0, least(coalesce(p_correct,0), 999999));
 begin
-  if pg_column_size(p_data) > 20000 then return false; end if;
+  if pg_column_size(p_data) > 100000 then return false; end if;
   update kb_players
      set rank = rk, correct_total = ct, score = rk::bigint*1000000 + ct,
          rank_at = coalesce(p_rank_at, rank_at), data = coalesce(p_data,'{}'::jsonb), updated_at = now()

@@ -432,6 +432,26 @@ h1 span { color: var(--purple); }
 .rankrow.me .rk { color: var(--on-gold); }
 .rankrow .ct { font-size: .85rem; font-weight: 900; text-align: right; }
 .rank-note { margin: 0 0 12px; font-size: .88rem; }
+/* forgetting curve */
+.bands { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.bands li { background: var(--paper); border: 3px solid var(--ink); padding: 6px 4px; text-align: center; font-size: .78rem; font-weight: 900; }
+.bands li b { display: block; font-family: var(--f-display); font-weight: 400; font-size: 1.4rem; line-height: 1.2; }
+.bands li i { display: block; height: 6px; margin: 0 auto 4px; width: 60%; background: var(--c); }
+.curvebox { background: var(--paper); border: 3px solid var(--ink); padding: 8px; margin-bottom: 10px; }
+.curvebox svg { display: block; width: 100%; height: auto; }
+.curvebox input[type=range] { width: 100%; margin: 6px 0 0; accent-color: var(--purple); }
+.curve-sl { margin: 6px 0 0; font-size: .88rem; font-weight: 900; }
+.curve-go { display: block; width: 100%; margin: 0 0 14px; }
+.memlist { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.memrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; background: var(--paper); border: 3px solid var(--ink); padding: 8px 12px; }
+.memrow.low { border-color: var(--ng); }
+.memrow .w { font-family: var(--f-display); font-size: 1.1rem; overflow-wrap: anywhere; }
+.memrow .pc { font-family: var(--f-display); font-size: 1.1rem; text-align: right; font-variant-numeric: tabular-nums; }
+.memrow.low .pc { color: var(--ng); }
+.memrow .ct, .memrow .lf { font-size: .8rem; font-weight: 700; }
+.memrow .lf { text-align: right; }
+.bk-stat { margin: 6px 4px 0 0; font-size: .8rem; font-weight: 900; }
+.bk-stat.low { color: var(--ng); }
 
 /* word book chapters */
 .chapter { display: grid; gap: 10px; }
@@ -541,6 +561,18 @@ h1 span { color: var(--purple); }
       </button>
     </div>
 
+    <h2 class="home-h">忘却曲線</h2>
+    <div class="modes">
+      <button class="mode practice" id="openDue" type="button">
+        <span class="big">忘れかけを復習</span>
+        <span class="sub" id="dueSub"></span>
+      </button>
+      <button class="mode" id="openCurve" type="button">
+        <span class="big">忘却曲線を見る</span>
+        <span class="sub" id="curveSub"></span>
+      </button>
+    </div>
+
     <h2 class="home-h">単語帳</h2>
     <div class="modes">
       <button class="mode" id="openBook" type="button">
@@ -569,6 +601,24 @@ h1 span { color: var(--purple); }
     <h2 class="home-h">ランキング</h2>
     <p class="rank-note" id="rankNote">読み込み中…</p>
     <ol class="ranklist" id="rankList"></ol>
+  </section>
+
+  <!-- CURVE -->
+  <section id="curve" hidden>
+    <div class="topbar">
+      <button class="back" id="curveBack" type="button">← ホーム</button>
+      <p class="count" id="curveCount"></p>
+    </div>
+    <h2 class="home-h">忘却曲線　<small>解くたびに記録。定着度が75%を割ったら復習のとき</small></h2>
+    <ul class="bands" id="bands"></ul>
+    <button class="slot-go curve-go" id="curveDue" type="button"></button>
+    <div class="curvebox">
+      <div id="curveSvg"></div>
+      <input type="range" id="curveSlider" min="0" max="14" step="1" value="0" aria-label="何日後の想定を見るか">
+      <p class="curve-sl" id="curveSl"></p>
+    </div>
+    <ol class="memlist" id="memList"></ol>
+    <button class="slot-go curve-go" id="memMore" type="button" hidden>もっと見る</button>
   </section>
 
   <!-- PRACTICE -->
@@ -2806,7 +2856,48 @@ h1 span { color: var(--purple); }
   }
   function saveMet() { try { localStorage.setItem(MET_KEY, JSON.stringify(met)); } catch (e) {} queueSync(); }
 
-  var SLOT_TYPES = ["star", "chapter", "next"];
+  /* ---------- 忘却曲線：単語ごとの正解・間違いと定着度 ----------
+     mem[単語] = [最終解答(分), 安定度(日), 解いた直後の位置, 連続正解, 正解数, 間違い数]
+     定着度 = 位置 × e^(−経過日数 ÷ 安定度)。75%を割ったら「忘れかけ」。 */
+  var MEM_KEY = "kobun-mem", DUE = 0.75, MEM_LOCK_MIN = 10, CURVE_DAYS = 14;
+  function cleanMem(o) {
+    var out = {};
+    if (!o || typeof o !== "object" || Array.isArray(o)) return out;
+    Object.keys(o).forEach(function (w) {
+      var a = o[w];
+      if (Array.isArray(a) && a.length >= 6 && a.slice(0, 6).every(function (x) { return typeof x === "number" && isFinite(x); }) && a[1] > 0) out[w] = a.slice(0, 6);
+    });
+    return out;
+  }
+  function loadMem() { try { return cleanMem(JSON.parse(localStorage.getItem(MEM_KEY) || "{}")); } catch (e) { return {}; } }
+  function saveMem() { try { localStorage.setItem(MEM_KEY, JSON.stringify(mem)); } catch (e) {} queueSync(); }
+  var mem = loadMem();
+  function nowMin() { return Math.floor(Date.now() / 60000); }
+  function retOf(e, ahead) { return e[2] * Math.exp(-Math.max(0, (nowMin() - e[0]) / 1440 + (ahead || 0)) / e[1]); }
+  function memLocked(e) { return nowMin() - e[0] < MEM_LOCK_MIN; }
+  // 答えるたびに更新。ヒントを使った正解は「たぶん」、使わない正解は「自信あり」として扱う。
+  function recordMem(w, ok, usedHint) {
+    var e = mem[w], c = ok ? (usedHint ? 1 : 2) : 0;
+    var base = [0.6, 1.2, 3][c], gr = [1.3, 1.8, 2.6][c], r0 = ok ? [0.3, 0.7, 1][c] : 0.1;
+    var k = ok ? (e ? e[3] : 0) + 1 : 0;
+    var st = ok ? (k === 1 || !e ? base : Math.min(Math.max(e[1], base) * gr, 120)) : 0.3;
+    mem[w] = [nowMin(), Math.round(st * 100) / 100, r0, k, (e ? e[4] : 0) + (ok ? 1 : 0), (e ? e[5] : 0) + (ok ? 0 : 1)];
+    saveMem();
+  }
+  // ログイン時：端末の記録とアカウントの記録を、単語ごとに新しい方でまとめる
+  function mergeMem(a, b) {
+    var out = {};
+    [cleanMem(a), cleanMem(b)].forEach(function (m) {
+      Object.keys(m).forEach(function (w) { if (!out[w] || m[w][0] > out[w][0]) out[w] = m[w]; });
+    });
+    return out;
+  }
+  function dueWords() {
+    return Q.filter(function (q) { var e = mem[q.w]; return e && retOf(e) < DUE && !memLocked(e); })
+      .sort(function (a, b) { return retOf(mem[a.w]) - retOf(mem[b.w]); });
+  }
+
+  var SLOT_TYPES = ["due", "star", "chapter", "next"];
   function loadSlots() {
     var def = [{ type: "star", ch: 0 }];
     try {
@@ -2827,6 +2918,10 @@ h1 span { color: var(--purple); }
   function nextStageIdx() { return Math.min(rank, STAGES.length - 1); }
 
   function slotInfo(sl) {
+    if (sl.type === "due") {
+      return { pool: dueWords(), urgent: true, label: "忘れかけの単語（定着度75%未満）",
+        empty: "いま忘れかけの単語はありません。貴族戦や練習で解くと、ここに出るようになります。" };
+    }
     if (sl.type === "star") {
       return { pool: Q.filter(function (q) { return isStarred(q.w); }), label: "★をつけた単語",
         empty: "★の単語がありません。単語帳で★をつけてください。" };
@@ -2844,7 +2939,7 @@ h1 span { color: var(--purple); }
   function renderPractice() {
     var box = $("slotList");
     box.innerHTML = "";
-    var names = { star: "★の単語", chapter: "章を選ぶ", next: "次の貴族" };
+    var names = { due: "忘れかけ", star: "★の単語", chapter: "章を選ぶ", next: "次の貴族" };
     slots.forEach(function (sl, i) {
       var info = slotInfo(sl);
       var card = document.createElement("div");
@@ -2870,7 +2965,7 @@ h1 span { color: var(--purple); }
       });
       var sc = card.querySelector("select");
       if (sc) sc.addEventListener("change", function () { sl.ch = parseInt(sc.value, 10); saveSlots(); renderPractice(); });
-      card.querySelector(".slot-go").addEventListener("click", function () { start("practice", -1, info.pool); });
+      card.querySelector(".slot-go").addEventListener("click", function () { var pl = info.pool.slice(); pl.urgent = !!info.urgent; start("practice", -1, pl); });
       box.appendChild(card);
     });
   }
@@ -2895,7 +2990,7 @@ h1 span { color: var(--purple); }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function show(id) {
-    ["home", "stages", "ranking", "practice", "book", "quiz", "result"].forEach(function (s) { $(s).hidden = (s !== id); });
+    ["home", "stages", "ranking", "practice", "book", "curve", "quiz", "result"].forEach(function (s) { $(s).hidden = (s !== id); });
     $("badge").hidden = id === "home";
     window.scrollTo(0, 0);
   }
@@ -2911,6 +3006,12 @@ h1 span { color: var(--purple); }
     return li;
   }
 
+  function memStat(w) {
+    var e = mem[w];
+    if (!e) return '<p class="bk-stat">まだ解いていません</p>';
+    var r = retOf(e);
+    return '<p class="bk-stat' + (r < DUE ? " low" : "") + '">正解 ' + e[4] + '回　間違い ' + e[5] + '回　定着度 ' + Math.round(r * 100) + '%' + (r < DUE ? "（忘れかけ）" : "") + '</p>';
+  }
   function bookCard(q) {
     var li = document.createElement("li");
     li.className = "bookcard";
@@ -2919,7 +3020,7 @@ h1 span { color: var(--purple); }
       '<button class="star" type="button" aria-pressed="' + on + '" aria-label="' + esc(q.w) + 'に星をつける">' + (on ? "★" : "☆") + '</button></div>' +
       '<p class="bk-line"><i>例</i>' + esc(q.line).replace(/\[\[(.+?)\]\]/g, "<mark>$1</mark>") + '</p>' +
       '<p class="bk-line"><i>訳</i>' + esc(q.tr) + '</p>' +
-      '<p class="bk-note">' + esc(q.note) + '</p>';
+      '<p class="bk-note">' + esc(q.note) + '</p>' + memStat(q.w);
     li.querySelector("button").addEventListener("click", function (e) {
       toggleStar(q.w);
       var b = e.currentTarget, now = isStarred(q.w);
@@ -2964,6 +3065,10 @@ h1 span { color: var(--purple); }
       sl.appendChild(b);
     });
 
+    var nd = dueWords().length, nm = Object.keys(mem).length;
+    $("dueSub").textContent = nd ? "定着度75%未満の単語が " + nd + " 語。いま復習すると忘れにくい。" : (nm ? "いま忘れかけの単語はありません。" : "解いた単語がまだありません。");
+    $("openDue").disabled = !nd;
+    $("curveSub").textContent = "記録した単語 " + nm + " / " + Q.length + " 語。正解・間違いの回数と定着度が見られます。";
     $("practiceSub").textContent = "単語帳を見返す感じで復習。★の単語、章ごと、次の貴族の対策を選べます。";
     var openN = Q.filter(function (q) { return q.s <= rank; }).length;
     $("bookSub").textContent = "解放済み " + openN + " / " + Q.length + " 語。例文・訳・解説が読めます。";
@@ -3014,7 +3119,7 @@ h1 span { color: var(--purple); }
       ? (lastPool || [])
       : shuffle(cfg.range ? Q.filter(function (q) { return q.n >= cfg.range[0] && q.n < cfg.range[1]; }) : Q.filter(function (q) { return q.s === si; })).slice(0, cfg.count);
     if (!pool.length) return;
-    order = m === "practice" ? shuffle(pool).slice(0, PRACTICE_MAX) : pool;
+    order = m === "practice" ? (pool.urgent ? shuffle(pool.slice(0, PRACTICE_MAX)) : shuffle(pool).slice(0, PRACTICE_MAX)) : pool;
     variants = order.map(function (q) {
       if (m === "practice") return Math.random() < 0.5 ? "def" : "rev";   // 単語→意味 / 意味→単語
       return wordEligible(q) && Math.random() < WORD_RATE ? "word" : "mean";
@@ -3298,6 +3403,7 @@ h1 span { color: var(--purple); }
     });
     $("hint").hidden = true;
     results.push(good);
+    recordMem(q.w, good, hinted);
 
     var delta = "";
     if (good) score++;
@@ -3423,6 +3529,76 @@ h1 span { color: var(--purple); }
   });
   $("toHome").addEventListener("click", function () { renderHome(); show("home"); });
 
+  /* ---------- 忘却曲線の画面 ---------- */
+  var BANDS = [{ lo: 0.75, hi: 1.01, t: "75〜100%", c: "var(--ok)" }, { lo: 0.5, hi: 0.75, t: "50〜75%", c: "var(--gold)" },
+    { lo: 0.25, hi: 0.5, t: "25〜50%", c: "#E08A00" }, { lo: 0, hi: 0.25, t: "0〜25%", c: "var(--ng)" }];
+  var curveAhead = 0, memShow = 30;
+
+  function leftDays(e) {   // あと何日で75%を割るか（すでに割っていれば負）
+    return e[2] > DUE ? -e[1] * Math.log(DUE / e[2]) - (nowMin() - e[0]) / 1440 : -1;
+  }
+  function renderCurve() {
+    var list = Q.filter(function (q) { return mem[q.w]; }).map(function (q) { return { q: q, e: mem[q.w], r: retOf(mem[q.w], curveAhead), r0: retOf(mem[q.w]) }; });
+    $("curveCount").textContent = "記録 " + list.length + " / " + Q.length + " 語";
+    var cnt = [0, 0, 0, 0];
+    list.forEach(function (x) { for (var k = 0; k < BANDS.length; k++) if (x.r >= BANDS[k].lo && x.r < BANDS[k].hi) { cnt[k]++; break; } });
+    $("bands").innerHTML = BANDS.map(function (b, k) { return '<li style="--c:' + b.c + '"><i></i>' + b.t + '<b>' + cnt[k] + '</b></li>'; }).join("");
+
+    var nd = dueWords().length;
+    var go = $("curveDue");
+    go.disabled = !nd;
+    go.textContent = nd ? "忘れかけの " + nd + " 語を復習する" : (list.length ? "いま忘れかけの単語はありません" : "まだ単語を解いていません");
+
+    var W = 340, H = 190, L = 34, R = 8, T = 8, B = 24;
+    function X(d) { return (L + (W - L - R) * d / CURVE_DAYS).toFixed(1); }
+    function Y(r) { return (T + (H - T - B) * (1 - r)).toFixed(1); }
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="各単語の忘却曲線">';
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (r) {
+      svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(r) + '" y2="' + Y(r) + '" stroke="var(--ink)" stroke-opacity=".25"' + (r && r < 1 ? ' stroke-dasharray="4 3"' : '') + '/>' +
+        '<text x="' + (L - 5) + '" y="' + (Number(Y(r)) + 4) + '" font-size="10" text-anchor="end" fill="var(--ink)">' + r * 100 + '%</text>';
+    });
+    svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(DUE) + '" y2="' + Y(DUE) + '" stroke="var(--ng)" stroke-width="2"/>';
+    [0, 7, 14].forEach(function (d) { svg += '<text x="' + X(d) + '" y="' + (H - 6) + '" font-size="10" text-anchor="' + (d === 0 ? "start" : d === 14 ? "end" : "middle") + '" fill="var(--ink)">' + (d ? d + "日後" : "いま") + '</text>'; });
+    list.forEach(function (x) {
+      var pts = [];
+      for (var d = 0; d <= CURVE_DAYS; d++) pts.push((d ? "L" : "M") + X(d) + " " + Y(retOf(x.e, d)));
+      svg += '<path d="' + pts.join(" ") + '" fill="none" stroke="' + (x.r0 < DUE ? "var(--ng)" : "var(--ink)") + '" stroke-opacity="' + (x.r0 < DUE ? ".5" : ".3") + '" stroke-width="1.5"/>';
+    });
+    svg += '<line x1="' + X(curveAhead) + '" x2="' + X(curveAhead) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="var(--purple)" stroke-width="2"/>';
+    list.forEach(function (x) { svg += '<circle cx="' + X(curveAhead) + '" cy="' + Y(x.r) + '" r="2.6" fill="' + (x.r < DUE ? "var(--ng)" : "var(--ink)") + '"/>'; });
+    $("curveSvg").innerHTML = svg + '</svg>';
+    var below = list.filter(function (x) { return x.r < DUE; }).length;
+    $("curveSl").textContent = curveAhead ? "+" + curveAhead + "日後の想定：75%を割る単語は " + below + " 語" : "いま：75%を割っている単語は " + below + " 語";
+
+    list.sort(function (a, b) { return a.r - b.r; });
+    var ol = $("memList");
+    ol.innerHTML = "";
+    if (!list.length) { var li0 = document.createElement("li"); li0.className = "rank-note"; li0.textContent = "練習や貴族戦で単語を解くと、ここに正解・間違いの回数と定着度が出ます。"; ol.appendChild(li0); }
+    list.slice(0, memShow).forEach(function (x) {
+      var li = document.createElement("li");
+      li.className = "memrow" + (x.r < DUE ? " low" : "");
+      var ld = leftDays(x.e);
+      var lf = x.r0 < DUE ? "忘れかけ。復習を" : "あと約" + (ld < 1 ? Math.max(1, Math.round(ld * 24)) + "時間" : ld.toFixed(1) + "日") + "で75%を割る";
+      [["w", x.q.w], ["pc", Math.round(x.r * 100) + "%"], ["ct", "正解 " + x.e[4] + "回　間違い " + x.e[5] + "回"], ["lf", lf]].forEach(function (c) {
+        var sp = document.createElement("span"); sp.className = c[0]; sp.textContent = c[1]; li.appendChild(sp);
+      });
+      ol.appendChild(li);
+    });
+    $("memMore").hidden = list.length <= memShow;
+  }
+  function startDue() {
+    var pl = dueWords();
+    if (!pl.length) return;
+    pl.urgent = true;
+    start("practice", -1, pl);
+  }
+  $("openCurve").addEventListener("click", function () { curveAhead = 0; memShow = 30; $("curveSlider").value = 0; renderCurve(); show("curve"); });
+  $("curveBack").addEventListener("click", function () { renderHome(); show("home"); });
+  $("curveSlider").addEventListener("input", function (e) { curveAhead = parseInt(e.target.value, 10) || 0; renderCurve(); });
+  $("memMore").addEventListener("click", function () { memShow += 30; renderCurve(); });
+  $("curveDue").addEventListener("click", startDue);
+  $("openDue").addEventListener("click", startDue);
+
   /* ---------- online: name + 合言葉 login, shared ranking (db capability) ---------- */
   var LOGIN_KEY = "kobun-login";
   var SB_URL = "https://ipztkjhosfkccmrdckhz.supabase.co", SB_KEY = "sb_publishable_Au5EeIpZ0m7GnoSBgtu3nw_Ag91xSRH";
@@ -3451,6 +3627,7 @@ h1 span { color: var(--purple); }
       localStorage.setItem(RANK_KEY, String(rank));
       localStorage.setItem(SLOT_KEY, JSON.stringify(slots));
       localStorage.setItem(MET_KEY, JSON.stringify(met));
+      localStorage.setItem(MEM_KEY, JSON.stringify(mem));
     } catch (e) {}
   }
   function setSync(t) { $("syncNote").textContent = t; }
@@ -3468,7 +3645,7 @@ h1 span { color: var(--purple); }
     try {
       var ok = await rpc("kb_save", {
         p_id: player.key, p_ph: player.ph, p_rank: rank, p_correct: player.correctTotal || 0, p_rank_at: player.rankAt,
-        p_data: { stars: stars.slice(), slot: slots[0], met: met.slice() }
+        p_data: { stars: stars.slice(), slot: slots[0], met: met.slice(), mem: mem }
       });
       setSync(ok ? "記録を保存しました" : "記録を保存できませんでした");
       if (ok) loadRanking();
@@ -3495,6 +3672,7 @@ h1 span { color: var(--purple); }
     var sl = d.slot && SLOT_TYPES.indexOf(d.slot.type) !== -1 ? d.slot : { type: "star", ch: 0 };
     slots = [{ type: sl.type, ch: typeof sl.ch === "number" ? sl.ch : 0 }];
     met = Array.isArray(d.met) ? d.met.filter(function (n) { return typeof n === "number"; }) : [];
+    mem = mergeMem(mem, d.mem);
     player = { key: key, ph: ph, name: String(d.name || ""), correctTotal: d.correctTotal || 0, rankAt: d.rankAt || Date.now(), lastRank: rank };
     saveLocalOnly();
   }
@@ -3512,10 +3690,11 @@ h1 span { color: var(--purple); }
       var ph = await sha("kobun-pass:" + key + ":" + pass);
       var res = await rpc("kb_login", {
         p_id: key, p_name: name, p_ph: ph, p_rank: rank, p_rank_at: Date.now(),
-        p_data: { stars: stars.slice(), slot: slots[0], met: met.slice() }
+        p_data: { stars: stars.slice(), slot: slots[0], met: met.slice(), mem: mem }
       });
       if (!res || res.status === "bad") { msg.textContent = "この名前はすでに使われています。合言葉が違います。"; return; }
       applyPlayer(res, key, ph);
+      queueSync();
       try { localStorage.setItem(LOGIN_KEY, JSON.stringify({ key: key, ph: ph })); } catch (e) {}
       $("loginPass").value = "";
       setSync("");
@@ -3566,7 +3745,7 @@ h1 span { color: var(--purple); }
     clearTimeout(syncTimer);
     try { localStorage.removeItem(LOGIN_KEY); } catch (e) {}
     // この端末の進み具合はその人の記録なので、ログアウトしたら初めの状態に戻す
-    rank = 0; stars = []; slots = [{ type: "star", ch: 0 }]; met = [];
+    rank = 0; stars = []; slots = [{ type: "star", ch: 0 }]; met = []; mem = {};
     saveLocalOnly();
     renderAccount();
     renderHome();
