@@ -4017,7 +4017,7 @@ body.has-tabs #tabs { display: flex; }
         if (!w) { await refreshWorld(); return; }
         playAsync(w, a === "async-att" ? "att" : "def"); return;
       }
-    } catch (e) { wmsg("通信できませんでした。少し待ってからもう一度お試しください。"); }
+    } catch (e) { wmsg("通信できませんでした（" + (e && e.message || "?") + "）。少し待ってからもう一度お試しください。"); }
     await refreshWorld();
   }
   $("world").addEventListener("click", function (e) {
@@ -4217,7 +4217,11 @@ body.has-tabs #tabs { display: flex; }
         method: "POST", signal: ctl.signal,
         headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify(args)
       });
-      if (!r.ok) throw new Error("http " + r.status);
+      if (!r.ok) {
+        var why = "";
+        try { var j = await r.json(); why = j && (j.message || j.hint || "") || ""; } catch (e2) {}
+        throw new Error("http " + r.status + (why ? " " + String(why).slice(0, 80) : ""));
+      }
       return await r.json();
     } finally { clearTimeout(tm); }
   }
