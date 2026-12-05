@@ -20,7 +20,8 @@ create table if not exists public.kb_players (
 );
 
 -- 表を直接読み書きされないようにする（ポリシーを作らない＝anon は何もできない）
-alter table public.kb_players add column if not exists last_seen timestamptz;   -- 最後にアプリを開いていた時刻（オンライン表示用）
+alter table public.kb_players add column if not exists last_seen timestamptz;
+alter table public.kb_players add column if not exists ex int not null default 0;   -- 問題演習をクリアした貴族の数（1つにつき5マス）   -- 最後にアプリを開いていた時刻（オンライン表示用）
 
 -- プレイヤーの記録をまとめて返す
 create or replace function public._kb_prof(r public.kb_players) returns jsonb
@@ -104,6 +105,10 @@ create table if not exists public.kb_log (          -- お知らせの履歴（k
 );
 
 -- ---------- 内部の道具（外からは呼べない） ----------
+-- そのプレイヤーが持つ領地（マス）：正解100問ごとに10マス＋貴族を退けた分＋問題演習1つにつき5マス
+create or replace function public._kb_ce(p public.kb_players) returns int
+language sql immutable as $$ select p.solved / 10 + _kb_bonus(p.best_rank) + p.ex * 5; $$;
+
 -- 首都 b からマス a までの「ゆがんだ距離」。方角によって伸び縮みさせ、国が角張らず・丸くもならず、自然な形に広がるようにする
 create or replace function public._kb_d2(a int, b int) returns float
 language sql immutable as $$
@@ -144,7 +149,7 @@ declare v_cap int; v_delta int; w int; tgt int; cur int; k int; nxt int;
 begin
   select cap, delta into v_cap, v_delta from kb_nations where id = n for update;
   if not found then return; end if;
-  select coalesce(sum(solved / 10 + _kb_bonus(best_rank)),0) into w from kb_players where nation_id = n;
+  select coalesce(sum(_kb_ce(kb_players)),0) into w from kb_players where nation_id = n;
   tgt := greatest(1, w + v_delta);
   select count(*) into cur from kb_cells where nation_id = n;
   if cur > tgt then
@@ -256,18 +261,19 @@ $$;
 
 -- ---------- 記録の保存（単語数も受け取り、国の面積を更新） ----------
 create or replace function public.kb_save(
-  p_id text, p_ph text, p_rank int, p_correct int, p_rank_at bigint, p_data jsonb, p_solved int default 0, p_best int default 0
+  p_id text, p_ph text, p_rank int, p_correct int, p_rank_at bigint, p_data jsonb, p_solved int default 0, p_best int default 0, p_ex int default 0
 ) returns boolean
 language plpgsql as $$
 declare rk int := greatest(0, least(coalesce(p_rank,0), 99));
         ct int := greatest(0, least(coalesce(p_correct,0), 999999));
         sv int := greatest(0, least(coalesce(p_solved,0), 1000000));
         bt int := greatest(0, least(coalesce(p_best,0), 99));
+        xc int := greatest(0, least(coalesce(p_ex,0), 20));
 begin
   if pg_column_size(p_data) > 100000 then return false; end if;
   update kb_players
      set rank = rk, correct_total = ct, score = rk::bigint*1000000 + ct, solved = greatest(solved, sv),
-         best_rank = greatest(best_rank, rk, bt), mastered = coalesce((p_data->>'mastered')::int, mastered),
+         best_rank = greatest(best_rank, rk, bt), ex = greatest(ex, xc), mastered = coalesce((p_data->>'mastered')::int, mastered),
          rank_at = coalesce(p_rank_at, rank_at), data = coalesce(p_data,'{}'::jsonb), updated_at = now()
    where id = p_id and ph = p_ph;
   if not found then return false; end if;
@@ -295,9 +301,9 @@ drop function if exists public.kb_top(int, text);
 create or replace function public.kb_top(p_limit int default 50, p_sort text default 'rank')
 returns table(id text, name text, rank int, correct_total int, score bigint, rank_at bigint, solved int, best_rank int, mastered int, cells int, ago int)
 language sql stable as $$
-  select id, name, rank, correct_total, score, rank_at, solved, best_rank, mastered, solved / 10 + _kb_bonus(best_rank), extract(epoch from now() - last_seen)::int
+  select id, name, rank, correct_total, score, rank_at, solved, best_rank, mastered, _kb_ce(kb_players), extract(epoch from now() - last_seen)::int
     from kb_players
-   order by case p_sort when 'cells' then solved / 10 + _kb_bonus(best_rank) when 'solved' then solved when 'mastered' then mastered else 0 end desc, score desc, rank_at
+   order by case p_sort when 'cells' then _kb_ce(kb_players) when 'solved' then solved when 'mastered' then mastered else 0 end desc, score desc, rank_at
    limit greatest(1, least(coalesce(p_limit,50), 100));
 $$;
 
@@ -314,7 +320,7 @@ language sql stable as $$
     'nations', coalesce((select jsonb_agg(jsonb_build_object('id', n.id, 'name', n.name, 'cap', n.cap,
         'cells', (select count(*) from kb_cells c where c.nation_id = n.id),
         'solved', (select coalesce(sum(p.solved),0) from kb_players p where p.nation_id = n.id),
-        'members', (select coalesce(jsonb_agg(jsonb_build_object('n', p.name, 'c', p.solved / 10 + _kb_bonus(p.best_rank), 'a', extract(epoch from now() - p.last_seen)::int) order by p.name), '[]'::jsonb) from kb_players p where p.nation_id = n.id)
+        'members', (select coalesce(jsonb_agg(jsonb_build_object('n', p.name, 'c', _kb_ce(p), 'a', extract(epoch from now() - p.last_seen)::int) order by p.name), '[]'::jsonb) from kb_players p where p.nation_id = n.id)
       ) order by n.id) from kb_nations n), '[]'::jsonb),
     'cells', coalesce((select jsonb_agg(jsonb_build_array(c.i, c.nation_id)) from kb_cells c), '[]'::jsonb));
 $$;
@@ -330,7 +336,7 @@ begin
   select jsonb_build_object(
     'nation', (select jsonb_build_object('id', n.id, 'name', n.name, 'delta', n.delta,
         'cells', (select count(*) from kb_cells c where c.nation_id = n.id),
-        'members', (select jsonb_agg(jsonb_build_object('name', q.name, 'solved', q.solved, 'best', q.best_rank, 'cells', q.solved / 10 + _kb_bonus(q.best_rank), 'a', extract(epoch from now() - q.last_seen)::int) order by q.name)
+        'members', (select jsonb_agg(jsonb_build_object('name', q.name, 'solved', q.solved, 'best', q.best_rank, 'cells', _kb_ce(q), 'ex', q.ex, 'a', extract(epoch from now() - q.last_seen)::int) order by q.name)
                       from kb_players q where q.nation_id = n.id)) from kb_nations n where n.id = nid),
     'invites', coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'nation', n.name, 'from', v.from_pname) order by v.id)
                 from kb_invites v join kb_nations n on n.id = v.from_nation
