@@ -454,6 +454,22 @@ h1 span { color: var(--purple); }
 #un details { background: var(--paper); border: 3px solid var(--ink); padding: 8px 12px; margin-bottom: 12px; }
 #un summary { font-weight: 900; cursor: pointer; }
 #un .nm { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; font-size: .85rem; font-weight: 700; }
+/* 下のタブ */
+body.has-tabs .wrap { padding-bottom: 110px; }
+#tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: none; justify-content: center; align-items: flex-end; gap: 6px;
+  background: var(--paper); border-top: 4px solid var(--ink); padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
+body.has-tabs #tabs { display: flex; }
+#tabs button { position: relative; flex: 1; min-width: 0; max-width: 130px; height: 54px; border: 3px solid transparent; background: transparent; color: var(--ink);
+  font-family: var(--f-body); font-weight: 900; font-size: .72rem; line-height: 1.2; padding: 2px 0; white-space: nowrap; letter-spacing: -.02em;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+#tabs .ti { font-size: 1.15rem; line-height: 1; }
+#tabs button.on { background: var(--gold); color: var(--on-gold); border-color: var(--ink); }
+#tabs button.ctr { height: 66px; max-width: 150px; margin-top: -22px; font-family: var(--f-display); font-weight: 400; font-size: .95rem;
+  background: var(--purple); color: var(--on-purple); border: 4px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+#tabs button.ctr .ti { font-size: 1.5rem; }
+#tabs button.ctr.on { background: var(--gold); color: var(--on-gold); }
+.tbadge { position: absolute; top: -4px; right: 2px; min-width: 18px; padding: 0 4px; background: var(--ng); color: var(--on-ng); border: 2px solid var(--ink);
+  font-style: normal; font-size: .68rem; font-weight: 900; line-height: 1.3; text-align: center; }
 /* 天下取り */
 #mapCv { display: block; width: 100%; height: auto; border: 3px solid var(--ink); image-rendering: pixelated; cursor: pointer; background: #9CC9E8; }
 .mapinfo { margin-top: 10px; font-size: .9rem; font-weight: 700; }
@@ -531,7 +547,54 @@ h1 span { color: var(--purple); }
 
   <!-- HOME -->
   <section id="home">
+    <p class="acc-note" id="homeLoginHint"></p>
+    <p class="rules">貴族戦は制限時間つき。始めたら途中でやめられません。間違えると機嫌が下がり、0になると打ち首になり、位が2つ下がります。正解を重ねると COMBO で機嫌が戻ります。貴族を全問正解で退けると自分の位が上がり、次の貴族に挑めます。</p>
 
+    <h2 class="home-h">バトル</h2>
+    <div class="modes">
+      <button class="mode battle" id="openStages" type="button">
+        <span class="big">貴族戦へ</span>
+        <span class="sub" id="battleSub"></span>
+      </button>
+      <button class="mode battle" id="openWorld" type="button">
+        <span class="big">天下取りへ</span>
+        <span class="sub" id="worldSub"></span>
+      </button>
+    </div>
+
+    <!-- 下のタブに移した入口（スクリプトが参照するため残してある） -->
+    <div id="legacyHome" hidden>
+    <h2 class="home-h">練習</h2>
+    <div class="modes">
+      <button class="mode practice" id="openPractice" type="button">
+        <span class="big">雑用じいと練習</span>
+        <span class="sub" id="practiceSub"></span>
+      </button>
+    </div>
+    <h2 class="home-h">忘却曲線</h2>
+    <div class="modes">
+      <button class="mode practice" id="openDue" type="button">
+        <span class="big">忘れかけを復習</span>
+        <span class="sub" id="dueSub"></span>
+      </button>
+      <button class="mode" id="openCurve" type="button">
+        <span class="big">忘却曲線を見る</span>
+        <span class="sub" id="curveSub"></span>
+      </button>
+    </div>
+    <h2 class="home-h">単語帳</h2>
+    <div class="modes">
+      <button class="mode" id="openBook" type="button">
+        <span class="big">単語帳を開く</span>
+        <span class="sub" id="bookSub"></span>
+      </button>
+    </div>
+    </div>
+  </section>
+
+  <!-- ACCOUNT -->
+  <section id="account" hidden>
+    <h2 class="home-h">アカウント　<small>ログイン・ランキング・設定</small></h2>
     <section class="status" id="status" aria-label="あなたの記録">
       <div class="st-top">
         <div class="st-who"><span class="st-label">プレイヤー</span><b id="stName">ゲスト</b></div>
@@ -571,51 +634,6 @@ h1 span { color: var(--purple); }
         <p class="acc-msg" id="delMsg" role="alert"></p>
       </div>
     </section>
-    <p class="rules">貴族戦は制限時間つき。始めたら途中でやめられません。間違えると機嫌が下がり、0になると打ち首になり、位が2つ下がります。正解を重ねると COMBO で機嫌が戻ります。貴族を全問正解で退けると自分の位が上がり、次の貴族に挑めます。</p>
-
-    <h2 class="home-h">貴族戦</h2>
-    <div class="modes">
-      <button class="mode battle" id="openStages" type="button">
-        <span class="big">貴族戦へ</span>
-        <span class="sub" id="battleSub"></span>
-      </button>
-    </div>
-
-    <h2 class="home-h">練習</h2>
-    <div class="modes">
-      <button class="mode practice" id="openPractice" type="button">
-        <span class="big">雑用じいと練習</span>
-        <span class="sub" id="practiceSub"></span>
-      </button>
-    </div>
-
-    <h2 class="home-h">天下取り</h2>
-    <div class="modes">
-      <button class="mode battle" id="openWorld" type="button">
-        <span class="big">領土戦へ</span>
-        <span class="sub" id="worldSub"></span>
-      </button>
-    </div>
-
-    <h2 class="home-h">忘却曲線</h2>
-    <div class="modes">
-      <button class="mode practice" id="openDue" type="button">
-        <span class="big">忘れかけを復習</span>
-        <span class="sub" id="dueSub"></span>
-      </button>
-      <button class="mode" id="openCurve" type="button">
-        <span class="big">忘却曲線を見る</span>
-        <span class="sub" id="curveSub"></span>
-      </button>
-    </div>
-
-    <h2 class="home-h">単語帳</h2>
-    <div class="modes">
-      <button class="mode" id="openBook" type="button">
-        <span class="big">単語帳を開く</span>
-        <span class="sub" id="bookSub"></span>
-      </button>
-    </div>
   </section>
 
   <!-- STAGES -->
@@ -978,6 +996,13 @@ h1 span { color: var(--purple); }
   </section>
 </div>
 
+<nav id="tabs" aria-label="メニュー">
+  <button type="button" data-tab="practice"><span class="ti">📖</span>じいと特訓</button>
+  <button type="button" data-tab="curve"><span class="ti">📈</span>忘却曲線<i class="tbadge" id="tabBadge" hidden></i></button>
+  <button type="button" data-tab="battle" class="ctr"><span class="ti">⚔</span>バトル</button>
+  <button type="button" data-tab="book"><span class="ti">📚</span>単語帳</button>
+  <button type="button" data-tab="account"><span class="ti">👤</span>アカウント</button>
+</nav>
 <script>
 (function () {
   var MOOD_MAX = 45;
@@ -3059,8 +3084,12 @@ h1 span { color: var(--purple); }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function show(id) {
-    ["home", "stages", "ranking", "practice", "book", "curve", "world", "war", "quiz", "result"].forEach(function (s) { $(s).hidden = (s !== id); });
+    ["home", "stages", "ranking", "practice", "book", "curve", "world", "war", "quiz", "result", "account"].forEach(function (s) { $(s).hidden = (s !== id); });
     $("badge").hidden = id === "home";
+    var tabOf = { home: "battle", stages: "battle", world: "battle", practice: "practice", curve: "curve", book: "book", account: "account", ranking: "account" };
+    document.body.classList.toggle("has-tabs", !!tabOf[id]);
+    document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.tab === tabOf[id]); });
+    if (id === "home" || id === "account") renderStatus();
     window.scrollTo(0, 0);
   }
 
@@ -3134,6 +3163,9 @@ h1 span { color: var(--purple); }
       sl.appendChild(b);
     });
 
+    updateTabBadge();
+    var hint = $("homeLoginHint");
+    hint.textContent = (!player && dbApi) ? "下の「アカウント」タブでログインすると、ランキングと天下取りに参加できます。" : "";
     var nd = dueWords().length, nm = Object.keys(mem).length;
     $("dueSub").textContent = nd ? "定着度75%未満の単語が " + nd + " 語。いま復習すると忘れにくい。" : (nm ? "いま忘れかけの単語はありません。" : "解いた単語がまだありません。");
     $("openDue").disabled = !nd;
@@ -4140,6 +4172,24 @@ h1 span { color: var(--purple); }
     $("warMsg").textContent = ok ? "正解！ 判定中…" : "不正解…　相手の解答を待っています";
     try { var st = await rpc("kb_war_answer", auth({ p_war: c.id, p_q: q, p_ok: !!ok })); if (c === warCtx && st) liveApply(st); } catch (e) {}
   }
+
+  /* ---------- 下のタブ ---------- */
+  function updateTabBadge() {
+    var n = dueWords().length, b = $("tabBadge");
+    if (!b) return;
+    b.hidden = !n; b.textContent = n > 99 ? "99+" : String(n);
+  }
+  function openTab(t) {
+    if (t === "practice") { renderPractice(); show("practice"); }
+    else if (t === "curve") { curveAhead = 0; bandSel = null; hlWord = null; $("curveSlider").value = 0; renderCurve(); show("curve"); }
+    else if (t === "book") { renderBook(); show("book"); }
+    else if (t === "account") { renderAccount(); show("account"); }
+    else { renderHome(); show("home"); }
+  }
+  document.querySelectorAll("#tabs button").forEach(function (b) {
+    b.addEventListener("click", function () { if (warCtx) warStop(); stopTimer(); openTab(b.dataset.tab); });
+  });
+  setInterval(updateTabBadge, 30000);
 
   /* ---------- online: name + 合言葉 login, shared ranking (db capability) ---------- */
   var LOGIN_KEY = "kobun-login";
