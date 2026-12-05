@@ -1,0 +1,3687 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>古文単語 御前問答</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
+<style>
+/* Layout: one narrow column. Home (my rank ladder, stage cards, practice, word book) -> quiz (HUD, noble stage, choices, feedback) -> result. */
+:root {
+  --bg: #E9E3F7;
+  --paper: #FBF9FF;
+  --ink: #1B1030;
+  --purple: #5B33B0;
+  --on-purple: #FFFFFF;
+  --gold: #F2B705;
+  --on-gold: #1B1030;
+  --ok: #167A4B;
+  --on-ok: #FFFFFF;
+  --ng: #C9301A;
+  --on-ng: #FFFFFF;
+  --skin: #F6D9B8;
+  --hat: #1B1030;
+  --eye: #1B1030;
+  --frame: #E9E3F7;
+  --pale: #F5E7A1;
+  --f-display: "Dela Gothic One", "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  --f-body: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #170E2B;
+    --paper: #261A44;
+    --ink: #F4EEFF;
+    --purple: #A98BFF;
+    --on-purple: #170E2B;
+    --gold: #FFC928;
+    --on-gold: #1B1030;
+    --ok: #4BE3A0;
+    --on-ok: #0B2A1B;
+    --ng: #FF7A66;
+    --on-ng: #3A0B05;
+    --skin: #F6D9B8;
+    --hat: #0D0719;
+    --eye: #1B1030;
+    --frame: #D9CFF5;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #170E2B;
+  --paper: #261A44;
+  --ink: #F4EEFF;
+  --purple: #A98BFF;
+  --on-purple: #170E2B;
+  --gold: #FFC928;
+  --on-gold: #1B1030;
+  --ok: #4BE3A0;
+  --on-ok: #0B2A1B;
+  --ng: #FF7A66;
+  --on-ng: #3A0B05;
+  --skin: #F6D9B8;
+  --hat: #0D0719;
+  --eye: #1B1030;
+  --frame: #D9CFF5;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-weight: 700;
+  line-height: 1.6;
+}
+.wrap {
+  max-width: 640px;
+  margin: 0 auto;
+  padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
+
+/* header */
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.eyebrow { font-size: .78rem; letter-spacing: .12em; font-weight: 900; color: var(--purple); margin: 0 0 4px; }
+h1 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: clamp(1.7rem, 8vw, 2.5rem);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+h1 span { color: var(--purple); }
+.badge {
+  flex: none;
+  border: 3px solid var(--ink);
+  background: var(--paper);
+  padding: 4px 12px;
+  box-shadow: 4px 4px 0 var(--ink);
+  font-size: .95rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.badge b { font-family: var(--f-display); font-weight: 400; font-size: 1.4rem; color: var(--purple); }
+.rules { margin: 14px 0 0; font-size: .85rem; opacity: .9; }
+
+/* home */
+.home-h { margin: 28px 0 12px; font-family: var(--f-display); font-weight: 400; font-size: 1.3rem; }
+.home-h small { font-family: var(--f-body); font-size: .85rem; font-weight: 700; }
+
+.ladder { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.rung {
+  min-width: 0; text-align: center;
+  border: 3px solid var(--ink); background: var(--paper);
+  padding: 6px 2px;
+  font-family: var(--f-display); font-size: .95rem; line-height: 1.2;
+}
+.rung.done { background: var(--ink); color: var(--bg); }
+.rung.now { background: var(--gold); color: var(--on-gold); box-shadow: 4px 4px 0 var(--ink); transform: translate(-1px, -1px); }
+.ladder-note { margin: 10px 0 0; font-size: .85rem; }
+
+.modes { display: grid; gap: 14px; }
+.mode {
+  display: block; width: 100%; text-align: left;
+  background: var(--paper); color: var(--ink);
+  border: 4px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+  padding: 14px 16px;
+}
+.mode .big { display: flex; align-items: center; gap: 10px; font-family: var(--f-display); font-weight: 400; font-size: 1.3rem; line-height: 1.2; }
+.mode .sub { display: block; margin-top: 4px; font-size: .88rem; font-weight: 700; }
+.mode .swatch { flex: none; width: 22px; height: 22px; border: 3px solid var(--ink); }
+.mode .state { display: inline-block; margin-top: 8px; padding: 0 10px; background: var(--ink); color: var(--bg); font-size: .8rem; font-weight: 900; letter-spacing: .06em; }
+.mode.practice { background: var(--gold); color: var(--on-gold); }
+.mode.battle { background: var(--purple); color: var(--on-purple); }
+.mode:not(:disabled):hover { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 var(--ink); }
+.mode:not(:disabled):active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--ink); }
+.mode:disabled { cursor: not-allowed; box-shadow: 2px 2px 0 var(--ink); }
+.mode:disabled .sc-body, .mode:disabled > .big, .mode:disabled > .sub { opacity: .55; }
+
+.wordlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.group { margin-top: 12px; font-family: var(--f-display); font-size: 1.05rem; }
+.group:first-child { margin-top: 0; }
+.group small { font-family: var(--f-body); font-size: .8rem; font-weight: 700; }
+.lockrow { border: 3px dashed var(--ink); padding: 8px 14px; font-size: .9rem; opacity: .8; }
+.wordrow {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  padding: 8px 10px 8px 14px;
+}
+.wordrow .w { font-family: var(--f-display); font-weight: 400; font-size: 1.2rem; color: var(--purple); flex: none; }
+.wordrow .m { flex: 1; min-width: 0; font-size: .92rem; overflow-wrap: anywhere; }
+.star {
+  flex: none; width: 44px; height: 44px;
+  display: grid; place-items: center;
+  background: var(--bg); color: var(--ink);
+  border: 3px solid var(--ink);
+  font-size: 1.4rem; line-height: 1;
+}
+.star[aria-pressed="true"] { background: var(--gold); color: var(--on-gold); }
+.star:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+
+/* kanji */
+.kj { margin-left: 8px; font-family: var(--f-body); font-size: 1rem; font-weight: 900; }
+.kj.kana { font-size: .78rem; opacity: .8; }
+.bk-head .kj { display: block; margin: 0; font-size: .85rem; color: var(--ink); }
+.bk-head .kj.kana { font-size: .72rem; }
+
+/* book */
+.bookcard { background: var(--paper); border: 3px solid var(--ink); padding: 10px 10px 12px 14px; }
+.bk-head { display: flex; align-items: center; gap: 12px; }
+.bk-head .w { font-family: var(--f-display); font-size: 1.25rem; color: var(--purple); flex: none; }
+.bk-head .m { flex: 1; min-width: 0; font-size: .92rem; overflow-wrap: anywhere; }
+.bk-line { margin: 8px 4px 0 0; font-size: .92rem; overflow-wrap: anywhere; }
+.bk-line i { display: inline-block; margin-right: 8px; padding: 0 8px; background: var(--ink); color: var(--bg); font-style: normal; font-size: .75rem; font-weight: 900; }
+.bk-line mark { background: var(--gold); color: var(--on-gold); padding: 0 .15em; }
+.bk-note { margin: 6px 4px 0 0; font-size: .85rem; overflow-wrap: anywhere; }
+
+/* HUD */
+.stageline { margin: 14px 0 0; padding: 6px 12px; background: var(--ink); color: var(--bg); font-size: .85rem; font-weight: 900; }
+.progress { display: flex; gap: 4px; margin: 14px 0 10px; }
+.progress i {
+  flex: 1; height: 12px; min-width: 0;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+}
+.progress i.ok { background: var(--ok); }
+.progress i.ng { background: var(--ng); }
+.progress i.now { background: var(--gold); }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
+.back {
+  background: var(--paper); border: 3px solid var(--ink);
+  padding: 4px 12px; font-size: .85rem; font-weight: 900;
+}
+.count { margin: 0; font-size: .85rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.combo { font-family: var(--f-display); font-weight: 400; font-size: 1rem; color: var(--purple); min-height: 1.2em; font-variant-numeric: tabular-nums; margin: 4px 0 0; }
+.combo.hot { color: var(--ng); }
+
+.moodbox { margin: 0 0 12px; }
+.moodlabel { display: flex; justify-content: space-between; font-size: .85rem; font-weight: 900; margin: 0 0 4px; font-variant-numeric: tabular-nums; }
+.gauge { height: 22px; border: 3px solid var(--ink); background: var(--paper); overflow: hidden; }
+.gauge i { display: block; height: 100%; width: 60%; background: var(--ok); transition: width .3s, background .3s; }
+.gauge.low i { background: var(--ng); }
+
+.timer { display: flex; align-items: center; gap: 12px; margin: 0 0 22px; }
+.tbar { flex: 1; min-width: 0; height: 20px; border: 3px solid var(--ink); background: var(--paper); overflow: hidden; }
+.tbar i { display: block; height: 100%; width: 100%; background: var(--purple); }
+.timer b { min-width: 2.2ch; text-align: right; font-family: var(--f-display); font-weight: 400; font-size: 1.7rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.timer.low .tbar i { background: var(--ng); }
+.timer.low b { color: var(--ng); }
+.timer.stopped .tbar i { opacity: .45; }
+
+/* stage */
+.stage { display: flex; align-items: flex-start; gap: 18px; }
+.noble { flex: none; width: 96px; margin-top: 6px; }
+.noble svg { display: block; width: 100%; height: auto; overflow: visible; }
+.noble .m-n, .noble .m-h, .noble .m-w, .noble .b-w, .noble .blush { display: none; }
+.noble[data-mood="n"] .m-n,
+.noble[data-mood="h"] .m-h,
+.noble[data-mood="w"] .m-w, .noble[data-mood="w"] .b-w,
+.noble[data-mood="a"] .m-w, .noble[data-mood="a"] .b-w, .noble[data-mood="a"] .blush { display: inline; }
+.noble[data-mood="h"] { animation: hop .4s ease-out; }
+.noble[data-mood="w"] { animation: shake .4s ease-out; }
+@keyframes hop { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-12px); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.nameplate {
+  display: block; margin-top: 8px; text-align: center;
+  background: var(--ink); color: var(--bg);
+  font-family: var(--f-display); font-weight: 400; font-size: .85rem; padding: 2px 0;
+}
+
+.bubble {
+  position: relative;
+  flex: 1; min-width: 0;
+  background: var(--paper);
+  border: 4px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+  padding: 16px 16px 14px;
+}
+.bubble::before {
+  content: "";
+  position: absolute; left: -14px; top: 28px;
+  width: 22px; height: 22px;
+  background: var(--paper);
+  border-left: 4px solid var(--ink);
+  border-bottom: 4px solid var(--ink);
+  transform: rotate(45deg);
+}
+.line {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: clamp(1.2rem, 5.4vw, 1.55rem);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.line mark {
+  background: var(--gold); color: var(--on-gold);
+  padding: 0 .15em;
+  box-shadow: 0 .12em 0 var(--ink);
+}
+.trans, .reaction {
+  margin: 12px 0 0; padding-top: 10px;
+  border-top: 3px dashed var(--ink);
+  overflow-wrap: anywhere;
+}
+.trans { font-size: .95rem; font-weight: 700; }
+.trans .tl {
+  display: inline-block; margin-right: 8px; padding: 0 8px;
+  background: var(--ink); color: var(--bg);
+  font-size: .75rem; font-weight: 900; letter-spacing: .08em;
+}
+.reaction { font-weight: 900; font-size: 1rem; }
+
+.prompt { margin: 28px 0 12px; font-size: .95rem; font-weight: 900; letter-spacing: .04em; }
+
+/* choices */
+.choices { display: grid; gap: 14px; }
+.choice {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; text-align: left;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+  padding: 12px 14px;
+  font-size: 1rem; font-weight: 900; line-height: 1.4;
+  transition: transform .08s, box-shadow .08s;
+}
+.choice .n {
+  flex: none; width: 32px; height: 32px; display: grid; place-items: center;
+  background: var(--purple); color: var(--on-purple);
+  font-family: var(--f-display); font-weight: 400; font-size: 1rem;
+}
+.choice .t { min-width: 0; overflow-wrap: anywhere; }
+.choice .t b { font-family: var(--f-display); font-weight: 400; font-size: 1.3rem; }
+.choice .cm { display: block; margin-top: 2px; font-size: .82rem; font-weight: 700; }
+.choice:not(:disabled):hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--ink); }
+.choice:not(:disabled):active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--ink); }
+.choice:disabled { cursor: default; }
+.choice.correct { background: var(--ok); color: var(--on-ok); }
+.choice.wrong { background: var(--ng); color: var(--on-ng); }
+.choice.correct .n, .choice.wrong .n { background: var(--paper); color: var(--ink); }
+.choice.dim { opacity: .55; box-shadow: 2px 2px 0 var(--ink); }
+
+.hint {
+  display: block; width: 100%; margin-top: 18px; padding: 10px 12px;
+  background: transparent;
+  border: 3px dashed var(--ink);
+  font-size: .95rem; font-weight: 900;
+}
+.hint:hover { background: var(--paper); }
+
+/* feedback */
+.panel {
+  margin-top: 26px;
+  background: var(--gold); color: var(--on-gold);
+  border: 4px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+  padding: 16px;
+}
+.verdict { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 1.7rem; line-height: 1.2; }
+.delta { margin: 6px 0 0; font-size: .95rem; font-weight: 900; }
+.delta:empty { display: none; }
+.meaning { margin: 10px 0 0; font-size: 1.15rem; font-weight: 900; overflow-wrap: anywhere; }
+.meaning .w { font-family: var(--f-display); font-weight: 400; font-size: 1.4rem; }
+.note { margin: 8px 0 0; font-size: .95rem; overflow-wrap: anywhere; }
+.panel-row { display: flex; gap: 10px; align-items: stretch; margin-top: 16px; }
+.next {
+  flex: 1; min-width: 0;
+  background: var(--purple); color: var(--on-purple);
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 12px; font-family: var(--f-display); font-size: 1.1rem; font-weight: 400;
+}
+.next:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+.next:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+.star.big-star { width: 56px; height: 56px; font-size: 1.6rem; box-shadow: 3px 3px 0 var(--ink); }
+
+/* result */
+.rank-card {
+  background: var(--purple); color: var(--on-purple);
+  border: 4px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--ink);
+  padding: 22px 18px;
+  text-align: center;
+}
+.rank-card.dead { background: var(--ng); color: var(--on-ng); }
+.rank-card.practice { background: var(--gold); color: var(--on-gold); }
+.rank-label { margin: 0; font-size: .9rem; font-weight: 900; letter-spacing: .12em; }
+.rank-name { margin: 4px 0; font-family: var(--f-display); font-weight: 400; font-size: clamp(2.2rem, 12vw, 3.4rem); line-height: 1.15; }
+.rank-score { margin: 0; font-size: 1.1rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.rank-msg { margin: 10px 0 0; font-size: .95rem; }
+.review-h { margin: 32px 0 12px; font-family: var(--f-display); font-weight: 400; font-size: 1.3rem; }
+.review { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.perfect { background: var(--paper); border: 3px solid var(--ink); padding: 12px 14px; font-weight: 900; margin: 0; }
+.again, .home-btn {
+  display: block; width: 100%; margin-top: 16px;
+  padding: 14px; font-family: var(--f-display); font-size: 1.15rem; font-weight: 400;
+  border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--ink);
+}
+.again { background: var(--gold); color: var(--on-gold); margin-top: 26px; }
+.home-btn { background: var(--paper); color: var(--ink); }
+.again:hover, .home-btn:hover { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 var(--ink); }
+.again:active, .home-btn:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--ink); }
+
+#awk .aura { transform-origin: 62px 62px; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+/* stage cards with portraits */
+.sc-row { display: flex; align-items: center; gap: 14px; }
+.sc-pic { flex: none; width: 76px; height: 84px; display: grid; place-items: center; background: var(--frame); border: 3px solid var(--ink); overflow: hidden; }
+.sc-pic .noble { width: 60px; margin: 0; }
+.sc-pic.sil svg { filter: brightness(0); }
+.sc-body { flex: 1; min-width: 0; }
+
+/* status card: player, rank, ranking, login in one place */
+.status { margin-top: 18px; margin-bottom: 4px; background: var(--paper); border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); }
+.st-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; padding: 14px 16px; background: var(--purple); color: var(--on-purple); border-bottom: 4px solid var(--ink); }
+.st-label { display: block; font-size: .75rem; font-weight: 900; letter-spacing: .1em; }
+.st-who b { display: block; font-family: var(--f-display); font-weight: 400; font-size: 1.4rem; line-height: 1.3; overflow-wrap: anywhere; }
+.st-rank { text-align: right; }
+.st-rank b { display: block; font-family: var(--f-display); font-weight: 400; font-size: 2rem; line-height: 1.1; }
+.st-board { padding: 14px 16px; display: grid; gap: 10px; border-bottom: 3px dashed var(--ink); }
+.st-pos { margin: 0; font-weight: 900; }
+.st-pos b { font-family: var(--f-display); font-weight: 400; font-size: 1.6rem; color: var(--purple); }
+.st-top3 { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.st-top3:empty { display: none; }
+.st-top3 li { display: grid; grid-template-columns: 2em minmax(0, 1fr) auto; gap: 8px; align-items: center; border: 3px solid var(--ink); padding: 4px 10px; background: var(--bg); font-variant-numeric: tabular-nums; }
+.st-top3 li.me { background: var(--gold); color: var(--on-gold); }
+.st-top3 .no { font-family: var(--f-display); text-align: center; }
+.st-top3 .nm { min-width: 0; overflow-wrap: anywhere; font-weight: 900; }
+.st-top3 .rk { font-size: .85rem; font-weight: 900; }
+.status .acc-form, .status .acc-in { padding: 14px 16px; }
+.status #accUnavailable { padding: 12px 16px; }
+
+/* account + ranking */
+.account { margin-top: 18px; background: var(--paper); border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); padding: 14px 16px 16px; }
+.acc-form { display: grid; gap: 8px; }
+.acc-t { margin: 0; font-family: var(--f-display); font-size: 1.15rem; }
+.acc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.acc-row label { display: grid; gap: 4px; min-width: 0; font-size: .85rem; font-weight: 900; }
+.acc-row input { width: 100%; min-width: 0; border: 3px solid var(--ink); background: var(--bg); color: var(--ink); padding: 8px; font: inherit; font-weight: 900; }
+.acc-note { margin: 0; font-size: .82rem; }
+.acc-msg { margin: 0; font-size: .9rem; font-weight: 900; color: var(--ng); }
+.acc-msg:empty { display: none; }
+.acc-note:empty { display: none; }
+.acc-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.del-open { color: var(--ng); border-color: var(--ng); }
+.del-box { padding: 0 16px 16px; display: grid; gap: 8px; }
+.del-box label { display: grid; gap: 4px; font-size: .85rem; font-weight: 900; }
+.del-box input { width: 100%; min-width: 0; border: 3px solid var(--ink); background: var(--bg); color: var(--ink); padding: 8px; font: inherit; font-weight: 900; }
+.del-warn { margin: 0; font-size: .88rem; font-weight: 900; }
+.del-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.del-do { background: var(--ng); color: var(--on-ng); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 8px 16px; font-weight: 900; }
+.del-do:disabled { opacity: .6; }
+.acc-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.acc-in p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.acc-in b { font-family: var(--f-display); font-weight: 400; font-size: 1.2rem; color: var(--purple); }
+.sync { font-size: .8rem; }
+.ranklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rankrow { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto auto; align-items: center; gap: 10px; background: var(--paper); border: 3px solid var(--ink); padding: 8px 12px; font-variant-numeric: tabular-nums; }
+.rankrow.me { background: var(--gold); color: var(--on-gold); box-shadow: 4px 4px 0 var(--ink); }
+.rankrow .no { font-family: var(--f-display); font-size: 1.2rem; text-align: center; }
+.rankrow .nm { min-width: 0; overflow-wrap: anywhere; font-weight: 900; }
+.rankrow .rk { font-family: var(--f-display); font-size: 1rem; color: var(--purple); }
+.rankrow.me .rk { color: var(--on-gold); }
+.rankrow .ct { font-size: .85rem; font-weight: 900; text-align: right; }
+.rank-note { margin: 0 0 12px; font-size: .88rem; }
+
+/* word book chapters */
+.chapter { display: grid; gap: 10px; }
+.chap-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--paper); border: 4px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); padding: 12px 14px; }
+.chap-head[aria-expanded="true"] { background: var(--gold); color: var(--on-gold); }
+.chap-head:disabled { opacity: .55; cursor: not-allowed; box-shadow: 2px 2px 0 var(--ink); }
+.chap-t { font-family: var(--f-display); font-size: 1.1rem; }
+.chap-s { font-size: .85rem; font-weight: 900; text-align: right; }
+
+/* practice slots */
+.slot { background: var(--paper); border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); padding: 14px 16px 16px; display: grid; gap: 10px; }
+.slot-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.slot-no { font-family: var(--f-display); font-size: 1.2rem; }
+.slot-count { font-size: .9rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.seg button { min-width: 0; border: 3px solid var(--ink); background: var(--bg); padding: 6px 4px; font-size: .85rem; font-weight: 900; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.slot select { width: 100%; border: 3px solid var(--ink); background: var(--bg); color: var(--ink); padding: 8px; font: inherit; font-weight: 900; }
+.slot-words { margin: 0; font-size: .88rem; overflow-wrap: anywhere; }
+.slot-go { background: var(--gold); color: var(--on-gold); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 10px; font-family: var(--f-display); font-size: 1.05rem; font-weight: 400; }
+.slot-go:not(:disabled):hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+.slot-go:not(:disabled):active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+.slot-go:disabled { opacity: .5; cursor: not-allowed; box-shadow: 2px 2px 0 var(--ink); }
+
+[hidden] { display: none !important; }
+
+@media (max-width: 420px) {
+  .stage { gap: 16px; }
+  .noble { width: 78px; }
+  .bubble { padding: 14px 12px 12px; }
+  .rung { font-size: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .noble[data-mood="h"], .noble[data-mood="w"], #awk .aura { animation: none; }
+  .choice, .next, .again, .mode, .gauge i { transition: none; }
+}
+</style>
+<style>body { margin: 0; } img { max-width: 100%; }</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">貴族と話して覚える</p>
+      <h1><span>古文単語</span><br>御前問答</h1>
+    </div>
+    <div class="badge" id="badge"></div>
+  </header>
+
+  <!-- HOME -->
+  <section id="home">
+
+    <section class="status" id="status" aria-label="あなたの記録">
+      <div class="st-top">
+        <div class="st-who"><span class="st-label">プレイヤー</span><b id="stName">ゲスト</b></div>
+        <div class="st-rank"><span class="st-label">位</span><b id="stRank">無位</b></div>
+      </div>
+      <div class="st-board">
+        <p class="st-pos" id="stPos"></p>
+        <ol class="st-top3" id="stTop3"></ol>
+        <button class="slot-go" id="openRanking" type="button">ランキングをすべて見る</button>
+      </div>
+      <p class="acc-note" id="accUnavailable">ランキングの準備中です…</p>
+      <form class="acc-form" id="loginForm" hidden>
+        <p class="acc-t">ログインしてランキングに参加</p>
+        <div class="acc-row">
+          <label for="loginName">名前（12文字まで）<input id="loginName" maxlength="12" autocomplete="username" required></label>
+          <label for="loginPass">合言葉（4〜32文字）<input id="loginPass" type="password" minlength="4" maxlength="32" autocomplete="current-password" required></label>
+        </div>
+        <button class="slot-go" id="loginBtn" type="submit">ログイン（はじめてなら登録）</button>
+        <p class="acc-msg" id="loginMsg" role="alert"></p>
+        <p class="acc-note" id="accNotice" role="status"></p>
+        <p class="acc-note">合言葉は、本物のパスワードとは別のものにしてください。ログインせずに遊んだ位と★は、はじめて登録したときに引き継がれます。</p>
+      </form>
+      <div class="acc-in" id="loggedIn" hidden>
+        <p>ログイン中：<span id="accName"></span>　<span class="sync" id="syncNote"></span></p>
+        <div class="acc-btns">
+          <button class="back" id="logoutBtn" type="button">ログアウト</button>
+          <button class="back del-open" id="deleteOpen" type="button" aria-expanded="false" aria-controls="deleteBox">アカウント削除</button>
+        </div>
+      </div>
+      <div class="del-box" id="deleteBox" hidden>
+        <p class="del-warn">アカウントを削除すると、ランキングから消え、保存した位・★・戦った記録もすべて消えます。元には戻せません。</p>
+        <label for="delPass">確認のため、合言葉を入れてください<input id="delPass" type="password" maxlength="32" autocomplete="current-password"></label>
+        <div class="del-row">
+          <button class="del-do" id="deleteDo" type="button">削除する</button>
+          <button class="back" id="deleteCancel" type="button">やめる</button>
+        </div>
+        <p class="acc-msg" id="delMsg" role="alert"></p>
+      </div>
+    </section>
+    <p class="rules">貴族戦は制限時間つき。始めたら途中でやめられません。間違えると機嫌が下がり、0になると打ち首になり、位が2つ下がります。正解を重ねると COMBO で機嫌が戻ります。貴族を全問正解で退けると自分の位が上がり、次の貴族に挑めます。</p>
+
+    <h2 class="home-h">貴族戦</h2>
+    <div class="modes">
+      <button class="mode battle" id="openStages" type="button">
+        <span class="big">貴族戦へ</span>
+        <span class="sub" id="battleSub"></span>
+      </button>
+    </div>
+
+    <h2 class="home-h">練習</h2>
+    <div class="modes">
+      <button class="mode practice" id="openPractice" type="button">
+        <span class="big">雑用じいと練習</span>
+        <span class="sub" id="practiceSub"></span>
+      </button>
+    </div>
+
+    <h2 class="home-h">単語帳</h2>
+    <div class="modes">
+      <button class="mode" id="openBook" type="button">
+        <span class="big">単語帳を開く</span>
+        <span class="sub" id="bookSub"></span>
+      </button>
+    </div>
+  </section>
+
+  <!-- STAGES -->
+  <section id="stages" hidden>
+    <div class="topbar">
+      <button class="back" id="stagesBack" type="button">← ホーム</button>
+      <p class="count" id="stagesCount"></p>
+    </div>
+    <h2 class="home-h">貴族を選ぶ　<small>全問正解で退けると昇進</small></h2>
+    <div class="modes" id="stageList"></div>
+  </section>
+
+  <!-- RANKING -->
+  <section id="ranking" hidden>
+    <div class="topbar">
+      <button class="back" id="rankingBack" type="button">← ホーム</button>
+      <p class="count">上位50人</p>
+    </div>
+    <h2 class="home-h">ランキング</h2>
+    <p class="rank-note" id="rankNote">読み込み中…</p>
+    <ol class="ranklist" id="rankList"></ol>
+  </section>
+
+  <!-- PRACTICE -->
+  <section id="practice" hidden>
+    <div class="topbar">
+      <button class="back" id="practiceBack" type="button">← ホーム</button>
+      <p class="count">1回 最大20問</p>
+    </div>
+    <h2 class="home-h">雑用じいと練習　<small>編成はブラウザに保存されます</small></h2>
+    <div class="modes" id="slotList"></div>
+  </section>
+
+  <!-- BOOK -->
+  <section id="book" hidden>
+    <div class="topbar">
+      <button class="back" id="bookBack" type="button">← ホーム</button>
+      <p class="count" id="bookCount"></p>
+    </div>
+    <h2 class="home-h">単語帳　<small>章を選んで開く。★をつけると練習に出ます</small></h2>
+    <ul class="wordlist" id="wordlist"></ul>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" hidden>
+    <div class="topbar">
+      <button class="back" id="back" type="button">← ホーム</button>
+      <p class="count" id="count"></p>
+    </div>
+    <p class="stageline" id="stageline"></p>
+    <div class="progress" id="progress" aria-hidden="true"></div>
+    <div class="moodbox" id="moodbox">
+      <div class="moodlabel"><span>貴族の機嫌</span><span id="moodNum">60</span></div>
+      <div class="gauge" id="gauge" role="meter" aria-label="貴族の機嫌" aria-valuemin="0" aria-valuemax="45" aria-valuenow="60"><i id="gaugeFill"></i></div>
+      <p class="combo" id="combo"></p>
+    </div>
+    <div class="timer" id="timer" role="timer" aria-label="残り時間">
+      <div class="tbar"><i id="tfill"></i></div>
+      <b id="tnum">15</b>
+    </div>
+
+    <div class="stage">
+      <div class="noble" id="noble" data-mood="n">
+        <svg viewBox="0 0 130 150" role="img" aria-label="烏帽子をかぶった貴族">
+          <path d="M8 150 L22 100 Q60 82 98 100 L112 150 Z" fill="var(--robe, var(--purple))" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M44 94 L60 120 L76 94" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="60" cy="64" r="28" fill="var(--skin)" stroke="var(--ink)" stroke-width="5"/>
+          <path d="M33 52 Q34 20 62 8 Q64 28 90 26 Q90 42 87 52 Q60 42 33 52 Z" fill="var(--hat)" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+          <g class="blush" fill="var(--ng)">
+            <circle cx="42" cy="76" r="5"/><circle cx="78" cy="76" r="5"/>
+          </g>
+          <circle cx="49" cy="68" r="3.6" fill="var(--eye)"/>
+          <circle cx="71" cy="68" r="3.6" fill="var(--eye)"/>
+          <g class="b-w" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round">
+            <path d="M42 60 L55 65"/><path d="M78 60 L65 65"/>
+          </g>
+          <path class="m-n" d="M52 82 H68" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+          <path class="m-h" d="M50 79 Q60 92 70 79" fill="var(--paper)" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="m-w" d="M52 86 Q60 77 68 86" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M96 122 L116 96 L128 124 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>
+        </svg>
+        <span class="nameplate" id="noblePlate">中納言</span>
+      </div>
+      <div class="noble" id="lady" data-mood="n" hidden>
+        <svg viewBox="0 0 130 150" role="img" aria-label="長い黒髪の女御">
+          <path d="M22 72 Q16 12 62 10 Q108 12 100 72 L110 150 L12 150 Z" fill="var(--hat)" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M6 150 L22 106 Q60 90 98 106 L116 150 Z" fill="var(--robe, var(--gold))" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M34 102 L60 128 L86 102" fill="none" stroke="var(--paper)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M28 108 L60 140 L92 108" fill="none" stroke="var(--ng)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="60" cy="68" r="26" fill="var(--skin)" stroke="var(--ink)" stroke-width="5"/>
+          <path d="M34 62 Q36 38 60 36 Q84 38 86 62 Q76 48 60 50 Q44 48 34 62 Z" fill="var(--hat)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+          <g class="blush" fill="var(--ng)">
+            <circle cx="42" cy="80" r="5"/><circle cx="78" cy="80" r="5"/>
+          </g>
+          <circle cx="50" cy="72" r="3.4" fill="var(--eye)"/>
+          <circle cx="70" cy="72" r="3.4" fill="var(--eye)"/>
+          <g class="b-w" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round">
+            <path d="M43 64 L54 68"/><path d="M77 64 L66 68"/>
+          </g>
+          <path class="m-n" d="M53 86 H67" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+          <path class="m-h" d="M51 83 Q60 95 69 83" fill="var(--paper)" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="m-w" d="M53 90 Q60 81 67 90" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M94 146 L112 104 L130 146 Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M112 104 L112 146" stroke="var(--ink)" stroke-width="3"/>
+        </svg>
+        <span class="nameplate">女御</span>
+      </div>
+      <div class="noble" id="monk" data-mood="n" hidden>
+        <svg viewBox="0 0 130 150" role="img" aria-label="数珠をかけた僧">
+          <path d="M8 150 L22 100 Q60 82 98 100 L112 150 Z" fill="var(--robe, var(--ok))" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M26 100 L106 150 L84 150 L22 114 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="32" cy="68" r="6" fill="var(--skin)" stroke="var(--ink)" stroke-width="3"/>
+          <circle cx="88" cy="68" r="6" fill="var(--skin)" stroke="var(--ink)" stroke-width="3"/>
+          <circle cx="60" cy="64" r="28" fill="var(--skin)" stroke="var(--ink)" stroke-width="5"/>
+          <path d="M44 40 Q60 32 76 40" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" opacity=".35"/>
+          <g fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5">
+            <circle cx="40" cy="98" r="4.5"/><circle cx="46" cy="106" r="4.5"/><circle cx="56" cy="110" r="4.5"/><circle cx="66" cy="110" r="4.5"/><circle cx="76" cy="106" r="4.5"/><circle cx="82" cy="98" r="4.5"/>
+          </g>
+          <g class="blush" fill="var(--ng)">
+            <circle cx="42" cy="76" r="5"/><circle cx="78" cy="76" r="5"/>
+          </g>
+          <circle cx="49" cy="68" r="3.6" fill="var(--eye)"/>
+          <circle cx="71" cy="68" r="3.6" fill="var(--eye)"/>
+          <g class="b-w" stroke="var(--eye)" stroke-width="4.5" stroke-linecap="round">
+            <path d="M40 59 L55 65"/><path d="M80 59 L65 65"/>
+          </g>
+          <path class="m-n" d="M52 82 H68" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+          <path class="m-h" d="M50 79 Q60 92 70 79" fill="var(--paper)" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="m-w" d="M52 86 Q60 77 68 86" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M114 34 L114 148" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="114" cy="26" r="9" fill="none" stroke="var(--gold)" stroke-width="5"/>
+        </svg>
+        <span class="nameplate">僧都</span>
+      </div>
+      <div class="noble" id="warrior" data-mood="n" hidden>
+        <svg viewBox="0 0 130 150" role="img" aria-label="冠をかぶり太刀を佩いた武官">
+          <path d="M104 148 L124 66" stroke="var(--ink)" stroke-width="6" stroke-linecap="round"/>
+          <path d="M98 104 L118 110" stroke="var(--gold)" stroke-width="5" stroke-linecap="round"/>
+          <path d="M8 150 L22 100 Q60 82 98 100 L112 150 Z" fill="var(--robe, var(--ng))" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M16 112 Q22 98 40 100 L36 118 Z" fill="var(--hat)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M104 112 Q98 98 80 100 L84 118 Z" fill="var(--hat)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="60" cy="64" r="28" fill="var(--skin)" stroke="var(--ink)" stroke-width="5"/>
+          <path d="M86 42 Q118 38 112 82" fill="none" stroke="var(--hat)" stroke-width="7" stroke-linecap="round"/>
+          <path d="M33 52 L33 36 Q60 6 87 36 L87 52 Q60 42 33 52 Z" fill="var(--hat)" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+          <g class="blush" fill="var(--ng)"><circle cx="42" cy="76" r="5"/><circle cx="78" cy="76" r="5"/></g>
+          <circle cx="49" cy="68" r="3.6" fill="var(--eye)"/>
+          <circle cx="71" cy="68" r="3.6" fill="var(--eye)"/>
+          <g class="b-w" stroke="var(--eye)" stroke-width="4.5" stroke-linecap="round"><path d="M40 59 L55 65"/><path d="M80 59 L65 65"/></g>
+          <path class="m-n" d="M52 82 H68" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+          <path class="m-h" d="M50 79 Q60 92 70 79" fill="var(--paper)" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="m-w" d="M52 86 Q60 77 68 86" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+        <span class="nameplate">中将</span>
+      </div>
+      <div class="noble" id="nun" data-mood="n" hidden>
+        <svg viewBox="0 0 130 150" role="img" aria-label="頭巾をかぶった尼">
+          <path d="M8 150 L22 104 Q60 88 98 104 L112 150 Z" fill="var(--robe, var(--purple))" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M26 76 Q22 14 62 12 Q102 14 96 76 Q96 104 62 106 Q28 104 26 76 Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+          <ellipse cx="60" cy="68" rx="24" ry="26" fill="var(--skin)" stroke="var(--ink)" stroke-width="4"/>
+          <path d="M34 62 Q36 38 60 36 Q84 38 86 62 Q76 50 60 52 Q44 50 34 62 Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+          <g fill="var(--gold)" stroke="var(--ink)" stroke-width="2.5">
+            <circle cx="38" cy="104" r="4.5"/><circle cx="46" cy="111" r="4.5"/><circle cx="56" cy="114" r="4.5"/><circle cx="66" cy="114" r="4.5"/><circle cx="76" cy="111" r="4.5"/><circle cx="84" cy="104" r="4.5"/>
+          </g>
+          <g class="blush" fill="var(--ng)"><circle cx="43" cy="80" r="5"/><circle cx="77" cy="80" r="5"/></g>
+          <circle cx="50" cy="72" r="3.4" fill="var(--eye)"/>
+          <circle cx="70" cy="72" r="3.4" fill="var(--eye)"/>
+          <g class="b-w" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"><path d="M43 64 L54 68"/><path d="M77 64 L66 68"/></g>
+          <path class="m-n" d="M53 86 H67" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+          <path class="m-h" d="M51 83 Q60 95 69 83" fill="var(--paper)" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="m-w" d="M53 90 Q60 81 67 90" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+        <span class="nameplate">尼君</span>
+      </div>
+      <div class="noble" id="onmyoji" data-mood="n" hidden>
+        <svg viewBox="0 0 130 150" role="img" aria-label="烏帽子をかぶり札を持つ陰陽師">
+          <path d="M8 150 L22 100 Q60 82 98 100 L112 150 Z" fill="var(--robe, var(--ok))" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M44 94 L60 120 L76 94" fill="none" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="60" cy="66" r="27" fill="var(--skin)" stroke="var(--ink)" stroke-width="5"/>
+          <path d="M34 54 L40 8 Q60 -6 82 8 L88 54 Q60 44 34 54 Z" fill="var(--hat)" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+          <rect x="92" y="92" width="24" height="44" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+          <path d="M104 98 V130 M97 108 H111 M97 120 H111" stroke="var(--ng)" stroke-width="3" stroke-linecap="round"/>
+          <g class="blush" fill="var(--ng)"><circle cx="42" cy="78" r="5"/><circle cx="78" cy="78" r="5"/></g>
+          <path d="M42 68 Q49 63 56 68 M64 68 Q71 63 78 68" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+          <g class="b-w" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"><path d="M41 60 L56 65"/><path d="M79 60 L64 65"/></g>
+          <path class="m-n" d="M52 83 H68" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+          <path class="m-h" d="M50 80 Q60 93 70 80" fill="var(--paper)" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="m-w" d="M52 87 Q60 78 68 87" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+        <span class="nameplate">陰陽師</span>
+      </div>
+      <div class="noble" id="awk" data-mood="n" hidden>
+        <svg viewBox="0 0 130 150" role="img" aria-label="金色の気をまとった正体不明の人物">
+          <path class="aura" d="M62 -8 L72 30 L112 12 L88 50 L130 62 L90 76 L112 116 L72 98 L62 142 L52 98 L12 116 L34 76 L-8 62 L36 50 L12 12 L52 30 Z" fill="var(--gold)" opacity=".7"/>
+          <path d="M8 150 L22 102 Q60 84 98 102 L112 150 Z" fill="var(--robe, var(--purple))" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+          <circle cx="60" cy="66" r="27" fill="var(--skin)" stroke="var(--ink)" stroke-width="5"/>
+          <path d="M30 68 L16 22 L40 40 L46 4 L62 36 L80 2 L84 38 L108 16 L92 68 Q80 48 60 50 Q40 48 30 68 Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M44 92 Q60 138 76 92 Q60 100 44 92 Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+          <g class="blush" fill="var(--ng)"><circle cx="42" cy="80" r="5"/><circle cx="78" cy="80" r="5"/></g>
+          <circle cx="49" cy="68" r="6.5" fill="var(--gold)" stroke="var(--ink)" stroke-width="2.5"/>
+          <circle cx="71" cy="68" r="6.5" fill="var(--gold)" stroke="var(--ink)" stroke-width="2.5"/>
+          <circle cx="49" cy="68" r="2.4" fill="var(--eye)"/>
+          <circle cx="71" cy="68" r="2.4" fill="var(--eye)"/>
+          <g class="b-w" stroke="var(--eye)" stroke-width="4.5" stroke-linecap="round"><path d="M40 57 L55 63"/><path d="M80 57 L65 63"/></g>
+          <path class="m-n" d="M52 84 H68" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+          <path class="m-h" d="M50 81 Q60 94 70 81" fill="var(--paper)" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="m-w" d="M52 88 Q60 79 68 88" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M114 34 L114 148" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="114" cy="26" r="9" fill="var(--gold)" stroke="var(--ink)" stroke-width="3"/>
+        </svg>
+        <span class="nameplate">？？？</span>
+      </div>
+      <div class="noble" id="hirayama" data-mood="n" hidden>
+        <svg viewBox="0 0 130 150" role="img" aria-label="冠をかぶり笏を持った、平安の貴公子の姿">
+          <path d="M84 36 Q120 26 110 94" fill="none" stroke="var(--hat)" stroke-width="7" stroke-linecap="round"/>
+          <path d="M10 150 L24 100 Q60 80 96 100 L110 150 Z" fill="var(--robe, var(--hat))" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M40 96 L60 126 L80 96" fill="none" stroke="var(--gold)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M22 124 L42 120 M98 124 L78 120 M28 138 L46 134 M92 138 L74 134" stroke="var(--gold)" stroke-width="3" stroke-linecap="round"/>
+          <ellipse cx="60" cy="66" rx="24" ry="28" fill="var(--skin)" stroke="var(--ink)" stroke-width="5"/>
+          <path d="M37 54 Q36 72 41 82 M83 54 Q84 72 79 82" fill="none" stroke="var(--hat)" stroke-width="5" stroke-linecap="round"/>
+          <path d="M34 50 L36 30 Q60 6 84 30 L86 50 Q60 40 34 50 Z" fill="var(--hat)" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+          <g class="blush" fill="var(--ng)"><circle cx="44" cy="78" r="4.5"/><circle cx="76" cy="78" r="4.5"/></g>
+          <path d="M43 57 Q50 53 57 56 M63 56 Q70 53 77 57" fill="none" stroke="var(--eye)" stroke-width="3" stroke-linecap="round"/>
+          <path d="M44 68 Q50 62 57 65 Q51 71 44 68 Z M63 65 Q70 62 76 68 Q69 71 63 65 Z" fill="var(--eye)"/>
+          <g class="b-w" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"><path d="M42 54 L56 60"/><path d="M78 54 L64 60"/></g>
+          <path class="m-n" d="M54 84 Q60 87 66 84" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+          <path class="m-h" d="M52 82 Q60 92 68 82" fill="var(--paper)" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="m-w" d="M54 88 Q60 82 66 88" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M96 148 L106 96 L113 97 L103 149 Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+        </svg>
+        <span class="nameplate">？？？</span>
+      </div>
+      <div class="noble" id="kudo" data-mood="n" hidden>
+        <svg viewBox="0 0 130 150" role="img" aria-label="薄黄色の服を着た、短い白髪の恰幅のよいおじさん">
+          <ellipse cx="60" cy="124" rx="56" ry="28" fill="var(--robe, var(--pale))" stroke="var(--ink)" stroke-width="5"/>
+          <path d="M60 98 V150" stroke="var(--ink)" stroke-width="3"/>
+          <circle cx="67" cy="112" r="2.5" fill="var(--ink)"/><circle cx="67" cy="128" r="2.5" fill="var(--ink)"/>
+          <circle cx="28" cy="66" r="7" fill="var(--skin)" stroke="var(--ink)" stroke-width="3"/>
+          <circle cx="92" cy="66" r="7" fill="var(--skin)" stroke="var(--ink)" stroke-width="3"/>
+          <circle cx="60" cy="64" r="32" fill="var(--skin)" stroke="var(--ink)" stroke-width="5"/>
+          <path d="M30 58 Q29 30 60 28 Q91 30 90 58 Q86 44 74 42 Q60 46 46 42 Q34 44 30 58 Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M42 94 Q60 103 78 94" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" opacity=".45"/>
+          <g class="blush" fill="var(--ng)"><circle cx="42" cy="78" r="5.5"/><circle cx="78" cy="78" r="5.5"/></g>
+          <circle cx="49" cy="66" r="3.4" fill="var(--eye)"/>
+          <circle cx="71" cy="66" r="3.4" fill="var(--eye)"/>
+          <g class="b-w" stroke="var(--eye)" stroke-width="4" stroke-linecap="round"><path d="M40 56 L55 62"/><path d="M80 56 L65 62"/></g>
+          <path class="m-n" d="M52 83 Q60 88 68 83" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+          <path class="m-h" d="M50 80 Q60 93 70 80" fill="var(--paper)" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="m-w" d="M52 88 Q60 80 68 88" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+        <span class="nameplate">？？？</span>
+      </div>
+      <div class="noble" id="jii" data-mood="n" hidden>
+        <svg viewBox="0 0 130 150" role="img" aria-label="雑用のじいちゃん">
+          <path d="M10 150 L20 98 Q60 80 100 98 L114 150 Z" fill="var(--ok)" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M30 98 Q60 110 92 98" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="60" cy="66" r="27" fill="var(--skin)" stroke="var(--ink)" stroke-width="5"/>
+          <path d="M33 62 Q28 38 60 38 Q92 38 87 62 Q84 48 60 50 Q36 48 33 62 Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>
+          <g class="blush" fill="var(--ng)">
+            <circle cx="42" cy="78" r="5"/><circle cx="78" cy="78" r="5"/>
+          </g>
+          <circle cx="50" cy="70" r="3.4" fill="var(--eye)"/>
+          <circle cx="70" cy="70" r="3.4" fill="var(--eye)"/>
+          <g class="b-w" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round">
+            <path d="M43 62 L54 66"/><path d="M77 62 L66 66"/>
+          </g>
+          <path class="m-n" d="M52 84 H68" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+          <path class="m-h" d="M50 81 Q60 94 70 81" fill="var(--paper)" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="m-w" d="M52 88 Q60 79 68 88" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M108 46 L122 146" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+          <path d="M96 150 L126 150 L114 112 L104 112 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>
+        </svg>
+        <span class="nameplate">雑用じい</span>
+      </div>
+      <div class="bubble" aria-live="polite">
+        <p class="line" id="line"></p>
+        <p class="trans" id="trans" hidden><span class="tl" id="transLabel">現代語訳</span><span id="transText"></span></p>
+        <p class="reaction" id="reaction" hidden></p>
+      </div>
+    </div>
+
+    <p class="prompt" id="prompt"></p>
+    <div class="choices" id="choices"></div>
+    <button class="hint" id="hint" type="button"></button>
+
+    <div class="panel" id="panel" hidden>
+      <p class="verdict" id="verdict"></p>
+      <p class="delta" id="delta"></p>
+      <p class="meaning" id="meaning"></p>
+      <p class="note" id="note"></p>
+      <div class="panel-row">
+        <button class="star big-star" id="panelStar" type="button" aria-pressed="false" aria-label="この単語に星をつける">☆</button>
+        <button class="next" id="next" type="button"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" hidden>
+    <div class="rank-card" id="rankCard">
+      <p class="rank-label" id="rankLabel"></p>
+      <p class="rank-name" id="rankName"></p>
+      <p class="rank-score" id="rankScore"></p>
+      <p class="rank-msg" id="rankMsg"></p>
+    </div>
+    <h2 class="review-h">間違えた単語</h2>
+    <div id="reviewBox"></div>
+    <button class="again" id="again" type="button">もう一度</button>
+    <button class="home-btn" id="toHome" type="button">ホームへ</button>
+  </section>
+</div>
+
+<script>
+(function () {
+  var MOOD_MAX = 45;
+  var MOOD_START = MOOD_MAX;
+  var COMBO_BASE = 5;      // mood recovered on a correct answer, plus up to COMBO_CAP from the combo
+  var COMBO_CAP = 10;
+  var PRACTICE_MAX = 20;   // 練習1回の最大問題数
+  var SLOT_KEY = "kobun-slots";
+  var WORD_RATE = 0.75;    // 「それは〜ってことだよね」形式（古語を選ぶ）の出題割合
+  var STAR_KEY = "kobun-stars";
+  var RANK_KEY = "kobun-rank";
+
+  // 自分の位。index = 退けた貴族の数。
+  var LADDER = ["無位", "大初位", "従八位", "正八位", "従七位", "正七位", "従六位下", "従六位上", "正六位下", "正六位上", "従五位下", "従五位上", "正五位下", "正五位上", "従四位下", "従四位上", "正四位下", "正四位上", "従三位", "正三位", "従二位", "正二位", "従一位", "正一位"];
+
+  // 貴族。stages[i] に挑むには位が LADDER[i] 以上。退けると位が i+1 になる。
+  var STAGES = [
+    { name: "中納言", kind: "man", who: "男の貴族", temper: "温厚", count: 15, limit: 15, hint: 4, penalty: 14, robe: "var(--purple)",
+      ok: ["うむ、心得たり！", "ほう、よう分かっておるのう。", "見事じゃ。話が早いわ。"], ng: ["…さにあらず。", "ううむ、惜しいのう。", "ほほ、まだ修行が足りぬのう。"], late: ["遅いのう、待ちくたびれたわ。", "返事がないと困るぞよ。"], dead: "無礼者め！者ども、であえ、であえ！" },
+    { name: "女御", kind: "woman", who: "女の貴族", temper: "やや短気", count: 15, limit: 13, hint: 3, penalty: 15, robe: "var(--gold)",
+      ok: ["まあ、よくご存じですこと。", "ほほ、お見事ですわ。", "よろしゅうございます。"], ng: ["あら、違いますわ。", "まあ、それはいただけませんわ。", "お勉強が足りませんこと！"], late: ["遅うございますわ！", "お返事はまだですの？"], dead: "もう結構！この者をつまみ出しなさい！" },
+    { name: "僧都", kind: "monk", who: "僧", temper: "やや短気", count: 15, limit: 12, hint: 3, penalty: 16, robe: "var(--ok)",
+      ok: ["善哉、善哉。", "うむ、悟りが早いのう。", "仏の御加護じゃ。"], ng: ["喝！違うぞ！", "修行が足らん！", "南無三…それではならぬ。"], late: ["遅い！迷うは煩悩ぞ！", "何を考えておる、喝！"], dead: "喝ーっ！この者、成敗じゃ！" },
+    { name: "中将", kind: "warrior", who: "武官の貴族", temper: "短気", count: 15, limit: 12, hint: 3, penalty: 17, robe: "var(--ng)",
+      ok: ["うむ、見事！", "よし、続けい！", "なかなかの腕前だな！"], ng: ["甘いぞ！", "ぬるいわ！", "それで務まると思うか！"], late: ["遅い！何をもたついておる！", "一刻を争うぞ！"], dead: "不覚者め！者ども、引っ捕らえよ！" },
+    { name: "典侍", kind: "woman", who: "女の貴族", temper: "短気", count: 15, limit: 11, hint: 3, penalty: 18, robe: "var(--ok)",
+      ok: ["あら、ご立派。", "そのとおりでございます。", "よくお勉強なさって。"], ng: ["違いますわよ。", "それは誤りでございます。", "まあ、困ったお方。"], late: ["お返事が遅うございます。", "早うお答えなさいませ。"], dead: "もう下がりなさい！どなたか、この者を連れてお行き！" },
+    { name: "尼君", kind: "nun", who: "尼", temper: "短気", count: 15, limit: 11, hint: 3, penalty: 19, robe: "var(--purple)",
+      ok: ["南無…お見事ですこと。", "よう学ばれましたね。", "よいお答えですよ。"], ng: ["おやおや、違いますよ。", "もう少し精進なさいませ。", "そのようでは、いけませんよ。"], late: ["お返事が遅うございますよ。", "迷いは禁物ですよ。"], dead: "もう結構、出てお行きなさい！" },
+    { name: "少納言", kind: "man", who: "男の貴族", temper: "短気", count: 15, limit: 11, hint: 3, penalty: 20, robe: "var(--gold)",
+      ok: ["うむ、よろしい。", "なかなか物知りよのう。", "よう心得ておる。"], ng: ["違う違う！", "それは取り違えじゃ。", "まだまだじゃな。"], late: ["遅いぞ！", "返事をせよ！"], dead: "無礼者！この者を外へつまみ出せ！" },
+    { name: "阿闍梨", kind: "monk", who: "僧", temper: "気難しい", count: 15, limit: 10, hint: 3, penalty: 21, robe: "var(--purple)",
+      ok: ["うむ、よう悟った。", "南無、見事なり。", "仏の道に近づいたのう。"], ng: ["違うぞ、修行せい！", "煩悩が多いのう。", "喝！"], late: ["遅い、迷いは煩悩ぞ。", "黙っておっては分からん！"], dead: "喝ーっ！この者、成敗じゃ！" },
+    { name: "蔵人頭", kind: "man", who: "男の貴族", temper: "気難しい", count: 15, limit: 10, hint: 3, penalty: 22, robe: "var(--ok)",
+      ok: ["ふむ、手際がよい。", "正確だ。", "よろしい、記録しておこう。"], ng: ["誤りだ。", "書き直しだな。", "いい加減な答えは困る。"], late: ["遅い。仕事は早さが肝心だ。", "まだか！"], dead: "使えぬ者だ。この者を牢へ！" },
+    { name: "陰陽師", kind: "onmyoji", who: "陰陽師", temper: "気難しい", count: 15, limit: 10, hint: 3, penalty: 23, robe: "var(--ok)",
+      ok: ["ふむ、吉と出たな。", "よろしい、卦は良い。", "お見事、占いどおりだ。"], ng: ["凶と出たぞ。", "卦が悪い…不吉だ。", "祟りがあるぞ！"], late: ["刻を逃したな。凶じゃ。", "遅い、星が動いたぞ。"], dead: "不吉な！この者、祓い清めて打ち首にせよ！" },
+    { name: "更衣", kind: "woman", who: "女の貴族", temper: "気難しい", count: 15, limit: 10, hint: 3, penalty: 24, robe: "var(--ng)",
+      ok: ["まあ、お見事ですこと。", "…悪くありませんわ。", "ふふ、お上手ですこと。"], ng: ["違いましてよ。", "はぁ…それでは困りますわ。", "まあ、ご存じないの？"], late: ["お待たせになりますのね。", "お返事が遅うございますこと。"], dead: "もう結構、下がりなさい！者ども、つまみ出して！" },
+    { name: "大納言", kind: "man", who: "男の貴族", temper: "怒りっぽい", count: 15, limit: 9, hint: 2, penalty: 25, robe: "var(--ng)",
+      ok: ["…よい。", "ほう、侮れぬな。", "続けよ。"], ng: ["戯けが！", "恥を知れ！", "それで通ると思うたか！"], late: ["遅い！何を待たせておる！", "とく答えよ！"], dead: "不遜なり！この者を牢へ引け！" },
+    { name: "中宮", kind: "woman", who: "女の貴族", temper: "怒りっぽい", count: 15, limit: 9, hint: 2, penalty: 26, robe: "var(--purple)",
+      ok: ["見事ですわ、続けなさい。", "よくできました。", "わたくしも感心いたしました。"], ng: ["違います！", "まあ、情けない。", "学び直していらっしゃい！"], late: ["いつまで待たせるのです！", "遅い！わたくしを待たせるなど！"], dead: "無礼な！この者を御前から引き立てなさい！" },
+    { name: "僧正", kind: "monk", who: "僧", temper: "怒りっぽい", count: 15, limit: 9, hint: 2, penalty: 28, robe: "var(--ng)",
+      ok: ["うむ、よし。", "まずまずの悟りじゃ。", "南無阿弥陀仏、見事。"], ng: ["たわけが！", "喝！！", "修行をやり直せ！"], late: ["遅い！！何を迷うか！", "喝！答えよ！"], dead: "喝ーっ！！この者、成敗！" },
+    { name: "大将", kind: "warrior", who: "武官の貴族", temper: "かなり短気", count: 15, limit: 8, hint: 2, penalty: 30, robe: "var(--gold)",
+      ok: ["よし！見事な腕前！", "うむ、天晴れ！", "その調子で進め！"], ng: ["たるんでおる！", "甘いわ！", "出直せ！"], late: ["遅い！戦場なら命はないぞ！", "もたもたするな！"], dead: "不覚者！者ども、この者を引っ立てい！" },
+    { name: "陰陽頭", kind: "onmyoji", who: "陰陽師", temper: "かなり短気", count: 15, limit: 8, hint: 2, penalty: 32, robe: "var(--purple)",
+      ok: ["吉兆だ。", "星の巡りがよいな。", "見事。占いどおり。"], ng: ["大凶！", "星が乱れておる！", "祟られるぞ！"], late: ["刻限を過ぎた！", "星が沈んでしまうぞ！"], dead: "大凶じゃ！この者、祓って打ち首にせよ！" },
+    { name: "尚侍", kind: "woman", who: "女の貴族", temper: "かなり短気", count: 15, limit: 8, hint: 2, penalty: 34, robe: "var(--ok)",
+      ok: ["よろしい。", "よく学んでおりますね。", "感心いたしました。"], ng: ["なりませぬ！", "違います！", "はしたない間違いですこと！"], late: ["遅うございます！", "わたくしを待たせるおつもり？"], dead: "御前を汚す者！即刻下がりなさい！" },
+    { name: "右大臣", kind: "man", who: "男の貴族", temper: "激怒しやすい", count: 15, limit: 8, hint: 2, penalty: 40, robe: "var(--gold)",
+      ok: ["…ふむ。当然じゃ。", "ほう、侮れぬな。", "なかなかやる。"], ng: ["戯けが！", "許さぬぞ！", "恥を知れ！"], late: ["遅い！！", "とく答えよ！"], dead: "許さぬ！者ども、この者を打ち首にせよ！" },
+    { name: "左大臣", kind: "man", who: "男の貴族", temper: "激怒しやすい", count: 15, limit: 7, hint: 2, penalty: 40, robe: "var(--ok)",
+      ok: ["当然じゃ。次を言え。", "ふん、まずまずよ。", "ほう、少しは学んだか。"], ng: ["愚か者め！", "話にならぬ！", "それで御前に出たのか！"], late: ["遅いわ！御前を愚弄する気か！", "時間を無駄にするな！"], dead: "不敬じゃ！この者を牢へ引け！" },
+    { name: "関白", kind: "man", who: "男の貴族", temper: "烈火のごとく", count: 15, limit: 7, hint: 2, penalty: 40, robe: "var(--ng)",
+      ok: ["…よい。だが慢心するな。", "ふん、続けよ。", "ほう、見所はあるな。"], ng: ["朕の前で間違えるとは！", "無礼者め！", "戯けが！！"], late: ["遅い！！朕を待たせるとは！", "とく答えよ！！"], dead: "不遜なり！者ども、この者を打ち首にせよ！" },
+    { name: "覚醒じい", secret: true, range: [0, 100], kind: "awakened", who: "総復習（1〜100語目）", temper: "一撃必殺", count: 45, limit: 6, hint: 2, penalty: 45, robe: "var(--purple)",
+      ok: ["ほっほっほ…よう見破ったのう。", "その調子じゃ、若造！", "むむ…やるのう！"], ng: ["まだまだじゃのう！", "喝ッ！！修行が足りんわい！", "ほれ見たことか！"], late: ["遅いわい！！", "年寄りを待たせるでない！"], dead: "ほっほっほ…わしの勝ちじゃ。出直してこい！",
+      win: "正体は、あの雑用のじいちゃんだった。" },
+    { name: "ひらやま", secret: true, range: [100, 200], kind: "hirayama", who: "総復習（101〜200語目）", temper: "一撃必殺", count: 45, limit: 6, hint: 2, penalty: 45, robe: "var(--hat)",
+      ok: ["ふっ、悪くない。", "見事だ。雅な答えだね。", "さすがだ、その調子で。"], ng: ["違うな。雅じゃない。", "惜しい。学び直そう。", "それは誤りだよ。"], late: ["遅いな。雅は待ってくれないよ。", "時間切れだ。"], dead: "ここまでだ。都の作法は厳しいのさ。",
+      win: "平安の姿をしたひらやまに勝った。" },
+    { name: "工藤（なんぞー）", secret: true, range: [200, 300], kind: "kudo", who: "総復習（201〜300語目）", temper: "一撃必殺", count: 45, limit: 6, hint: 2, penalty: 45, robe: "var(--pale)",
+      ok: ["なんぞー！ やるじゃないか！", "なんぞー、よく覚えてるな！", "いいぞいいぞ！"], ng: ["なんぞー！？ それは違うぞ！", "なんぞーそれは！", "ちがうちがう！"], late: ["なんぞー、遅いぞ！", "早く答えなさい！"], dead: "なんぞー！ 出直してきなさい！",
+      win: "ついに工藤（なんぞー）に勝った。すべての総復習を制した！" }
+  ];
+
+  // 総復習の相手は、戦うまで名前を伏せる。
+  function dispName(st, i) { return st.secret && rank <= i && (met || []).indexOf(i) === -1 ? "？？？" : st.name; }
+
+  var JII_OK = ["おお、若様、よう覚えなさったのう。", "ほっほ、わしの腰まで軽うなるわい。", "その調子じゃ、庭の落ち葉より早いのう。"];
+  var JII_NG = ["ありゃ、それは違うぞい。", "惜しいのう、もう一度じゃ。", "はて、わしも昔は間違えたもんじゃ。"];
+
+  function tag(arr, s) { arr.forEach(function (q) { q.s = s; }); return arr; }
+
+  // c[0] is the correct reply; choices are shuffled at runtime.
+  // A choice is a string, or {t, m} when the choice is itself an old word that needs a gloss.
+  // s = index of the noble who asks it.
+  var Q = tag([
+    { w: "をかし", m: "趣がある・素敵だ・面白い",
+      line: "春の曙の空、霞たなびきて、[[をかし]]ぞ。",
+      tr: "春の明け方の空は、霞がたなびいて、趣があって素敵だぞ。",
+      suffix: "ってことだね。",
+      c: ["趣があって素敵", "恐ろしくて不気味", "つまらなくて退屈"],
+      note: "「をかし」は明るく知的な面白さや趣を表す。しみじみ深い「あはれ」とセットで覚えよう。" },
+    { w: "あはれ", m: "しみじみと心を動かされる",
+      line: "散りゆく花を見れば、心にしみて、言葉も出でず。",
+      tr: "散っていく花を見ると、心にしみて、言葉も出ない。",
+      suffix: "だね。",
+      c: [{ t: "あはれ", m: "しみじみと心が動く" }, { t: "わろし", m: "よくない" }, { t: "ゆゆし", m: "不吉だ・たいへんだ" }],
+      note: "「あはれ」は感動・哀愁・愛情など、心が深く動く気持ち全般。" },
+    { w: "いと", m: "とても（副詞）",
+      line: "[[いと]]寒き夜なり。",
+      tr: "とても寒い夜だ。",
+      suffix: "ってことだね。",
+      c: ["とても", "ほんの少し", "もう"],
+      note: "「いと」は程度が強いことを表す。「いと〜なし」と打消が続くと「あまり〜ない」になる。" },
+    { w: "わろし", m: "よくない・感心しない",
+      line: "そなたの歌、少し[[わろし]]。",
+      tr: "そなたの和歌は、少しよくないな。",
+      suffix: "ってことだね。",
+      c: ["よくない", "すばらしい", "ありふれて普通"],
+      note: "「良し」＞「わろし」＞「悪し」の順。「わろし」は「悪し」ほどひどくない、いまひとつという評価。" },
+    { w: "うつくし", m: "かわいらしい・愛らしい",
+      line: "幼き姫の、いと[[うつくし]]きこと。",
+      tr: "幼い姫の、とてもかわいらしいことよ。",
+      suffix: "ってことだね。",
+      c: ["かわいらしい", "気品高く美しい", "堂々として立派"],
+      note: "古文の「うつくし」は小さいものへの愛情を表す。現代語の「美しい」にあたる語は「きよらなり」など。" },
+    { w: "ありがたし", m: "めったにない・珍しい",
+      line: "かく世話する者は、[[ありがたし]]。",
+      tr: "このように世話をしてくれる者は、めったにいない。",
+      suffix: "ってことだね。",
+      c: ["めったにない", "当たり前だ", "うっとうしい"],
+      note: "「あり（存在する）＋がたし（難しい）」で、存在しにくい＝めったにない。" },
+    { w: "あやし", m: "不思議だ・怪しい／身分が低い",
+      line: "夜更けに戸を叩く音、[[あやし]]。",
+      tr: "夜更けに戸を叩く音は、不思議だ。怪しいぞ。",
+      suffix: "ってことだね。",
+      c: ["不思議で怪しい", "心地よくて快い", "立派で頼もしい"],
+      note: "「あやし」は不思議・不審の意。漢字では「怪し」。「賤し」と書くと身分が低い意味になる。" },
+    { w: "やがて", m: "すぐに・そのまま",
+      line: "屋敷に着きたれば、[[やがて]]宴始まりぬ。",
+      tr: "屋敷に着くと、すぐに宴が始まった。",
+      suffix: "ってことだね。",
+      c: ["すぐに", "そのうち", "やっと"],
+      note: "古文の「やがて」は「すぐに」。現代語の「やがて（そのうち）」と意味がずれるので要注意。" },
+    { w: "つとめて", m: "早朝・翌朝",
+      line: "[[つとめて]]、雪の降りたる、言ふまでもなし。",
+      tr: "早朝、雪が降っているのは、言うまでもなくすばらしい。",
+      suffix: "ってことだね。",
+      c: ["早朝", "お勤め・仕事", "夕暮れ"],
+      note: "「つとめて」は早朝。『枕草子』の「冬はつとめて」が有名。" },
+    { w: "あさまし", m: "驚きあきれる",
+      line: "かかる仕打ち、[[あさまし]]きことよ。",
+      tr: "このような仕打ちは、驚きあきれることよ。",
+      suffix: "ってことだね。",
+      c: ["驚きあきれる", "浅はかで愉快", "うれしくて誇らしい"],
+      note: "予想外のことに驚きあきれる気持ち。良い意味にも悪い意味にも使う。" },
+    { w: "いとほし", m: "気の毒だ・かわいそうだ",
+      line: "病に伏せるかの者を思へば、涙もこぼるるばかりなり。",
+      tr: "病に伏せているあの者を思うと、涙がこぼれるほどだ。",
+      suffix: "だね。",
+      c: [{ t: "いとほし", m: "気の毒だ・かわいそうだ" }, { t: "うれし", m: "うれしい" }, { t: "ゆかし", m: "見たい・知りたい" }],
+      note: "「いとほし」は相手を気の毒に思う気持ち。「かわいい」「いとしい」の意味もある。" },
+    { w: "ゆかし", m: "見たい・知りたい・心が引かれる",
+      line: "かの巻物、いかで見ばやと思ふばかりなり。",
+      tr: "あの巻物を、なんとかして見たいものだと思うほどだ。",
+      suffix: "だね。",
+      c: [{ t: "ゆかし", m: "見たい・知りたい" }, { t: "あさまし", m: "驚きあきれる" }, { t: "わびし", m: "つらい・心細い" }],
+      note: "「ゆかし」は「行く」と同じ根で、心が引かれて見たい・知りたいという気持ち。" },
+    { w: "かなし", m: "いとしい・切ない（悲しいの意もある）",
+      line: "我が子を[[かなし]]と思はぬ親やある。",
+      tr: "我が子をいとしいと思わない親がいるだろうか（いや、いない）。",
+      suffix: "ってことだね。",
+      c: ["いとしい", "憎らしい", "さわがしい"],
+      note: "「かなし」は「悲し」と「愛し」の両方がある。この文脈ではいとしい（愛し）の意味。" }
+  ], 0);
+
+  Q = Q.concat(tag([
+    { w: "めでたし", m: "すばらしい・立派だ",
+      line: "帝の御前の舞、いと[[めでたし]]。",
+      tr: "帝の御前での舞は、とてもすばらしい。",
+      suffix: "ってことだね。",
+      c: ["すばらしい", "めずらしい", "おそろしい"],
+      note: "「めでたし」は「愛づ（ほめる）」から来た称賛の語。「めずらしい」ではない。" },
+    { w: "いみじ", m: "程度がはなはだしい（とても〜／ひどく〜）",
+      line: "[[いみじ]]く美しき月なり。",
+      tr: "たいそう美しい月だ。",
+      suffix: "ってことだね。",
+      c: ["たいそう", "ほとんど〜ない", "ときどき"],
+      note: "「いみじ」は良い意味にも悪い意味にも程度の甚だしさを表す。前後の文脈で見分ける。" },
+    { w: "なほ", m: "やはり・依然として",
+      line: "[[なほ]]、都ぞ恋しき。",
+      tr: "やはり、都が恋しい。",
+      suffix: "ってことだね。",
+      c: ["やはり", "すぐに", "けっして"],
+      note: "「なほ」は「やはり」「依然として」。「なお、〜」と読む現代語とは使い方が違う。" },
+    { w: "おぼつかなし", m: "はっきりしない・気がかりだ",
+      line: "便りなくて、[[おぼつかなし]]。",
+      tr: "便りがなくて、気がかりだ。",
+      suffix: "ってことだね。",
+      c: ["気がかりだ", "安心だ", "うれしい"],
+      note: "「おぼつかなし」は、はっきりしなくて不安・心もとない様子。" },
+    { w: "つれづれなり", m: "退屈だ・手持ち無沙汰だ",
+      line: "雨降りて、[[つれづれなり]]。",
+      tr: "雨が降って、手持ち無沙汰で退屈だ。",
+      suffix: "ってことだね。",
+      c: ["退屈だ", "忙しい", "つれない"],
+      note: "『徒然草』の題でおなじみ。何もすることがない退屈さ。" },
+    { w: "らうたし", m: "かわいらしい・いじらしい",
+      line: "か弱き姫の、[[らうたし]]。",
+      tr: "か弱い姫が、いじらしくてかわいい。",
+      suffix: "ってことだね。",
+      c: ["いじらしい", "たくましい", "生意気だ"],
+      note: "「らうたし」は守ってやりたくなるようなかわいさ。「うつくし」とセットで覚えよう。" },
+    { w: "せめて", m: "無理に・ひどく",
+      line: "[[せめて]]恋しき夜なり。",
+      tr: "ひどく恋しい夜だ。",
+      suffix: "ってことだね。",
+      c: ["ひどく", "少なくとも", "たまには"],
+      note: "古文の「せめて」は「無理に・ひどく」。現代語の「せめて〜だけでも」とは意味が違う。" },
+    { w: "げに", m: "本当に・なるほど",
+      line: "[[げに]]、さることよ。",
+      tr: "なるほど、そのとおりだ。",
+      suffix: "ってことだね。",
+      c: ["なるほど", "けれども", "まるで"],
+      note: "「げに」は相手の言葉に納得して「本当に」「なるほど」と言うときの語。" }
+  ], 1));
+
+  Q = Q.concat(tag([
+    { w: "ゆゆし", m: "不吉だ・恐れ多い／とてもすばらしい",
+      line: "夜ごと狐の鳴くこと、[[ゆゆし]]。",
+      tr: "夜ごとに狐が鳴くのは、不吉で恐ろしい。",
+      suffix: "ってことだね。",
+      c: ["不吉で恐ろしい", "愉快で楽しい", "ありふれている"],
+      note: "「ゆゆし」はもともと神聖で近寄りがたいという意味。悪いことにも、すばらしいことにも使う。" },
+    { w: "かたはらいたし", m: "きまりが悪い・気がひける",
+      line: "この場に居るも、[[かたはらいたし]]。",
+      tr: "この場にいるのも、気がひけて恥ずかしい。",
+      suffix: "ってことだね。",
+      c: ["きまりが悪い", "気楽だ", "誇らしい"],
+      note: "「傍ら痛し」で、他人の言動を見ていて自分まで痛い→きまりが悪い、気がひける。" },
+    { w: "つきづきし", m: "ふさわしい・似つかわしい",
+      line: "その装束、そなたに[[つきづきし]]。",
+      tr: "その衣装は、そなたによく似合っている。",
+      suffix: "ってことだね。",
+      c: ["ふさわしい", "見苦しい", "まぶしい"],
+      note: "「つきづきし」は人や場所にぴったり合っていること。" },
+    { w: "こころにくし", m: "奥ゆかしい・心がひかれる",
+      line: "かの御方の振る舞ひ、[[こころにくし]]。",
+      tr: "あの御方の振る舞いは、奥ゆかしくて心ひかれる。",
+      suffix: "ってことだね。",
+      c: ["奥ゆかしい", "憎らしい", "情けない"],
+      note: "「心憎し」はすぐれていて奥ゆかしい意。単に「憎い」と取らないこと。" },
+    { w: "ののしる", m: "大声で騒ぐ・評判になる",
+      line: "都中、祭りに[[ののしる]]。",
+      tr: "都じゅうが、祭りで大騒ぎしている。",
+      suffix: "ってことだね。",
+      c: ["大声で騒ぐ", "悪口を言う", "静かに祈る"],
+      note: "古文の「ののしる」は大声で騒ぐこと。現代語の「罵る」とは意味が違う。" },
+    { w: "さうざうし", m: "物足りない・さびしい",
+      line: "友なくて、[[さうざうし]]。",
+      tr: "友がいなくて、物足りなくさびしい。",
+      suffix: "ってことだね。",
+      c: ["物足りない", "騒がしい", "うれしい"],
+      note: "「さうざうし」は、あるべきものがなくて物足りない様子。「騒々しい」ではない。" },
+    { w: "はかなし", m: "頼りない・むなしい",
+      line: "夢のごとき世、[[はかなし]]。",
+      tr: "夢のようなこの世は、頼りなくむなしい。",
+      suffix: "ってことだね。",
+      c: ["頼りなくむなしい", "しっかりしている", "うらやましい"],
+      note: "「はかなし」は頼りなく、あっけない様子。人生や命のはかなさにも使う。" },
+    { w: "すさまじ", m: "興ざめだ・殺風景だ",
+      line: "十二月の桜は、[[すさまじ]]。",
+      tr: "十二月に咲く桜は、時節外れで興ざめだ。",
+      suffix: "ってことだね。",
+      c: ["興ざめだ", "恐ろしい", "すがすがしい"],
+      note: "「すさまじ」は期待や時節に合わず興ざめなこと。「すさまじい（激しい）」とは違う。" }
+  ], 2));
+
+  Q = Q.concat(tag([
+    { w: "あながちなり", m: "強引だ・むやみだ",
+      line: "[[あながち]]に迫る者よ。",
+      tr: "強引に迫ってくる者だなあ。",
+      suffix: "ってことだね。",
+      c: ["強引に", "そっと", "いやいや"],
+      note: "「あながちなり」は相手や状況を考えず、むりやり押し通す様子。" },
+    { w: "おとなし", m: "大人びている・思慮深い",
+      line: "幼けれど、[[おとなし]]。",
+      tr: "幼いけれど、大人びて思慮深い。",
+      suffix: "ってことだね。",
+      c: ["大人びている", "おとなしくて静かだ", "わがままだ"],
+      note: "「おとなし」は「大人（おとな）」から来た語。現代語の「おとなしい」とは違う。" },
+    { w: "ありく", m: "歩き回る",
+      line: "夜な夜な野を[[ありく]]。",
+      tr: "毎晩、野原を歩き回る。",
+      suffix: "ってことだね。",
+      c: ["歩き回る", "眠る", "逃げる"],
+      note: "「ありく」は歩き回ること。「あり（有り）」ではないので注意。" },
+    { w: "さるべし", m: "当然だ・そうなるはずだ",
+      line: "かく罰せらるるも、[[さるべし]]。",
+      tr: "このように罰せられるのも、当然だ。",
+      suffix: "ってことだね。",
+      c: ["当然だ", "ごめんだ", "もったいない"],
+      note: "「さるべし」は「そうなるはずだ」「立派だ」。会話文では「当然だ」と訳すことが多い。" },
+    { w: "おどろく", m: "はっと気づく・目を覚ます",
+      line: "夜半に[[おどろき]]て、月を見る。",
+      tr: "夜中にふと目を覚まして、月を見る。",
+      suffix: "ってことだね。",
+      c: ["目を覚ます", "びっくりする", "怒る"],
+      note: "古文の「おどろく」は、はっと気づく・目が覚めること。現代語の「驚く」と違う。" },
+    { w: "かしこし", m: "恐れ多い・賢い・すばらしい",
+      line: "帝の御前、[[かしこし]]。",
+      tr: "帝の御前は、恐れ多い。",
+      suffix: "ってことだね。",
+      c: ["恐れ多い", "賢くない", "面白い"],
+      note: "「かしこし」は畏敬の念を表す。目上の人や神聖なものに対して使う。" },
+    { w: "むつかし", m: "不快だ・うっとうしい・面倒だ",
+      line: "長雨に、心も[[むつかし]]。",
+      tr: "長雨で、心もうっとうしい。",
+      suffix: "ってことだね。",
+      c: ["うっとうしい", "むずかしい", "楽しい"],
+      note: "「むつかし」は不快・面倒の意。「難しい」と取ると失敗する。" },
+    { w: "おほとのごもる", m: "お休みになる（寝るの尊敬語）",
+      line: "帝は、すでに[[おほとのごもり]]ぬ。",
+      tr: "帝は、すでにお休みになった。",
+      suffix: "ってことだね。",
+      c: ["お休みになる", "お食べになる", "お笑いになる"],
+      note: "「大殿籠る」は「寝る」の尊敬語。敬語の問題で頻出。" }
+  ], 3));
+
+  Q = Q.concat(tag([
+    { w: "いとど", m: "ますます",
+      line: "夜更くるままに、[[いとど]]寒さまさりぬ。",
+      tr: "夜が更けるにつれて、ますます寒さが増した。",
+      suffix: "ってことだね。",
+      c: ["ますます", "ほんの少し", "やっと"],
+      note: "「いとど」は「いと」を重ねた語で、程度がさらに増すことを表す。" },
+    { w: "あいなし", m: "気にくわない・つまらない",
+      line: "かかる噂、[[あいなし]]。",
+      tr: "このような噂は、気にくわない。",
+      suffix: "ってことだね。",
+      c: ["気にくわない", "うれしい", "おもしろい"],
+      note: "「あいなし」は何となく気に入らない様子。「あいなく」の形で「わけもなく」の意になることもある。" },
+    { w: "かたじけなし", m: "恐れ多い・ありがたい",
+      line: "御心づかひ、[[かたじけなし]]。",
+      tr: "お心遣いが、恐れ多くありがたい。",
+      suffix: "ってことだね。",
+      c: ["恐れ多くありがたい", "くだらない", "ずうずうしい"],
+      note: "「かたじけなし」は恐縮する気持ちと感謝の気持ちの両方を表す。" },
+    { w: "ふびんなり", m: "不都合だ・気の毒だ",
+      line: "さやうの仕打ち、[[ふびんなり]]。",
+      tr: "そのような仕打ちは、不都合で気の毒だ。",
+      suffix: "ってことだね。",
+      c: ["不都合で気の毒だ", "たいそうめでたい", "不思議だ"],
+      note: "「ふびんなり」は都合が悪い、また気の毒だという意味。現代語の「不便」とは違う。" },
+    { w: "すずろなり", m: "わけもなく・思いがけない",
+      line: "[[すずろ]]に涙こぼるる夜なり。",
+      tr: "わけもなく涙がこぼれる夜だ。",
+      suffix: "ってことだね。",
+      c: ["わけもなく", "しみじみと", "くやしくて"],
+      note: "「すずろなり」ははっきりした理由や目的がない様子。「そぞろなり」とも言う。" },
+    { w: "さらなり", m: "言うまでもない",
+      line: "月のをかしさは、[[さらなり]]。",
+      tr: "月の趣深さは、言うまでもない。",
+      suffix: "ってことだね。",
+      c: ["言うまでもない", "ほとんどない", "ありふれている"],
+      note: "『枕草子』の「夏は夜。月のころは言ふべきにもあらず」のような場面で使う、言うまでもないという意味の語。" },
+    { w: "あてなり", m: "高貴だ・上品だ",
+      line: "かの姫君、[[あて]]なること限りなし。",
+      tr: "あの姫君は、高貴で上品なことこの上ない。",
+      suffix: "ってことだね。",
+      c: ["高貴で上品だ", "身分が低い", "おそろしい"],
+      note: "「あてなり」は身分が高く上品な様子。対義語は「いやし」。" },
+    { w: "まめなり", m: "誠実だ・まじめだ",
+      line: "[[まめなる]]人にて、務めを怠らず。",
+      tr: "誠実な人で、務めを怠らない。",
+      suffix: "ってことだね。",
+      c: ["誠実だ", "派手だ", "怠け者だ"],
+      note: "「まめなり」はまじめで誠実なこと。「実用的だ」の意味もある。" },
+    { w: "いふかひなし", m: "どうしようもない",
+      line: "[[いふかひなき]]ことになりぬ。",
+      tr: "どうしようもないことになってしまった。",
+      suffix: "ってことだね。",
+      c: ["どうしようもない", "めでたい", "言うまでもない"],
+      note: "「言ふかひなし」は言っても甲斐がない、どうしようもないという意味。身分が低いの意味もある。" }
+  ], 4));
+
+  Q = Q.concat(tag([
+    { w: "おこなふ", m: "仏道修行をする",
+      line: "山寺にこもりて、朝夕[[おこなひ]]けり。",
+      tr: "山寺にこもって、朝夕に仏道修行をした。",
+      suffix: "ってことだね。",
+      c: ["仏道修行をする", "行動に移す", "争う"],
+      note: "古文の「おこなふ」は勤行・修行をすること。現代語の「行う」とは意味が違う。" },
+    { w: "すくせ", m: "前世からの因縁",
+      line: "かく巡り逢ふも、[[すくせ]]なるべし。",
+      tr: "このように巡り会うのも、前世からの因縁であろう。",
+      suffix: "ってことだね。",
+      c: ["前世からの因縁", "ただの偶然", "うわさ話"],
+      note: "「宿世」は仏教の因果の考えに基づく運命。男女の仲では「契り」と合わせて覚える。" },
+    { w: "ものす", m: "いる・行く・来る",
+      line: "近く寺に[[ものし]]はべりき。",
+      tr: "近くの寺におりました。",
+      suffix: "ってことだね。",
+      c: ["いる", "売る", "眠る"],
+      note: "「ものす」は「あり・行く・来」など、さまざまな動詞の代わりに使える便利な語。" },
+    { w: "おぼゆ", m: "思われる・思い出される",
+      line: "昔のことのみ[[おぼゆる]]。",
+      tr: "昔のことばかり思い出される。",
+      suffix: "ってことだね。",
+      c: ["思い出される", "覚悟する", "忘れてしまう"],
+      note: "「おぼゆ」は自然に思われる（自発）の意味。「似る」の意味もある。" },
+    { w: "ながむ", m: "物思いにふける",
+      line: "月を[[ながめ]]て夜を明かす。",
+      tr: "月を物思いにふけりながら眺めて夜を明かす。",
+      suffix: "ってことだね。",
+      c: ["物思いにふける", "大声で話す", "作る"],
+      note: "「ながむ」はぼんやりと物思いにふけりながら見やること。" },
+    { w: "かこつ", m: "嘆く・不平を言う",
+      line: "世の憂きを[[かこち]]て日を送る。",
+      tr: "世のつらさを嘆いて日を送る。",
+      suffix: "ってことだね。",
+      c: ["嘆く", "囲む", "誇る"],
+      note: "「かこつ」は恨み言や嘆きを口にすること。「かこつけて」の意味もある。" },
+    { w: "いらふ", m: "答える・返事をする",
+      line: "呼べども、[[いらへ]]なし。",
+      tr: "呼んでも、返事がない。",
+      suffix: "ってことだね。",
+      c: ["返事", "いらいら", "笑い声"],
+      note: "「いらふ」は「答ふ」と同じ意味。名詞の「いらへ」は返事。" },
+    { w: "けしき", m: "様子・気配・機嫌",
+      line: "貴人の[[けしき]]、いと悪し。",
+      tr: "貴人の機嫌は、たいそう悪い。",
+      suffix: "ってことだね。",
+      c: ["様子・機嫌", "景色", "服装"],
+      note: "古文の「けしき」は風景ではなく、人や物事の様子・気配・機嫌を表す。" },
+    { w: "ねんごろなり", m: "丁寧だ・心がこもっている",
+      line: "僧の[[ねんごろ]]に経を読む。",
+      tr: "僧が丁寧に心をこめて経を読む。",
+      suffix: "ってことだね。",
+      c: ["心をこめて", "雑に", "遠慮がちに"],
+      note: "「ねんごろなり」は心がこもっていること。親切だ、親密だという意味もある。" }
+  ], 5));
+
+  Q = Q.concat(tag([
+    { w: "つひに", m: "とうとう・最後には",
+      line: "[[つひに]]、都に帰りぬ。",
+      tr: "とうとう、都に帰った。",
+      suffix: "ってことだね。",
+      c: ["とうとう", "すぐに", "ふたたび"],
+      note: "「つひに」は結局・最後にはという意味。" },
+    { w: "やうやう", m: "だんだん",
+      line: "[[やうやう]]白くなりゆく山際。",
+      tr: "だんだん白くなっていく山の稜線の空。",
+      suffix: "ってことだね。",
+      c: ["だんだん", "ひどく", "すぐに"],
+      note: "『枕草子』冒頭「春はあけぼの。やうやう白くなりゆく山ぎは」でおなじみ。" },
+    { w: "つゆ", m: "少しも〜ない",
+      line: "かかること、[[つゆ]]知らず。",
+      tr: "このようなことは、少しも知らない。",
+      suffix: "ってことだね。",
+      c: ["少しも〜ない", "たくさん", "露のように"],
+      note: "「つゆ」は下に打消の語を伴って「少しも〜ない」の意味になる。" },
+    { w: "さらに", m: "まったく〜ない",
+      line: "我が罪、[[さらに]]覚えず。",
+      tr: "自分の罪は、まったく覚えがない。",
+      suffix: "ってことだね。",
+      c: ["まったく〜ない", "そのうえ", "もう一度"],
+      note: "「さらに〜ず」の形で「まったく〜ない」。現代語の「さらに」とは違う。" },
+    { w: "よに", m: "決して〜ない",
+      line: "さやうのこと、[[よに]]あらじ。",
+      tr: "そのようなことは、決してあるまい。",
+      suffix: "ってことだね。",
+      c: ["決して〜ない", "とても", "世の中に"],
+      note: "「よに〜じ」「よに〜ず」で「決して〜ない」。肯定の文では「とても」という意味になる。" },
+    { w: "え〜ず", m: "〜できない（不可能）",
+      line: "我、[[え]]行かず。",
+      tr: "私は、行くことができない。",
+      suffix: "ってことだね。",
+      c: ["〜できない", "〜したい", "〜しない方がよい"],
+      note: "副詞の「え」は、打消の語と呼応して不可能を表す。「え〜ず」で「〜できない」。" },
+    { w: "いかが", m: "どうして・どう",
+      line: "[[いかが]]せむ。",
+      tr: "どうしようか。",
+      suffix: "ってことだね。",
+      c: ["どう", "いつも", "すぐに"],
+      note: "「いかが」は疑問・反語の副詞。「いかがせむ」は「どうしようか」。" },
+    { w: "などか", m: "どうして〜か",
+      line: "[[などか]]参らざる。",
+      tr: "どうして参上しないのか。",
+      suffix: "ってことだね。",
+      c: ["どうして〜か", "なんと〜よ", "いつか"],
+      note: "「などか」は疑問・反語を表す。理由を問うときに使う。" },
+    { w: "さすがに", m: "そうはいってもやはり",
+      line: "怒れども、[[さすがに]]情けあり。",
+      tr: "怒ってはいるが、そうはいってもやはり情がある。",
+      suffix: "ってことだね。",
+      c: ["そうはいってもやはり", "立派だ", "ひどく"],
+      note: "古文の「さすがに」は前の事柄を受けて「そうはいっても」。現代語の「さすがだ（立派だ）」とは違う。" }
+  ], 6));
+
+  Q = Q.concat(tag([
+    { w: "かしづく", m: "大切に育てる",
+      line: "親、姫を[[かしづき]]けり。",
+      tr: "親は、姫を大切に育てた。",
+      suffix: "ってことだね。",
+      c: ["大切に育てる", "仕える", "ひざまずく"],
+      note: "「かしづく」は大事に世話をすること。" },
+    { w: "めづ", m: "愛でる・感心する",
+      line: "花をのみ[[めで]]て暮らす。",
+      tr: "花ばかり愛でて暮らす。",
+      suffix: "ってことだね。",
+      c: ["愛でる", "あなどる", "育てる"],
+      note: "「めづ」は愛する・ほめるという意味。「めでたし」の語源。" },
+    { w: "かづく", m: "ほうびをいただく",
+      line: "禄を[[かづき]]て退出す。",
+      tr: "ほうびをいただいて退出する。",
+      suffix: "ってことだね。",
+      c: ["ほうびをいただく", "かぶる", "走る"],
+      note: "「かづく」は、ほうびを受け取る意味。与える意味でも使われる。" },
+    { w: "とぶらふ", m: "訪ねる・見舞う",
+      line: "病める友を[[とぶらふ]]。",
+      tr: "病気の友を見舞う。",
+      suffix: "ってことだね。",
+      c: ["訪ねる・見舞う", "争う", "とどまる"],
+      note: "「とぶらふ」は人を訪ねる・見舞う・弔うという意味。" },
+    { w: "なやむ", m: "病気で苦しむ",
+      line: "姫、久しう[[なやみ]]たまふ。",
+      tr: "姫は、長いあいだ病気で苦しんでいらっしゃる。",
+      suffix: "ってことだね。",
+      c: ["病気で苦しむ", "悩みごとがある", "怒る"],
+      note: "古文の「なやむ」は主に病気になる・苦しむという意味。" },
+    { w: "まどふ", m: "迷う・取り乱す",
+      line: "道に[[まどひ]]て、日暮れぬ。",
+      tr: "道に迷って、日が暮れた。",
+      suffix: "ってことだね。",
+      c: ["迷う", "親しむ", "眠る"],
+      note: "「まどふ」は迷う・うろたえる。他の動詞の下に付くと「ひどく〜する」の意味になる。" },
+    { w: "おこたる", m: "病気がよくなる・怠ける",
+      line: "病、やうやう[[おこたり]]ぬ。",
+      tr: "病気が、だんだんよくなった。",
+      suffix: "ってことだね。",
+      c: ["病気がよくなる", "悪化する", "怠ける"],
+      note: "「おこたる」は怠けるの意味のほか、病気が快方に向かうという意味でも使う。" },
+    { w: "つくろふ", m: "手入れする・取りつくろう",
+      line: "庭を[[つくろひ]]て客を待つ。",
+      tr: "庭を手入れして客を待つ。",
+      suffix: "ってことだね。",
+      c: ["手入れする", "壊す", "眺める"],
+      note: "「つくろふ」は直す・整える・手当てする、また体裁を取りつくろうという意味。" },
+    { w: "ことわり", m: "道理・もっとも",
+      line: "怒るも[[ことわり]]なり。",
+      tr: "怒るのも道理（もっとも）である。",
+      suffix: "ってことだね。",
+      c: ["道理・もっとも", "理由がわからない", "言い訳"],
+      note: "「ことわり」は筋道・道理。「ことわりなり」で「もっともだ」の意味になる。" }
+  ], 7));
+
+  Q = Q.concat(tag([
+    { w: "のたまふ", m: "おっしゃる",
+      line: "帝、「近う寄れ」と[[のたまふ]]。",
+      tr: "帝は「近くに寄れ」とおっしゃる。",
+      suffix: "ってことだね。",
+      c: ["おっしゃる", "お聞きになる", "お笑いになる"],
+      note: "「のたまふ」は「言ふ」の尊敬語。「のたまはす」はさらに敬意が高い。" },
+    { w: "おはす", m: "いらっしゃる",
+      line: "中宮、御殿に[[おはす]]。",
+      tr: "中宮は、御殿にいらっしゃる。",
+      suffix: "ってことだね。",
+      c: ["いらっしゃる", "お帰りになる", "お隠れになる"],
+      note: "「おはす」は「あり・行く・来」の尊敬語。" },
+    { w: "たてまつる", m: "差し上げる・お召しになる",
+      line: "帝に御衣を[[たてまつる]]。",
+      tr: "帝に着物を差し上げる。",
+      suffix: "ってことだね。",
+      c: ["差し上げる", "いただく", "奪う"],
+      note: "謙譲語の「差し上げる」と、尊敬語の「お召しになる・召し上がる」の両方の意味がある。" },
+    { w: "さぶらふ", m: "お仕えする・ございます",
+      line: "御前に[[さぶらふ]]。",
+      tr: "御前にお仕えしております。",
+      suffix: "ってことだね。",
+      c: ["お仕えする", "お帰りになる", "いらっしゃる"],
+      note: "「さぶらふ」は謙譲語の「お仕えする」と、丁寧語の「あります・ございます」の両方の意味がある。" },
+    { w: "まゐる", m: "参上する・差し上げる",
+      line: "夕暮れに内裏へ[[まゐる]]。",
+      tr: "夕暮れに内裏へ参上する。",
+      suffix: "ってことだね。",
+      c: ["参上する", "いらっしゃる", "退出する"],
+      note: "「まゐる」は「行く・来」の謙譲語で「参上する」。「差し上げる」の意味もある。" },
+    { w: "きこゆ", m: "申し上げる",
+      line: "宮に事の由を[[きこゆ]]。",
+      tr: "中宮に事情を申し上げる。",
+      suffix: "ってことだね。",
+      c: ["申し上げる", "お聞きになる", "うわさを聞く"],
+      note: "「きこゆ」は「言ふ」の謙譲語。「聞こえる」の意味もある。" },
+    { w: "おぼす", m: "お思いになる",
+      line: "帝、いたく[[おぼし]]嘆く。",
+      tr: "帝は、ひどく嘆き悲しんでお思いになる。",
+      suffix: "ってことだね。",
+      c: ["お思いになる", "お考え申し上げる", "思い出さない"],
+      note: "「おぼす」は「思ふ」の尊敬語。「おぼしめす」はさらに敬意が高い。" },
+    { w: "はべり", m: "ございます・お仕えする",
+      line: "かく待ちて[[はべり]]。",
+      tr: "このようにお待ちしております。",
+      suffix: "ってことだね。",
+      c: ["〜ております・ございます", "おいでになる", "なさる"],
+      note: "「はべり」は丁寧語の「あります・ございます」。「さぶらふ」とセットで覚える。" },
+    { w: "めす", m: "お呼びになる・召し上がる",
+      line: "帝、供の者を[[めす]]。",
+      tr: "帝は、供の者をお呼びになる。",
+      suffix: "ってことだね。",
+      c: ["お呼びになる", "追い出す", "忘れる"],
+      note: "「召す」は「呼ぶ」「食ふ」「着る」「乗る」などの尊敬語として、いろいろな意味で使う。" }
+  ], 8));
+
+  Q = Q.concat(tag([
+    { w: "いはむや", m: "ましてや",
+      line: "大人だに難し、[[いはむや]]童をや。",
+      tr: "大人でさえ難しい、ましてや子供はなおさらだ。",
+      suffix: "ってことだね。",
+      c: ["ましてや", "言わないままで", "もしも"],
+      note: "「いはむや〜をや」は抑揚形で、「ましてや〜はなおさらだ」という意味。" },
+    { w: "さらぬ", m: "避けられない",
+      line: "[[さらぬ]]別れの悲しさよ。",
+      tr: "避けられない別れ（死別）の悲しさよ。",
+      suffix: "ってことだね。",
+      c: ["避けられない", "去ってゆく", "そうでもない"],
+      note: "「さらぬ別れ」は避けられない別れ、つまり死別を表す。" },
+    { w: "ゆくりなし", m: "突然だ・思いがけない",
+      line: "[[ゆくりなく]]風吹きて船揺れぬ。",
+      tr: "突然風が吹いて船が揺れた。",
+      suffix: "ってことだね。",
+      c: ["突然だ", "ゆったりしている", "しとやかだ"],
+      note: "「ゆくりなし」は思いがけない、突然だという意味。" },
+    { w: "あへなし", m: "がっかりだ・張り合いがない",
+      line: "かく亡くなりて、[[あへなし]]。",
+      tr: "このように亡くなって、がっかりで張り合いがない。",
+      suffix: "ってことだね。",
+      c: ["がっかりだ", "あえてしたい", "すばらしい"],
+      note: "「敢へなし」は期待が外れて張り合いがなくなる様子。" },
+    { w: "くちをし", m: "残念だ",
+      line: "逢はで帰る、[[くちをし]]。",
+      tr: "会えずに帰るのは、残念だ。",
+      suffix: "ってことだね。",
+      c: ["残念だ", "おいしい", "うれしい"],
+      note: "「口惜し」は期待外れで残念だという意味。「くやし」より広く使う。" },
+    { w: "ところせし", m: "窮屈だ・大げさだ",
+      line: "供人多くして、[[ところせし]]。",
+      tr: "供の者が多くて、窮屈だ。",
+      suffix: "ってことだね。",
+      c: ["窮屈だ", "場所がよい", "広々としている"],
+      note: "「所狭し」は場所がいっぱいで窮屈な様子。大げさだ・堂々としているの意味もある。" },
+    { w: "なまめかし", m: "優美だ・上品だ",
+      line: "かの君、いと[[なまめかし]]。",
+      tr: "あの君は、たいそう優美で上品だ。",
+      suffix: "ってことだね。",
+      c: ["優美で上品だ", "なまなましい", "ずるい"],
+      note: "「なまめかし」は若々しく優美な様子。現代語の「なまめかしい（色っぽい）」より上品な意味。" },
+    { w: "ことごとし", m: "大げさだ",
+      line: "さまで[[ことごとしき]]振る舞ひ、いかが。",
+      tr: "そこまで大げさな振る舞いは、どうなのか。",
+      suffix: "ってことだね。",
+      c: ["大げさだ", "事細かだ", "ことなかれだ"],
+      note: "「ことごとし」は仰々しい・大げさだという意味。" },
+    { w: "つれなし", m: "平然としている・冷淡だ",
+      line: "我を見ても[[つれなき]]人よ。",
+      tr: "私を見ても平然として冷淡な人よ。",
+      suffix: "ってことだね。",
+      c: ["冷淡だ", "つらい", "つまらない"],
+      note: "「つれなし」は無関係な顔をしている、冷淡だという意味。「つれづれ」とは別の語。" }
+  ], 9));
+
+  Q = Q.concat(tag([
+    { w: "いたづらなり", m: "むだだ・することがない",
+      line: "[[いたづらに]]日を送る。",
+      tr: "むだに日を過ごす。",
+      suffix: "ってことだね。",
+      c: ["むだに", "いたずらをして", "楽しく"],
+      note: "「いたづらなり」はむだ・無益、また手持ち無沙汰という意味。現代語の「いたずら」とは別。" },
+    { w: "なかなか", m: "かえって・なまじ",
+      line: "[[なかなか]]見ぬ方まさりなむ。",
+      tr: "かえって見ないほうがよかっただろう。",
+      suffix: "ってことだね。",
+      c: ["かえって", "なかなか〜ない", "ゆっくり"],
+      note: "古文の「なかなか」は「かえって・なまじ」の意味。現代語の「なかなか〜ない」ではない。" },
+    { w: "いさ", m: "さあ（わからない）",
+      line: "「誰の仕業か」と問へば、「[[いさ]]」とのみ答ふ。",
+      tr: "「誰のしわざか」と尋ねると、「さあ」とだけ答える。",
+      suffix: "ってことだね。",
+      c: ["さあ（わからない）", "もちろん", "いいえ"],
+      note: "「いさ」は知らない・わからないという気持ちを表す語。後に「知らず」が続くことが多い。" },
+    { w: "あまた", m: "たくさん",
+      line: "宴に客、[[あまた]]集ひぬ。",
+      tr: "宴に客がたくさん集まった。",
+      suffix: "ってことだね。",
+      c: ["たくさん", "まれに", "わずかに"],
+      note: "「あまた」は数が多いことを表す。" },
+    { w: "ねたし", m: "しゃくにさわる",
+      line: "先に詠まれて、[[ねたし]]。",
+      tr: "先に詠まれて、しゃくにさわる。",
+      suffix: "ってことだね。",
+      c: ["しゃくにさわる", "眠たい", "おもしろい"],
+      note: "「ねたし」は妬ましい・くやしい・しゃくにさわるという意味。" },
+    { w: "なさけ", m: "思いやり・風流心",
+      line: "[[なさけ]]ある人なり。",
+      tr: "思いやりと風流心のある人だ。",
+      suffix: "ってことだね。",
+      c: ["思いやりのある", "情けない", "財産のある"],
+      note: "「なさけ」は思いやり・人情・風流心という意味。「情けない」と取らないこと。" },
+    { w: "はしたなし", m: "きまりが悪い・中途半端だ",
+      line: "人前にて、[[はしたなき]]ことなり。",
+      tr: "人前で、きまりが悪いことだ。",
+      suffix: "ってことだね。",
+      c: ["きまりが悪い", "上品だ", "豊かだ"],
+      note: "「はしたなし」は中途半端でどうにも具合が悪いこと。きまりが悪い・無愛想だという意味でも使う。" },
+    { w: "よしなし", m: "つまらない・かいがない",
+      line: "[[よしなき]]ことを言ひて恥ぢぬ。",
+      tr: "つまらないことを言って恥をかいた。",
+      suffix: "ってことだね。",
+      c: ["つまらない", "立派だ", "うれしい"],
+      note: "「由なし」は理由・手段・かいがないという意味。" },
+    { w: "いちじるし", m: "はっきりしている・目立つ",
+      line: "雪の上の足跡、[[いちじるし]]。",
+      tr: "雪の上の足跡が、はっきり目立つ。",
+      suffix: "ってことだね。",
+      c: ["はっきりしている", "一時的だ", "じきに消える"],
+      note: "「いちじるし」は際立ってはっきりしている様子。漢字では「著し」と書く。" }
+  ], 10));
+
+  // 追加の200語
+  Q = Q.concat([
+    { w: "あからさまなり", m: "ちょっと・かりそめに",
+      line: "[[あからさまに]]里へ出でて、やがて帰りぬ。",
+      tr: "ちょっと実家へ出かけて、すぐに帰った。",
+      suffix: "ってことだね。",
+      c: ["ちょっと", "はっきりと", "長いあいだ"],
+      note: "古文の「あからさまなり」は「ちょっと・かりそめに」。現代語の「露骨に」とは違う。" },
+    { w: "あたらし", m: "惜しい・もったいない",
+      line: "かかる才を埋もるるは、[[あたらし]]。",
+      tr: "これほどの才能が埋もれるのは、惜しい。",
+      suffix: "ってことだね。",
+      c: ["惜しい", "新しい", "めでたい"],
+      note: "「あたらし（惜し）」は立派なものが生かされず惜しいという意味。「新し」と取らない。" },
+    { w: "あぢきなし", m: "つまらない・どうにもならない",
+      line: "世の中の[[あぢきなき]]ことを嘆く。",
+      tr: "世の中のどうにもならないつまらなさを嘆く。",
+      suffix: "ってことだね。",
+      c: ["つまらない", "味わい深い", "楽しい"],
+      note: "「あぢきなし」は道理に合わずどうにもならない、つまらないという気持ち。" },
+    { w: "あらまほし", m: "理想的だ・望ましい",
+      line: "かくこそ[[あらまほしけれ]]。",
+      tr: "このようであってこそ理想的だ。",
+      suffix: "ってことだね。",
+      c: ["理想的だ", "荒々しい", "残念だ"],
+      note: "「あり＋まほし（願望）」で「そうありたい」→理想的だ。" },
+    { w: "いぶせし", m: "気が晴れない・うっとうしい",
+      line: "雨のみ降りて、[[いぶせし]]。",
+      tr: "雨ばかり降って、気が晴れない。",
+      suffix: "ってことだね。",
+      c: ["気が晴れない", "晴れやかだ", "煙たい"],
+      note: "「いぶせし」は心が晴れず、うっとうしい気持ち。" },
+    { w: "いまいまし", m: "不吉だ・縁起が悪い",
+      line: "門出に涙するは[[いまいまし]]。",
+      tr: "出発の日に泣くのは縁起が悪い。",
+      suffix: "ってことだね。",
+      c: ["縁起が悪い", "今のことだ", "腹立たしい"],
+      note: "古文の「いまいまし（忌々し）」は不吉だ・縁起が悪いの意味。" },
+    { w: "うしろめたし", m: "気がかりだ・不安だ",
+      line: "幼き子を残して行くは、[[うしろめたし]]。",
+      tr: "幼い子を残して行くのは、気がかりだ。",
+      suffix: "ってことだね。",
+      c: ["気がかりだ", "やましい", "安心だ"],
+      note: "あとのことが心配で不安な気持ち。対義語は「うしろやすし」。" },
+    { w: "うしろやすし", m: "安心だ",
+      line: "かの者に任せたれば[[うしろやすし]]。",
+      tr: "あの者に任せたので安心だ。",
+      suffix: "ってことだね。",
+      c: ["安心だ", "不安だ", "恥ずかしい"],
+      note: "あとのことを心配しなくてよい、安心だという意味。" },
+    { w: "うたてし", m: "いやだ・情けない",
+      line: "かく言はるるは[[うたてし]]。",
+      tr: "こんなふうに言われるのはいやだ。",
+      suffix: "ってことだね。",
+      c: ["いやだ", "歌のようだ", "うれしい"],
+      note: "「うたてし」は嫌な気持ち・情けない気持ち。副詞「うたて」と関係が深い。" },
+    { w: "うるはし", m: "きちんとして美しい・端正だ",
+      line: "装束[[うるはしく]]着て参る。",
+      tr: "装束をきちんと整えて着て参上する。",
+      suffix: "ってことだね。",
+      c: ["きちんとして美しい", "潤いがある", "だらしない"],
+      note: "「うるはし」は整っていて端正な美しさ。「うつくし」（かわいい）と区別する。" },
+    { w: "うるさし", m: "わずらわしい・面倒だ",
+      line: "人の訪れの多きは[[うるさし]]。",
+      tr: "人の訪問が多いのはわずらわしい。",
+      suffix: "ってことだね。",
+      c: ["わずらわしい", "音が大きい", "心強い"],
+      note: "古文の「うるさし」は面倒だ・わずらわしい。すぐれているの意味もある。" },
+    { w: "おほけなし", m: "身のほど知らずだ",
+      line: "帝に恋するとは、[[おほけなし]]。",
+      tr: "帝に恋をするとは、身のほど知らずだ。",
+      suffix: "ってことだね。",
+      c: ["身のほど知らずだ", "気前がよい", "ありがたい"],
+      note: "身分や立場をわきまえない、恐れ多いという意味。" },
+    { w: "おろかなり", m: "いいかげんだ・おろそかだ",
+      line: "師の教へを[[おろかに]]思ふな。",
+      tr: "師の教えをいいかげんに思うな。",
+      suffix: "ってことだね。",
+      c: ["いいかげんに", "大切に", "楽しく"],
+      note: "「おろかなり」はおろそかだ・いいかげんだ。「言ふもおろかなり」は「言うまでもない」。" },
+    { w: "かしかまし", m: "やかましい",
+      line: "蝉の声[[かしかまし]]。",
+      tr: "蝉の声がやかましい。",
+      suffix: "ってことだね。",
+      c: ["やかましい", "かしこい", "静かだ"],
+      note: "「かしかまし」は音がうるさい様子。「かしがまし」とも言う。" },
+    { w: "くまなし", m: "曇りがない・行き届いている",
+      line: "月[[くまなく]]照りわたる。",
+      tr: "月が曇りなく一面に照る。",
+      suffix: "ってことだね。",
+      c: ["曇りなく", "暗く", "ぼんやりと"],
+      note: "「隈なし」は陰や曇りがない。心が行き届いているの意味もある。" },
+    { w: "けうとし", m: "気味が悪い・うとましい",
+      line: "人なき古寺は[[けうとし]]。",
+      tr: "人のいない古い寺は、気味が悪い。",
+      suffix: "ってことだね。",
+      c: ["気味が悪い", "心地よい", "ありふれている"],
+      note: "「気疎し」は人気がなく親しみにくい・気味が悪い。" },
+    { w: "こころなし", m: "風流を解さない・思いやりがない",
+      line: "花を折りて捨つるは、[[こころなき]]人なり。",
+      tr: "花を折って捨てるのは、風流を解さない人だ。",
+      suffix: "ってことだね。",
+      c: ["風流を解さない", "心配がない", "心のこもった"],
+      note: "情趣や思いやりのない様子。対義語は「心あり」。" },
+    { w: "こころもとなし", m: "待ち遠しい・じれったい",
+      line: "君の帰りぞ[[こころもとなき]]。",
+      tr: "あなたの帰りが待ち遠しい。",
+      suffix: "ってことだね。",
+      c: ["待ち遠しい", "心が弱い", "どうでもよい"],
+      note: "早く早くと気がせく気持ち。気がかりだの意味もある。" },
+    { w: "さかし", m: "賢い・しっかりしている",
+      line: "[[さかしき]]人も、時には誤る。",
+      tr: "賢い人も、時には間違える。",
+      suffix: "ってことだね。",
+      c: ["賢い", "盛んだ", "愚かだ"],
+      note: "「賢し」は賢い・しっかりしている。悪い意味では「こざかしい」。" },
+    { w: "しどけなし", m: "だらしない・くつろいでいる",
+      line: "[[しどけなき]]姿にて人に会ふ。",
+      tr: "くつろいだだらしない姿で人に会う。",
+      suffix: "ってことだね。",
+      c: ["だらしない", "きちんとしている", "おそろしい"],
+      note: "整っていない・くつろいだ様子。良い意味でも悪い意味でも使う。" },
+    { w: "すきずきし", m: "風流好みだ・色好みだ",
+      line: "[[すきずきしき]]人にて、歌をのみ詠む。",
+      tr: "風流好みの人で、和歌ばかり詠む。",
+      suffix: "ってことだね。",
+      c: ["風流好みだ", "好き嫌いが多い", "無骨だ"],
+      note: "「好き好きし」は恋愛や風流に熱心な様子。" },
+    { w: "たのもし", m: "頼りになる・裕福だ",
+      line: "[[たのもしき]]人の後ろ見あり。",
+      tr: "頼りになる人の後見がある。",
+      suffix: "ってことだね。",
+      c: ["頼りになる", "楽しい", "頼りない"],
+      note: "頼りになる。財産があって裕福だの意味もある。" },
+    { w: "つたなし", m: "下手だ・運が悪い",
+      line: "我が歌の[[つたなき]]を恥づ。",
+      tr: "自分の歌が下手なのを恥じる。",
+      suffix: "ってことだね。",
+      c: ["下手だ", "伝わらない", "巧みだ"],
+      note: "「拙し」は下手だ・劣っている。運が悪いの意味もある。" },
+    { w: "とし", m: "速い・早い",
+      line: "風の吹くこと[[とし]]。",
+      tr: "風の吹き方が速い。",
+      suffix: "ってことだね。",
+      c: ["速い", "年をとった", "遅い"],
+      note: "「疾し」は速い・早い。連用形「とく」は「早く」の意味で頻出。" },
+    { w: "はづかし", m: "気後れするほど立派だ",
+      line: "[[はづかしき]]人の前にて、歌を詠む。",
+      tr: "こちらが気後れするほど立派な人の前で、歌を詠む。",
+      suffix: "ってことだね。",
+      c: ["気後れするほど立派だ", "恥知らずだ", "みすぼらしい"],
+      note: "相手が立派で、こちらが気後れするという意味。自分が恥ずかしいの意味もある。" },
+    { w: "びんなし", m: "不都合だ・具合が悪い",
+      line: "夜更けに訪ふは[[びんなし]]。",
+      tr: "夜更けに訪問するのは不都合だ。",
+      suffix: "ってことだね。",
+      c: ["不都合だ", "便利だ", "貧しい"],
+      note: "「便なし」は都合が悪い・けしからん。" },
+    { w: "まさなし", m: "よくない・みっともない",
+      line: "人を笑ふは[[まさなし]]。",
+      tr: "人を笑うのはよくない。",
+      suffix: "ってことだね。",
+      c: ["よくない", "正しい", "まさにそのとおりだ"],
+      note: "「正無し」は正しくない、よくない、みっともないこと。" },
+    { w: "むげなり", m: "ひどい・最低だ",
+      line: "かく[[むげに]]言ふべきにあらず。",
+      tr: "こんなにひどく言うべきではない。",
+      suffix: "ってことだね。",
+      c: ["ひどく", "優しく", "遠回しに"],
+      note: "「無下なり」は最低だ・ひどい。「むげに」でむやみに・まったくの意味もある。" },
+    { w: "めざまし", m: "気にくわない",
+      line: "身のほどを知らぬ振る舞ひ、[[めざまし]]。",
+      tr: "身のほどを知らない振る舞いは、気にくわない。",
+      suffix: "ってことだね。",
+      c: ["気にくわない", "目覚めがよい", "ほほえましい"],
+      note: "「目覚まし」は目が覚めるほど意外→気にくわない（多くは目下の者に）。すばらしいの意味もある。" },
+    { w: "めやすし", m: "感じがよい・見苦しくない",
+      line: "その姿、いと[[めやすし]]。",
+      tr: "その姿は、たいそう感じがよい。",
+      suffix: "ってことだね。",
+      c: ["感じがよい", "目安になる", "見苦しい"],
+      note: "「目安し」は見た目に安心できる→見苦しくない・感じがよい。" },
+    { w: "やさし", m: "恥ずかしい・優美だ",
+      line: "人に見らるるも[[やさし]]。",
+      tr: "人に見られるのも恥ずかしい。",
+      suffix: "ってことだね。",
+      c: ["恥ずかしい", "親切だ", "易しい"],
+      note: "「やさし」は身がやせ細るほど恥ずかしい→恥ずかしい。優美だ・けなげだの意味もある。" },
+    { w: "やむごとなし", m: "高貴だ・格別だ",
+      line: "[[やむごとなき]]御方の娘なり。",
+      tr: "高貴な方の娘である。",
+      suffix: "ってことだね。",
+      c: ["高貴だ", "やむを得ない", "いやしい"],
+      note: "「止む事無し」→そのままにできないほど大切→高貴だ・格別だ。" },
+    { w: "らうがはし", m: "乱雑だ・騒がしい",
+      line: "部屋の内、[[らうがはし]]。",
+      tr: "部屋の中が、乱雑だ。",
+      suffix: "ってことだね。",
+      c: ["乱雑だ", "老人らしい", "整っている"],
+      note: "「乱がはし」で、散らかっている・騒がしい様子。" },
+    { w: "わりなし", m: "どうしようもない・道理に合わない",
+      line: "別るるは、[[わりなく]]悲し。",
+      tr: "別れるのは、どうしようもなく悲しい。",
+      suffix: "ってことだね。",
+      c: ["どうしようもなく", "割り切って", "ほどほどに"],
+      note: "「理無し」は道理に合わない→どうしようもない・ひどく。" },
+    { w: "をこなり", m: "ばかげている・愚かだ",
+      line: "[[をこなる]]ことを言ひて笑はる。",
+      tr: "ばかげたことを言って笑われる。",
+      suffix: "ってことだね。",
+      c: ["ばかげた", "怒った", "立派な"],
+      note: "「をこ（痴）」は愚かな様子。「をこがまし」も同じ仲間。" },
+    { w: "をさをさし", m: "しっかりしている",
+      line: "若けれど[[をさをさし]]。",
+      tr: "若いけれど、しっかりしている。",
+      suffix: "ってことだね。",
+      c: ["しっかりしている", "幼い", "落ち着きがない"],
+      note: "「長長し」で、てきぱきしていてしっかりしている。「をさをさ〜打消」は「ほとんど〜ない」。" },
+    { w: "いはけなし", m: "幼い",
+      line: "まだ[[いはけなき]]御年なり。",
+      tr: "まだ幼いお年である。",
+      suffix: "ってことだね。",
+      c: ["幼い", "言うまでもない", "年老いた"],
+      note: "「稚けなし」は幼い・子どもっぽい。「いとけなし」も同じ。" },
+    { w: "おぼろけなり", m: "並一通りだ（打消で並々でない）",
+      line: "[[おぼろけならぬ]]縁なり。",
+      tr: "並々でない縁である。",
+      suffix: "ってことだね。",
+      c: ["並々でない", "ぼんやりした", "ありふれた"],
+      note: "「おぼろけ」は並一通り。「おぼろけならず」で「並々でない」となる。" },
+    { w: "かたくななり", m: "頑固だ・見苦しい",
+      line: "老いて[[かたくなに]]なりぬ。",
+      tr: "年を取って頑固になった。",
+      suffix: "ってことだね。",
+      c: ["頑固だ", "素直だ", "弱々しい"],
+      note: "「頑なり」は頑固・教養がなく見苦しい。" },
+    { w: "きよらなり", m: "気品があって美しい",
+      line: "[[きよらなる]]衣を着たまふ。",
+      tr: "気品のある美しい衣をお召しになる。",
+      suffix: "ってことだね。",
+      c: ["気品があって美しい", "清潔だ", "地味だ"],
+      note: "「清らなり」は最高級の美しさ。「きよげなり」より上。" },
+    { w: "けやけし", m: "際立っている",
+      line: "[[けやけき]]声にて歌ふ。",
+      tr: "際立った声で歌う。",
+      suffix: "ってことだね。",
+      c: ["際立った", "けがれた", "か細い"],
+      note: "「けやけし」は際立っている。無愛想だの意味もある。" },
+    { w: "こちたし", m: "仰々しい・はなはだしい",
+      line: "供人[[こちたく]]引き連る。",
+      tr: "供の者を仰々しいほど大勢引き連れる。",
+      suffix: "ってことだね。",
+      c: ["仰々しく", "こちらへ", "ひっそりと"],
+      note: "「こちたし（言痛し）」は大げさ・数量がはなはだしい。" },
+    { w: "さがなし", m: "いたずらだ・意地が悪い",
+      line: "[[さがなき]]童ども、犬を追ふ。",
+      tr: "いたずらな子どもたちが、犬を追いかける。",
+      suffix: "ってことだね。",
+      c: ["いたずらな", "探しものの", "おとなしい"],
+      note: "「性無し」は性質がよくない→意地悪・口うるさい・いたずら。" },
+    { w: "すごし", m: "ぞっとするほど寂しい",
+      line: "秋の夕暮れ、風の音[[すごし]]。",
+      tr: "秋の夕暮れは、風の音がぞっとするほど寂しい。",
+      suffix: "ってことだね。",
+      c: ["ぞっとするほど寂しい", "すばらしい", "にぎやかだ"],
+      note: "古文の「すごし」は寒々として寂しい・ぞっとする。現代語の「すごい」とずれる。" },
+    { w: "そこはかとなし", m: "なんとなく・とりとめもない",
+      line: "[[そこはかとなく]]心細し。",
+      tr: "なんとなく心細い。",
+      suffix: "ってことだね。",
+      c: ["なんとなく", "どこまでも", "はっきりと"],
+      note: "どこがどうとはっきりしない→なんとなく。『徒然草』の序段にも出る。" },
+    { w: "なのめなり", m: "いいかげんだ・平凡だ",
+      line: "[[なのめなる]]心ざしにはあらず。",
+      tr: "いいかげんな気持ちではない。",
+      suffix: "ってことだね。",
+      c: ["いいかげんな", "斜めの", "格別な"],
+      note: "「斜めなり」でありふれている・いいかげん。「なのめならず」は「格別だ」。" },
+    { w: "はかばかし", m: "しっかりしている",
+      line: "[[はかばかしき]]後ろ見なし。",
+      tr: "しっかりした後見人がいない。",
+      suffix: "ってことだね。",
+      c: ["しっかりした", "ばかげた", "はかない"],
+      note: "物事がはかどる→しっかりしている。打消を伴う形でよく出る。" },
+    { w: "ひがひがし", m: "ひねくれている",
+      line: "[[ひがひがしき]]振る舞ひをす。",
+      tr: "ひねくれた振る舞いをする。",
+      suffix: "ってことだね。",
+      c: ["ひねくれた", "東西の", "素直な"],
+      note: "「僻僻し」は性格がひねくれている、情趣を解さない。" },
+    { w: "まばゆし", m: "きまりが悪い・まぶしい",
+      line: "人の前に出づるは[[まばゆし]]。",
+      tr: "人の前に出るのはきまりが悪い。",
+      suffix: "ってことだね。",
+      c: ["きまりが悪い", "薄暗い", "誇らしい"],
+      note: "光がまぶしい→目をそむけたいほど恥ずかしい。" },
+    { w: "むつまし", m: "親しい",
+      line: "[[むつましき]]友と語らふ。",
+      tr: "親しい友と語り合う。",
+      suffix: "ってことだね。",
+      c: ["親しい", "むずかしい", "よそよそしい"],
+      note: "「睦まし」は親しみ深い。" },
+    { w: "ものし", m: "不快だ・気に入らない",
+      line: "かかる振る舞ひ、[[ものし]]。",
+      tr: "このような振る舞いは、不快だ。",
+      suffix: "ってことだね。",
+      c: ["不快だ", "物知りだ", "心地よい"],
+      note: "形容詞「ものし」は不快だ・気に入らない。動詞「ものす」とは別。" },
+    { w: "よろし", m: "悪くない・まあよい",
+      line: "この歌、[[よろし]]。",
+      tr: "この歌は、まあ悪くない。",
+      suffix: "ってことだね。",
+      c: ["悪くない", "最高だ", "ひどい"],
+      note: "「よし」＞「よろし」＞「わろし」＞「あし」。「よろし」はまあまあ。" },
+    { w: "わびし", m: "つらい・やりきれない",
+      line: "一人住むは[[わびし]]。",
+      tr: "一人で住むのはつらい。",
+      suffix: "ってことだね。",
+      c: ["つらい", "詫びたい", "楽しい"],
+      note: "「わびし」は失意・困惑・貧しさなどでやりきれない気持ち。" },
+    { w: "あだなり", m: "誠実でない・はかない",
+      line: "[[あだなる]]心を恨む。",
+      tr: "誠実でない（浮気な）心を恨む。",
+      suffix: "ってことだね。",
+      c: ["誠実でない", "仇のような", "ひたむきな"],
+      note: "「徒なり」ははかない・浮気だ。対義語は「まめなり」。" },
+    { w: "いたし", m: "ひどい・すばらしい",
+      line: "[[いたく]]降る雨かな。",
+      tr: "ひどく降る雨だなあ。",
+      suffix: "ってことだね。",
+      c: ["ひどく", "痛そうに", "少しだけ"],
+      note: "「甚し」は程度がはなはだしい。「いたく〜打消」は「それほど〜ない」。" },
+    { w: "うとし", m: "疎遠だ",
+      line: "年月経て[[うとく]]なりぬ。",
+      tr: "年月がたって疎遠になった。",
+      suffix: "ってことだね。",
+      c: ["疎遠になる", "鈍感になる", "親しくなる"],
+      note: "「疎し」は親しくない・関係が薄い。対義語は「むつまし」。" },
+    { w: "おどろおどろし", m: "気味が悪い・大げさだ",
+      line: "[[おどろおどろしき]]雷の音。",
+      tr: "恐ろしいほどの雷の音。",
+      suffix: "ってことだね。",
+      c: ["恐ろしいほどの", "静かな", "驚いた"],
+      note: "「おどろおどろし」は気味が悪い・仰々しい様子。" },
+    { w: "さうなし", m: "並ぶものがない",
+      line: "[[さうなき]]弓の名人なり。",
+      tr: "並ぶ者のない弓の名人だ。",
+      suffix: "ってことだね。",
+      c: ["並ぶ者のない", "そうではない", "ありふれた"],
+      note: "「双無し」は並ぶものがない。「左右無し」と書くとためらわないの意味。" },
+    { w: "こころぐるし", m: "気の毒だ・つらい",
+      line: "病める母を見るは[[こころぐるし]]。",
+      tr: "病気の母を見るのは気の毒でつらい。",
+      suffix: "ってことだね。",
+      c: ["気の毒でつらい", "心地よい", "苦しまぎれだ"],
+      note: "他人を見て心が痛む→気の毒だ。自分がつらいの意味もある。" },
+    { w: "こころづきなし", m: "気にくわない",
+      line: "かの人の物言ひ、[[こころづきなし]]。",
+      tr: "あの人の物言いは、気にくわない。",
+      suffix: "ってことだね。",
+      c: ["気にくわない", "心づくしだ", "気が利く"],
+      note: "心が惹かれない→気にくわない・不愉快だ。" },
+    { w: "こころうし", m: "つらい・情けない",
+      line: "身の[[こころうき]]ことを嘆く。",
+      tr: "わが身のつらさを嘆く。",
+      suffix: "ってことだね。",
+      c: ["つらい", "心が浮き立つ", "心強い"],
+      note: "「心憂し」は心が晴れず、つらい・情けない。" },
+    { w: "つらし", m: "薄情だ・冷淡だ",
+      line: "便りもせぬ人の[[つらさ]]よ。",
+      tr: "便りもくれない人の薄情さよ。",
+      suffix: "ってことだね。",
+      c: ["薄情さ", "辛抱強さ", "やさしさ"],
+      note: "古文の「つらし」は相手が冷淡だ・薄情だという意味が中心。" },
+    { w: "なつかし", m: "心ひかれる・親しみやすい",
+      line: "その声の[[なつかしき]]ことよ。",
+      tr: "その声の心ひかれることよ。",
+      suffix: "ってことだね。",
+      c: ["心ひかれる", "昔が恋しい", "うるさい"],
+      note: "古文の「なつかし」は「慣れ親しみたい」→心ひかれる。昔を懐かしむ意味は少ない。" },
+    { w: "にげなし", m: "似つかわしくない",
+      line: "老いたる身に花やかなる衣は[[にげなし]]。",
+      tr: "年老いた身に華やかな衣は似合わない。",
+      suffix: "ってことだね。",
+      c: ["似つかわしくない", "逃げ場がない", "ぴったりだ"],
+      note: "「似げ無し」は似合わない。対義語は「似げあり」。" },
+    { w: "ほいなし", m: "残念だ・不本意だ",
+      line: "会はで帰るは[[ほいなし]]。",
+      tr: "会わずに帰るのは不本意で残念だ。",
+      suffix: "ってことだね。",
+      c: ["残念だ", "ほがらかだ", "本望だ"],
+      note: "「本意無し」はもともとの望みと違う→残念だ。" },
+    { w: "むくつけし", m: "気味が悪い",
+      line: "夜の山道は[[むくつけし]]。",
+      tr: "夜の山道は気味が悪い。",
+      suffix: "ってことだね。",
+      c: ["気味が悪い", "無骨だ", "心地よい"],
+      note: "得体が知れず気味が悪い。無骨だ・荒々しいの意味もある。" },
+    { w: "わづらはし", m: "面倒だ・やっかいだ",
+      line: "人づきあひは[[わづらはし]]。",
+      tr: "人づきあいは面倒だ。",
+      suffix: "ってことだね。",
+      c: ["面倒だ", "病気がちだ", "気楽だ"],
+      note: "「煩はし」は面倒だ・気をつかう。病気が重いの意味もある。" },
+    { w: "をかしげなり", m: "かわいらしい",
+      line: "[[をかしげなる]]ちごの顔。",
+      tr: "かわいらしい幼児の顔。",
+      suffix: "ってことだね。",
+      c: ["かわいらしい", "おかしな", "みすぼらしい"],
+      note: "「をかし」に「げなり」がついた形。見た目にかわいらしい・趣がある。" },
+    { w: "あまねし", m: "広く行きわたる",
+      line: "恵み、[[あまねく]]及ぶ。",
+      tr: "恵みが、広く行きわたる。",
+      suffix: "ってことだね。",
+      c: ["広く", "甘く", "わずかに"],
+      note: "「遍し」はすみずみまで行きわたっている。" },
+    { w: "みそかなり", m: "ひそかだ",
+      line: "[[みそかに]]文を交はす。",
+      tr: "ひそかに手紙をやりとりする。",
+      suffix: "ってことだね。",
+      c: ["ひそかに", "月末に", "堂々と"],
+      note: "「密かなり」はこっそりとした様子。「みそか（晦日）」とは別。" },
+    { w: "あくがる", m: "さまよい出る・心が離れる",
+      line: "物思ふ人の魂は[[あくがる]]といふ。",
+      tr: "物思いをする人の魂は、体からさまよい出るという。",
+      suffix: "ってことだね。",
+      c: ["さまよい出る", "憧れる", "落ち着く"],
+      note: "「あくがる」は本来いるべき所から離れる。現代語「あこがれる」の語源。" },
+    { w: "あそぶ", m: "詩歌管弦を楽しむ",
+      line: "夜もすがら琴を弾きて[[あそぶ]]。",
+      tr: "一晩中琴を弾いて管弦を楽しむ。",
+      suffix: "ってことだね。",
+      c: ["管弦を楽しむ", "遊び回る", "怠ける"],
+      note: "古文の「あそぶ」は詩歌・管弦・舞などを楽しむこと。" },
+    { w: "あつかふ", m: "世話をする",
+      line: "病める人を[[あつかふ]]。",
+      tr: "病気の人を世話する。",
+      suffix: "ってことだね。",
+      c: ["世話をする", "熱がる", "取り引きする"],
+      note: "「扱ふ」は世話をする・もてあます。" },
+    { w: "みゆ", m: "結婚する・見える",
+      line: "男に[[みゆ]]べき年頃なり。",
+      tr: "男と結婚すべき年頃だ。",
+      suffix: "ってことだね。",
+      c: ["結婚する", "見せる", "見舞う"],
+      note: "「見ゆ」は見える・現れるのほか、女性が男性と結婚するという意味がある。" },
+    { w: "あらがふ", m: "言い争う・反論する",
+      line: "己が非を認めず[[あらがふ]]。",
+      tr: "自分の非を認めず言い争う。",
+      suffix: "ってことだね。",
+      c: ["言い争う", "洗い流す", "謝る"],
+      note: "「争ふ」は反論する・言い張る。" },
+    { w: "いそぐ", m: "準備する",
+      line: "正月の事ども[[いそぐ]]。",
+      tr: "正月のあれこれを準備する。",
+      suffix: "ってことだね。",
+      c: ["準備する", "急いで走る", "忘れる"],
+      note: "古文の「いそぐ」は準備する・支度する意味が重要。" },
+    { w: "うつろふ", m: "色が変わる・心変わりする",
+      line: "菊の色[[うつろひ]]ぬ。",
+      tr: "菊の色が変わってしまった。",
+      suffix: "ってことだね。",
+      c: ["色が変わる", "ぼんやりする", "咲き誇る"],
+      note: "「移ろふ」は移り変わる・色あせる・心変わりする。" },
+    { w: "おきつ", m: "指図する・取り決める",
+      line: "家のことどもを[[おきて]]出づ。",
+      tr: "家のあれこれを指図して出かける。",
+      suffix: "ってことだね。",
+      c: ["指図する", "起きる", "置き忘れる"],
+      note: "「掟つ」は指図する・計画する。名詞「おきて」の元。" },
+    { w: "おくる", m: "先立たれる・遅れる",
+      line: "母に[[おくれ]]て悲しむ。",
+      tr: "母に先立たれて悲しむ。",
+      suffix: "ってことだね。",
+      c: ["先立たれる", "贈り物をする", "見送る"],
+      note: "「後る」は死に遅れる→先立たれる。" },
+    { w: "かたらふ", m: "親しく語り合う・説得する",
+      line: "友と夜通し[[かたらふ]]。",
+      tr: "友と一晩中親しく語り合う。",
+      suffix: "ってことだね。",
+      c: ["親しく語り合う", "物語を書く", "黙り込む"],
+      note: "「語らふ」は親しく話し合う・男女が契る・説得して仲間にする。" },
+    { w: "かまふ", m: "準備する・計画する",
+      line: "逃ぐべき道を[[かまふ]]。",
+      tr: "逃げるための道を準備する。",
+      suffix: "ってことだね。",
+      c: ["準備する", "気にかける", "構え直す"],
+      note: "古文の「構ふ」は準備する・たくらむ。" },
+    { w: "きこしめす", m: "お聞きになる・召し上がる",
+      line: "帝、この由を[[きこしめし]]て驚きたまふ。",
+      tr: "帝はこのことをお聞きになって驚きなさる。",
+      suffix: "ってことだね。",
+      c: ["お聞きになる", "申し上げる", "お呼びになる"],
+      note: "「聞く」「食ふ・飲む」の尊敬語。" },
+    { w: "くんず", m: "気がふさぐ",
+      line: "物思ひに[[くんじ]]て籠もる。",
+      tr: "物思いで気がふさいで引きこもる。",
+      suffix: "ってことだね。",
+      c: ["気がふさぐ", "組み合う", "意気込む"],
+      note: "「屈ず」はふさぎこむ・気がめいる。" },
+    { w: "ぐす", m: "連れて行く・伴う",
+      line: "従者を[[ぐし]]て出づ。",
+      tr: "従者を連れて出かける。",
+      suffix: "ってことだね。",
+      c: ["連れて行く", "愚かだと思う", "置いていく"],
+      note: "「具す」は伴う・連れて行く・備わる。" },
+    { w: "けしきばむ", m: "怒った様子を見せる",
+      line: "主、[[けしきばみ]]て物言ふ。",
+      tr: "主人が、怒った様子を見せてものを言う。",
+      suffix: "ってことだね。",
+      c: ["怒った様子を見せる", "景色を眺める", "機嫌を取る"],
+      note: "「気色ばむ」は気持ちが顔に出る・不機嫌さを示す。" },
+    { w: "さはる", m: "差し支える・妨げられる",
+      line: "雨に[[さはり]]て参らず。",
+      tr: "雨に妨げられて参上しない。",
+      suffix: "ってことだね。",
+      c: ["差し支える", "触る", "騒ぐ"],
+      note: "「障る」はじゃまが入る。名詞「さはり（障り）」も重要。" },
+    { w: "しのぶ", m: "こらえる・人目を避ける",
+      line: "涙を[[しのび]]て笑ふ。",
+      tr: "涙をこらえて笑う。",
+      suffix: "ってことだね。",
+      c: ["こらえる", "思い出す", "流す"],
+      note: "「忍ぶ」はこらえる・隠す。「偲ぶ」は思い慕う。" },
+    { w: "しる", m: "治める・領有する",
+      line: "この国を[[しる]]王なり。",
+      tr: "この国を治める王である。",
+      suffix: "ってことだね。",
+      c: ["治める", "去る", "調べる"],
+      note: "「領る」は統治する・領地として持つ。「知る」とは別に覚える。" },
+    { w: "すさぶ", m: "気の向くままにする",
+      line: "筆を取りて書き[[すさぶ]]。",
+      tr: "筆を取って気の向くままに書く。",
+      suffix: "ってことだね。",
+      c: ["気の向くままにする", "きちんとする", "やめてしまう"],
+      note: "「すさぶ」は気の向くままにする・慰みにする。荒れる意味もある。" },
+    { w: "そばむ", m: "横を向く・すねる",
+      line: "物言はで[[そばみ]]ゐたり。",
+      tr: "ものも言わず横を向いて（すねて）座っていた。",
+      suffix: "ってことだね。",
+      c: ["横を向く", "そばに寄る", "笑う"],
+      note: "「側む」は横を向く・すねる・ひがむ。" },
+    { w: "たのむ", m: "あてにする",
+      line: "君をのみ[[たのむ]]。",
+      tr: "あなただけをあてにする。",
+      suffix: "ってことだね。",
+      c: ["あてにする", "注文する", "楽しむ"],
+      note: "四段活用は「あてにする」。下二段活用は「あてにさせる」。" },
+    { w: "ちぎる", m: "約束する",
+      line: "また会はむと[[ちぎり]]て別る。",
+      tr: "また会おうと約束して別れる。",
+      suffix: "ってことだね。",
+      c: ["約束する", "ちぎり取る", "忘れる"],
+      note: "「契る」は約束する。名詞「契り」は前世からの因縁も表す。" },
+    { w: "つかうまつる", m: "お仕えする",
+      line: "宮に長く[[つかうまつる]]。",
+      tr: "中宮に長くお仕えする。",
+      suffix: "ってことだね。",
+      c: ["お仕えする", "お使いになる", "使いを出す"],
+      note: "「仕ふ」の謙譲語。「〜して差し上げる」の意味もある。" },
+    { w: "ときめく", m: "寵愛を受けて栄える",
+      line: "帝に[[ときめき]]たまふ女御。",
+      tr: "帝の寵愛を受けて栄えていらっしゃる女御。",
+      suffix: "ってことだね。",
+      c: ["寵愛を受けて栄える", "胸がどきどきする", "嫌われる"],
+      note: "「時めく」は時流に乗って栄える・寵愛を受ける。" },
+    { w: "ながらふ", m: "生きながらえる",
+      line: "この世に[[ながらへ]]て何かせむ。",
+      tr: "この世に生きながらえて何になろうか。",
+      suffix: "ってことだね。",
+      c: ["生きながらえる", "流される", "長話をする"],
+      note: "「長らふ」は長く生き続ける。" },
+    { w: "なづむ", m: "行き悩む・こだわる",
+      line: "雪に[[なづみ]]て馬進まず。",
+      tr: "雪に行き悩んで馬が進まない。",
+      suffix: "ってことだね。",
+      c: ["行き悩む", "なじむ", "撫でる"],
+      note: "「泥む」は進まずに苦しむ・こだわる。" },
+    { w: "ならふ", m: "慣れる",
+      line: "都の暮らしに[[ならひ]]ぬ。",
+      tr: "都の暮らしに慣れた。",
+      suffix: "ってことだね。",
+      c: ["慣れる", "並ぶ", "鳴る"],
+      note: "「慣らふ」は慣れる。「習ふ」は学ぶ。文脈で見分ける。" },
+    { w: "にほふ", m: "美しく照り映える",
+      line: "桜の花[[にほふ]]。",
+      tr: "桜の花が美しく照り映える。",
+      suffix: "ってことだね。",
+      c: ["美しく照り映える", "しおれる", "にらむ"],
+      note: "古文の「にほふ」は色が美しく映える意味が中心。香るの意味もある。" },
+    { w: "ねんず", m: "我慢する・祈る",
+      line: "痛みを[[ねんじ]]て歩む。",
+      tr: "痛みを我慢して歩く。",
+      suffix: "ってことだね。",
+      c: ["我慢する", "念入りにする", "叫ぶ"],
+      note: "「念ず」は心の中で祈る・じっと我慢する。" },
+    { w: "はぐくむ", m: "養育する",
+      line: "孤児を引き取りて[[はぐくむ]]。",
+      tr: "孤児を引き取って養育する。",
+      suffix: "ってことだね。",
+      c: ["養育する", "はぐらかす", "見捨てる"],
+      note: "「育む」は親鳥が羽で包む→育てる・世話する。" },
+    { w: "まうづ", m: "参詣する・参上する",
+      line: "清水に[[まうづ]]。",
+      tr: "清水寺に参詣する。",
+      suffix: "ってことだね。",
+      c: ["参詣する", "申し上げる", "退出する"],
+      note: "「詣づ」は「行く」の謙譲語。寺社にお参りすること。" },
+    { w: "まかる", m: "退出する",
+      line: "宮より[[まかり]]出づ。",
+      tr: "宮中から退出する。",
+      suffix: "ってことだね。",
+      c: ["退出する", "参上する", "曲がる"],
+      note: "「罷る」は貴人の所から退出する。「行く」の丁寧な言い方にも使う。" },
+    { w: "まねぶ", m: "まねる・そのまま伝える",
+      line: "人の言ふことを[[まねぶ]]。",
+      tr: "人の言うことをそのまままねる。",
+      suffix: "ってことだね。",
+      c: ["まねる", "招く", "学ばない"],
+      note: "見聞きしたことをそのまままねる・伝える・学ぶ。" },
+    { w: "もてなす", m: "振る舞う・取り扱う",
+      line: "人に優しく[[もてなす]]。",
+      tr: "人に優しく振る舞う（接する）。",
+      suffix: "ってことだね。",
+      c: ["振る舞う", "ごちそうする", "持ち上げる"],
+      note: "古文の「もてなす」は振る舞う・取り扱う。現代語の「ごちそうする」とずれる。" },
+    { w: "やつす", m: "目立たない姿にする",
+      line: "身を[[やつし]]て市に出づ。",
+      tr: "目立たない粗末な姿に変えて市に出る。",
+      suffix: "ってことだね。",
+      c: ["目立たない姿にする", "やせ細る", "飾り立てる"],
+      note: "「窶す」はみすぼらしく姿を変える。出家する意味もある。" },
+    { w: "よばふ", m: "求婚する",
+      line: "あまたの男、姫を[[よばふ]]。",
+      tr: "大勢の男たちが姫に求婚する。",
+      suffix: "ってことだね。",
+      c: ["求婚する", "追い払う", "夜更かしする"],
+      note: "「呼ばふ」は呼び続ける→求婚する。" },
+    { w: "わたる", m: "一面に〜する・〜し続ける",
+      line: "霧たち[[わたる]]。",
+      tr: "霧が一面に立ちこめる。",
+      suffix: "ってことだね。",
+      c: ["一面に〜する", "川を渡る", "すぐに消える"],
+      note: "補助動詞の「わたる」は「一面に〜する」「ずっと〜し続ける」。" },
+    { w: "ゐる", m: "座る・とどまる",
+      line: "簾のもとに[[ゐ]]たり。",
+      tr: "簾のそばに座っていた。",
+      suffix: "ってことだね。",
+      c: ["座る", "立ち去る", "寝る"],
+      note: "古文の「ゐる（居る）」は座る・じっととどまる。" },
+    { w: "あきらむ", m: "明らかにする",
+      line: "事の由を[[あきらめ]]申す。",
+      tr: "事情を明らかにして申し上げる。",
+      suffix: "ってことだね。",
+      c: ["明らかにする", "断念する", "隠す"],
+      note: "古文の「明らむ」は明らかにする・心を晴らす。" },
+    { w: "あなづる", m: "軽んじる・ばかにする",
+      line: "身分低き者を[[あなづる]]べからず。",
+      tr: "身分の低い者を軽んじてはならない。",
+      suffix: "ってことだね。",
+      c: ["軽んじる", "穴を掘る", "敬う"],
+      note: "「侮る」は見下す。" },
+    { w: "いざなふ", m: "誘う",
+      line: "友を[[いざなひ]]て花見に行く。",
+      tr: "友を誘って花見に行く。",
+      suffix: "ってことだね。",
+      c: ["誘う", "急ぐ", "断る"],
+      note: "「誘ふ」は誘う・連れて行く。" },
+    { w: "うちいづ", m: "口に出す",
+      line: "思ひを[[うちいで]]ず。",
+      tr: "思いを口に出さない。",
+      suffix: "ってことだね。",
+      c: ["口に出す", "打ち合う", "外に出かける"],
+      note: "「うち出づ」は言い出す・姿を現す。" },
+    { w: "かきくらす", m: "悲しみにくれる",
+      line: "涙に[[かきくらし]]て物も見えず。",
+      tr: "涙で悲しみにくれて何も見えない。",
+      suffix: "ってことだね。",
+      c: ["悲しみにくれる", "書き散らす", "晴れ晴れする"],
+      note: "空を暗くする→心を暗くする、悲しみにくれる。" },
+    { w: "かしこまる", m: "恐縮する・お礼を言う",
+      line: "仰せを受けて[[かしこまる]]。",
+      tr: "ご命令を受けて恐縮する。",
+      suffix: "ってことだね。",
+      c: ["恐縮する", "賢くなる", "怒り出す"],
+      note: "「畏まる」は恐れ慎む・お礼やお詫びを言う。" },
+    { w: "ことわる", m: "判断する・筋道を立てて説明する",
+      line: "是非を[[ことわる]]。",
+      tr: "よしあしを判断する。",
+      suffix: "ってことだね。",
+      c: ["判断する", "拒む", "言い訳する"],
+      note: "古文の「理る」は道理を説明する・判断する。拒絶の意味は後の時代のもの。" },
+    { w: "すまふ", m: "断る・抵抗する",
+      line: "誘ひに[[すまひ]]て行かず。",
+      tr: "誘いを断って行かない。",
+      suffix: "ってことだね。",
+      c: ["断る", "住む", "相撲を取る"],
+      note: "「争ふ・辞ふ」は抵抗する・辞退する。" },
+    { w: "たまはる", m: "いただく",
+      line: "帝より禄を[[たまはる]]。",
+      tr: "帝からほうびをいただく。",
+      suffix: "ってことだね。",
+      c: ["いただく", "お与えになる", "差し上げる"],
+      note: "「賜る」は「受く・もらふ」の謙譲語。" },
+    { w: "つつむ", m: "はばかる・隠す",
+      line: "人目を[[つつみ]]て会ふ。",
+      tr: "人目をはばかって会う。",
+      suffix: "ってことだね。",
+      c: ["はばかる", "包装する", "見せびらかす"],
+      note: "「慎む」は遠慮する・気がねする。" },
+    { w: "とがむ", m: "非難する・気にとめる",
+      line: "過ちを[[とがむ]]。",
+      tr: "過ちを非難する。",
+      suffix: "ってことだね。",
+      c: ["非難する", "尖らせる", "許す"],
+      note: "「咎む」は責める・不審に思う。" },
+    { w: "ほだし", m: "束縛・絆",
+      line: "子こそ出家の[[ほだし]]なれ。",
+      tr: "子どもこそ出家の妨げとなる束縛だ。",
+      suffix: "ってことだね。",
+      c: ["束縛", "ほどけた糸", "喜び"],
+      note: "「絆」は人を縛るもの。出家の妨げとなる肉親の情などを言う。" },
+    { w: "まもる", m: "じっと見つめる",
+      line: "月を[[まもり]]て夜を明かす。",
+      tr: "月をじっと見つめて夜を明かす。",
+      suffix: "ってことだね。",
+      c: ["じっと見つめる", "数える", "目をそらす"],
+      note: "「目守る」はじっと見つめる。守るの意味もある。" },
+    { w: "みまかる", m: "亡くなる",
+      line: "父、昨年[[みまかり]]ぬ。",
+      tr: "父は、去年亡くなった。",
+      suffix: "ってことだね。",
+      c: ["亡くなる", "見舞う", "任される"],
+      note: "「身罷る」は死ぬの丁寧な言い方。" },
+    { w: "わぶ", m: "〜しかねる・つらく思う",
+      line: "待ち[[わび]]て寝ぬ。",
+      tr: "待ちかねて寝てしまった。",
+      suffix: "ってことだね。",
+      c: ["〜しかねる", "詫びる", "喜ぶ"],
+      note: "「侘ぶ」は思い悩む。補助動詞で「〜しかねる」。" },
+    { w: "おとなふ", m: "訪れる・音を立てる",
+      line: "夜更けて門を[[おとなふ]]人あり。",
+      tr: "夜更けに門を訪れる人がいる。",
+      suffix: "ってことだね。",
+      c: ["訪れる", "大人になる", "閉ざす"],
+      note: "「音なふ」は音を立てる→訪れる。" },
+    { w: "うけたまはる", m: "お受けする・お聞きする",
+      line: "仰せごとを[[うけたまはる]]。",
+      tr: "ご命令をお受けする。",
+      suffix: "ってことだね。",
+      c: ["お受けする", "お与えになる", "お伝えになる"],
+      note: "「受く・聞く」の謙譲語。" },
+    { w: "けいす", m: "（中宮・東宮に）申し上げる",
+      line: "中宮に事の由を[[けいす]]。",
+      tr: "中宮に事情を申し上げる。",
+      suffix: "ってことだね。",
+      c: ["申し上げる", "敬う", "計画する"],
+      note: "「啓す」は中宮・皇太子に申し上げる。天皇には「奏す」。" },
+    { w: "そうす", m: "（天皇に）申し上げる",
+      line: "帝にこの由を[[そうす]]。",
+      tr: "帝にこのことを申し上げる。",
+      suffix: "ってことだね。",
+      c: ["申し上げる", "送る", "掃除する"],
+      note: "「奏す」は天皇（上皇）に申し上げる絶対敬語。" },
+    { w: "たまふ", m: "お与えになる・〜なさる",
+      line: "帝、衣を[[たまふ]]。",
+      tr: "帝が衣をお与えになる。",
+      suffix: "ってことだね。",
+      c: ["お与えになる", "いただく", "差し上げる"],
+      note: "四段の「給ふ」は尊敬語。下二段の「給ふ」は謙譲語。" },
+    { w: "あそばす", m: "なさる・お弾きになる",
+      line: "琴を[[あそばす]]。",
+      tr: "琴をお弾きになる。",
+      suffix: "ってことだね。",
+      c: ["お弾きになる", "遊ばせる", "お休みになる"],
+      note: "「遊ばす」は「す」の尊敬語。管弦や詩歌をなさる。" },
+    { w: "ごらんず", m: "ご覧になる",
+      line: "帝、花を[[ごらんじ]]て喜びたまふ。",
+      tr: "帝は花をご覧になってお喜びになる。",
+      suffix: "ってことだね。",
+      c: ["ご覧になる", "拝見する", "お見せになる"],
+      note: "「御覧ず」は「見る」の尊敬語。" },
+    { w: "しろしめす", m: "お治めになる・ご存じである",
+      line: "天の下[[しろしめす]]君。",
+      tr: "天下をお治めになる君。",
+      suffix: "ってことだね。",
+      c: ["お治めになる", "お知らせする", "白くなさる"],
+      note: "「領る・知る」の尊敬語。" },
+    { w: "おほす", m: "おっしゃる・お命じになる",
+      line: "「急げ」と[[おほせ]]らる。",
+      tr: "「急げ」とおっしゃる。",
+      suffix: "ってことだね。",
+      c: ["おっしゃる", "背負わせる", "申し上げる"],
+      note: "「仰す」は「言ふ」の尊敬語。命じるの意味もある。" },
+    { w: "ゑんず", m: "恨む",
+      line: "来ぬ人を[[ゑんず]]。",
+      tr: "来ない人を恨む。",
+      suffix: "ってことだね。",
+      c: ["恨む", "演じる", "許す"],
+      note: "「怨ず」は恨み言を言う。" },
+    { w: "あかつき", m: "夜明け前",
+      line: "[[あかつき]]に起きて経を読む。",
+      tr: "夜明け前に起きて経を読む。",
+      suffix: "ってことだね。",
+      c: ["夜明け前", "夕暮れ", "真昼"],
+      note: "夜が明ける前のまだ暗い頃。「あけぼの」より前。" },
+    { w: "あした", m: "朝・翌朝",
+      line: "雪の降りたる[[あした]]。",
+      tr: "雪が降った朝。",
+      suffix: "ってことだね。",
+      c: ["朝", "明日", "夕方"],
+      note: "古文の「あした（朝）」は朝・翌朝。「明日」の意味ではない。" },
+    { w: "いとま", m: "休暇・暇乞い",
+      line: "[[いとま]]申して里に帰る。",
+      tr: "休暇をお願いして実家に帰る。",
+      suffix: "ってことだね。",
+      c: ["休暇", "糸", "仕事"],
+      note: "「暇」は休み・ひま。「いとま申す」は暇乞いをする。" },
+    { w: "うつつ", m: "現実",
+      line: "夢か[[うつつ]]か。",
+      tr: "夢か現実か。",
+      suffix: "ってことだね。",
+      c: ["現実", "うたた寝", "幻"],
+      note: "「現」は現実・目覚めている状態。" },
+    { w: "おぼえ", m: "寵愛・評判",
+      line: "帝の御[[おぼえ]]めでたし。",
+      tr: "帝のご寵愛が格別だ。",
+      suffix: "ってことだね。",
+      c: ["寵愛・評判", "覚悟", "心配"],
+      note: "「覚え」は人からどう思われるか→評判・寵愛。" },
+    { w: "おとど", m: "大臣",
+      line: "左の[[おとど]]参りたまふ。",
+      tr: "左大臣が参上なさる。",
+      suffix: "ってことだね。",
+      c: ["大臣", "弟", "召使い"],
+      note: "「大臣」の敬称。邸宅を指すこともある。" },
+    { w: "かたち", m: "容貌",
+      line: "[[かたち]]いと清げなり。",
+      tr: "容貌がたいそうきれいだ。",
+      suffix: "ってことだね。",
+      c: ["容貌", "形見", "心"],
+      note: "古文の「かたち」は顔立ち・容貌。" },
+    { w: "ここち", m: "気分・病気",
+      line: "[[ここち]]悪しくて臥す。",
+      tr: "気分が悪くて横になる。",
+      suffix: "ってことだね。",
+      c: ["気分", "場所", "寝床"],
+      note: "「心地」は気持ち・気分。病気の意味もある。" },
+    { w: "こころばへ", m: "気立て・心づかい",
+      line: "[[こころばへ]]優しき人。",
+      tr: "気立てのやさしい人。",
+      suffix: "ってことだね。",
+      c: ["気立て", "心配", "体つき"],
+      note: "「心ばへ」は性格・気立て・趣向。" },
+    { w: "ざえ", m: "学問（特に漢学）",
+      line: "[[ざえ]]ある人なり。",
+      tr: "学問のある人だ。",
+      suffix: "ってことだね。",
+      c: ["学問", "財産", "刀"],
+      note: "「才」は学問、特に漢学。和歌などの技芸の意味もある。" },
+    { w: "しるべ", m: "道案内・手引き",
+      line: "山の[[しるべ]]を頼む。",
+      tr: "山の道案内を頼む。",
+      suffix: "ってことだね。",
+      c: ["道案内", "記念品", "知り合い"],
+      note: "「導」は道案内・手引き。" },
+    { w: "せうそこ", m: "手紙・連絡",
+      line: "君より[[せうそこ]]あり。",
+      tr: "あなたから手紙が来た。",
+      suffix: "ってことだね。",
+      c: ["手紙", "小さな底", "贈り物"],
+      note: "「消息」は手紙・訪問の連絡。" },
+    { w: "たより", m: "手段・縁・機会",
+      line: "都へ行く[[たより]]なし。",
+      tr: "都へ行く手段がない。",
+      suffix: "ってことだね。",
+      c: ["手段", "料金", "病気"],
+      note: "「便り」は頼れるもの・縁・手段・ついで。手紙の意味もある。" },
+    { w: "つま", m: "配偶者（夫・妻）",
+      line: "[[つま]]を亡くして嘆く。",
+      tr: "配偶者を亡くして嘆く。",
+      suffix: "ってことだね。",
+      c: ["配偶者", "爪", "子ども"],
+      note: "古文の「つま」は夫婦の一方。夫にも妻にも使う。" },
+    { w: "としごろ", m: "長年",
+      line: "[[としごろ]]住みし家を去る。",
+      tr: "長年住んだ家を去る。",
+      suffix: "ってことだね。",
+      c: ["長年", "結婚の適齢期", "去年"],
+      note: "「年頃」は長年・数年来。" },
+    { w: "ひごろ", m: "数日来・普段",
+      line: "[[ひごろ]]の病、癒えぬ。",
+      tr: "数日来の病気が治った。",
+      suffix: "ってことだね。",
+      c: ["数日来", "日の出", "一日中"],
+      note: "「日頃」は数日来・ふだん。" },
+    { w: "ほい", m: "本来の願い",
+      line: "出家の[[ほい]]を遂ぐ。",
+      tr: "出家したいという本来の願いを果たす。",
+      suffix: "ってことだね。",
+      c: ["本来の願い", "本当の意味", "ほうび"],
+      note: "「本意」はかねてからの願い。" },
+    { w: "まらうど", m: "客",
+      line: "[[まらうど]]来たれり。",
+      tr: "客が来た。",
+      suffix: "ってことだね。",
+      c: ["客", "稀な人", "旅人"],
+      note: "「客人」が変化した語。" },
+    { w: "みゆき", m: "行幸（天皇のお出かけ）",
+      line: "帝の[[みゆき]]あり。",
+      tr: "帝のお出かけがある。",
+      suffix: "ってことだね。",
+      c: ["天皇のお出かけ", "雪", "姫君"],
+      note: "天皇のお出かけは「行幸」、上皇・女院は「御幸」。" },
+    { w: "ゆゑ", m: "由緒・風情",
+      line: "[[ゆゑ]]ある家なり。",
+      tr: "由緒のある家だ。",
+      suffix: "ってことだね。",
+      c: ["由緒", "借金", "湯殿"],
+      note: "「故」は理由のほか、由緒・風情・趣の意味がある。" },
+    { w: "よすが", m: "身を寄せる所・縁",
+      line: "頼むべき[[よすが]]もなし。",
+      tr: "頼りにできる身寄りもない。",
+      suffix: "ってことだね。",
+      c: ["身を寄せる所", "夜通し", "寄り道"],
+      note: "「縁」は頼りにするもの・身を寄せる所。" },
+    { w: "わざ", m: "行い・仏事",
+      line: "亡き人の[[わざ]]を営む。",
+      tr: "亡くなった人の法事を行う。",
+      suffix: "ってことだね。",
+      c: ["仏事", "技術", "悪事"],
+      note: "「業」は行い・事柄。仏事・法要の意味もある。" },
+    { w: "ほど", m: "身分・程度・時",
+      line: "身の[[ほど]]を知る。",
+      tr: "自分の身分を知る。",
+      suffix: "ってことだね。",
+      c: ["身分", "料理", "湯気"],
+      note: "「程」は程度・時間・距離・身分など広く使う。" },
+    { w: "ためし", m: "前例",
+      line: "かかる[[ためし]]を聞かず。",
+      tr: "このような前例を聞かない。",
+      suffix: "ってことだね。",
+      c: ["前例", "試し", "教訓話"],
+      note: "「例」は前例・手本。" },
+    { w: "ひま", m: "すき間・絶え間",
+      line: "雲の[[ひま]]より月見ゆ。",
+      tr: "雲のすき間から月が見える。",
+      suffix: "ってことだね。",
+      c: ["すき間", "退屈", "休み"],
+      note: "「隙・暇」はすき間・絶え間・不和。" },
+    { w: "ふみ", m: "手紙・漢詩文",
+      line: "恋しき人に[[ふみ]]を遣る。",
+      tr: "恋しい人に手紙を送る。",
+      suffix: "ってことだね。",
+      c: ["手紙", "足跡", "布団"],
+      note: "「文」は手紙・書物・漢詩・学問。" },
+    { w: "みかど", m: "天皇・朝廷",
+      line: "[[みかど]]の御前に参る。",
+      tr: "天皇の御前に参上する。",
+      suffix: "ってことだね。",
+      c: ["天皇", "門番", "皇子"],
+      note: "「御門」は皇居の門→天皇・朝廷。" },
+    { w: "うへ", m: "天皇・奥方",
+      line: "[[うへ]]、渡らせたまふ。",
+      tr: "天皇が、お越しになる。",
+      suffix: "ってことだね。",
+      c: ["天皇", "上の階", "召使い"],
+      note: "「上」は天皇・奥方（貴人の妻）などを指す。" },
+    { w: "とのゐ", m: "宿直",
+      line: "夜は[[とのゐ]]して宮を守る。",
+      tr: "夜は宿直して宮を守る。",
+      suffix: "ってことだね。",
+      c: ["宿直", "殿の井戸", "外出"],
+      note: "「宿直」は宮中などに泊まり込んで警護・奉仕すること。" },
+    { w: "はらから", m: "兄弟姉妹",
+      line: "[[はらから]]と共に育つ。",
+      tr: "兄弟姉妹と一緒に育つ。",
+      suffix: "ってことだね。",
+      c: ["兄弟姉妹", "腹の中", "同僚"],
+      note: "同じ母から生まれた兄弟姉妹。" },
+    { w: "めのと", m: "乳母",
+      line: "[[めのと]]に育てらる。",
+      tr: "乳母に育てられる。",
+      suffix: "ってことだね。",
+      c: ["乳母", "妻", "女房"],
+      note: "「乳母」は母に代わって子を育てる女性。" },
+    { w: "ゆかり", m: "縁・つながり",
+      line: "母の[[ゆかり]]の人。",
+      tr: "母の縁につながる人。",
+      suffix: "ってことだね。",
+      c: ["縁", "好み", "敵"],
+      note: "「縁」は血縁・関係。" },
+    { w: "よろづ", m: "すべて・いろいろ",
+      line: "[[よろづ]]のことを語る。",
+      tr: "いろいろなことを語る。",
+      suffix: "ってことだね。",
+      c: ["いろいろな", "一万の", "わずかな"],
+      note: "「万」は数が多い・すべて。" },
+    { w: "をり", m: "時・機会",
+      line: "花の[[をり]]に会ふ。",
+      tr: "花の時期に会う。",
+      suffix: "ってことだね。",
+      c: ["時・機会", "檻", "折り紙"],
+      note: "「折」は時・季節・機会。" },
+    { w: "ついで", m: "機会・順序",
+      line: "よき[[ついで]]なれば申す。",
+      tr: "ちょうどよい機会なので申し上げる。",
+      suffix: "ってことだね。",
+      c: ["機会", "次の日", "付け足し"],
+      note: "「序」は順序・機会。" },
+    { w: "かげ", m: "光・姿",
+      line: "月の[[かげ]]さやかなり。",
+      tr: "月の光がはっきりしている。",
+      suffix: "ってことだね。",
+      c: ["光", "日陰", "噂"],
+      note: "古文の「影」は光・姿・面影。日陰の意味だけではない。" },
+    { w: "なごり", m: "余韻・名残",
+      line: "宴の[[なごり]]をしのぶ。",
+      tr: "宴の余韻を懐かしむ。",
+      suffix: "ってことだね。",
+      c: ["余韻", "名前", "怒り"],
+      note: "「名残」は物事が過ぎたあとに残る気配・影響。" },
+    { w: "いかで", m: "どうにかして",
+      line: "[[いかで]]この花を見ばや。",
+      tr: "どうにかしてこの花を見たいものだ。",
+      suffix: "ってことだね。",
+      c: ["どうにかして", "いつか", "まさか"],
+      note: "「いかで」は願望の表現と結びつくと「どうにかして」。疑問・反語では「どうして」。" },
+    { w: "うたて", m: "ますますひどく",
+      line: "雨[[うたて]]降りまさる。",
+      tr: "雨がますますひどく降る。",
+      suffix: "ってことだね。",
+      c: ["ますますひどく", "歌いながら", "少しずつ"],
+      note: "副詞「うたて」は事態が進んで嫌な感じを表す。" },
+    { w: "おのづから", m: "自然と・偶然",
+      line: "[[おのづから]]知らるべし。",
+      tr: "自然と知られるだろう。",
+      suffix: "ってことだね。",
+      c: ["自然と", "自分から", "無理に"],
+      note: "「自ら」は自然に・たまたま・ひょっとして。" },
+    { w: "かく", m: "このように",
+      line: "[[かく]]言ひて去りぬ。",
+      tr: "このように言って去った。",
+      suffix: "ってことだね。",
+      c: ["このように", "書いて", "隠して"],
+      note: "「斯く」はこのように。「さ」は「そのように」。" },
+    { w: "かつ", m: "一方では",
+      line: "[[かつ]]笑ひ、かつ泣く。",
+      tr: "一方では笑い、一方では泣く。",
+      suffix: "ってことだね。",
+      c: ["一方では", "勝って", "かつて"],
+      note: "「且つ」は「一方では」。重ねて使うことが多い。" },
+    { w: "ことに", m: "格別に",
+      line: "今宵の月は[[ことに]]美し。",
+      tr: "今夜の月は格別に美しい。",
+      suffix: "ってことだね。",
+      c: ["格別に", "事件で", "普通に"],
+      note: "「殊に」は特に・とりわけ。" },
+    { w: "さ", m: "そのように",
+      line: "[[さ]]思ふべし。",
+      tr: "そのように思うがよい。",
+      suffix: "ってことだね。",
+      c: ["そのように", "さあ", "それなのに"],
+      note: "指示副詞「さ」は「そのように」。「さり」「さる」の元。" },
+    { w: "さながら", m: "すべて・そのまま",
+      line: "家[[さながら]]焼けぬ。",
+      tr: "家がすべて焼けてしまった。",
+      suffix: "ってことだね。",
+      c: ["すべて", "まるで〜のようだ", "少しだけ"],
+      note: "古文の「さながら」は「そのまま・全部」。" },
+    { w: "しばし", m: "少しの間",
+      line: "[[しばし]]待て。",
+      tr: "少しの間待て。",
+      suffix: "ってことだね。",
+      c: ["少しの間", "何度も", "永遠に"],
+      note: "「暫し」はしばらく。" },
+    { w: "たえて", m: "まったく〜ない",
+      line: "[[たえて]]音もせず。",
+      tr: "まったく音もしない。",
+      suffix: "ってことだね。",
+      c: ["まったく〜ない", "耐えて", "絶えず"],
+      note: "打消を伴って「まったく〜ない」。" },
+    { w: "なべて", m: "普通の・一般に",
+      line: "[[なべて]]の人にはあらず。",
+      tr: "普通の（並の）人ではない。",
+      suffix: "ってことだね。",
+      c: ["普通の", "鍋で", "特別な"],
+      note: "「並べて」はおしなべて・一般に。「なべての」で普通の。" },
+    { w: "にはかに", m: "急に",
+      line: "[[にはかに]]雨降り出づ。",
+      tr: "急に雨が降り出す。",
+      suffix: "ってことだね。",
+      c: ["急に", "庭で", "ゆっくりと"],
+      note: "「俄かに」は突然。" },
+    { w: "はた", m: "やはり・また",
+      line: "それも[[はた]]をかし。",
+      tr: "それもまたやはり趣深い。",
+      suffix: "ってことだね。",
+      c: ["やはり", "旗のように", "決して"],
+      note: "「将」はやはり・また・もしかして。" },
+    { w: "ひたぶるに", m: "ひたすら",
+      line: "[[ひたぶるに]]仏を念ず。",
+      tr: "ひたすら仏に祈る。",
+      suffix: "ってことだね。",
+      c: ["ひたすら", "ひとりで", "気まぐれに"],
+      note: "「頓に」はいちずに・むやみに。" },
+    { w: "まして", m: "なおさら",
+      line: "大人も泣く。[[まして]]童は。",
+      tr: "大人も泣く。子どもはなおさらだ。",
+      suffix: "ってことだね。",
+      c: ["なおさら", "それなのに", "すぐに"],
+      note: "「況して」はなおさら。" },
+    { w: "むべ", m: "なるほど",
+      line: "[[むべ]]人の褒むるなり。",
+      tr: "なるほど人がほめるわけだ。",
+      suffix: "ってことだね。",
+      c: ["なるほど", "むやみに", "残念ながら"],
+      note: "「宜」は「もっともだ」「なるほど」。「うべ」とも言う。" },
+    { w: "やや", m: "だんだん・少し",
+      line: "[[やや]]春めきぬ。",
+      tr: "だんだん春らしくなってきた。",
+      suffix: "ってことだね。",
+      c: ["だんだん", "ほとんど", "急に"],
+      note: "「漸」はしだいに・少し。呼びかけの「やや」もある。" },
+    { w: "ゆめ", m: "決して（〜な）",
+      line: "[[ゆめ]]人に語るな。",
+      tr: "決して人に話すな。",
+      suffix: "ってことだね。",
+      c: ["決して", "夢のように", "少しは"],
+      note: "禁止や打消と呼応して「決して〜」。" },
+    { w: "をりふし", m: "ちょうどその時",
+      line: "[[をりふし]]雨降り来ぬ。",
+      tr: "ちょうどその時雨が降ってきた。",
+      suffix: "ってことだね。",
+      c: ["ちょうどその時", "折りたたんで", "いつまでも"],
+      note: "「折節」はその時・季節。" },
+    { w: "な〜そ", m: "〜しないでくれ",
+      line: "月見て[[な]]泣き[[そ]]。",
+      tr: "月を見て泣かないでくれ。",
+      suffix: "ってことだね。",
+      c: ["〜しないでくれ", "〜しよう", "〜してはどうか"],
+      note: "「な〜そ」はやわらかな禁止。「な」と「そ」で動詞をはさむ。" },
+    { w: "いつしか", m: "早く",
+      line: "[[いつしか]]春にならなむ。",
+      tr: "早く春になってほしい。",
+      suffix: "ってことだね。",
+      c: ["早く", "いつも", "やがて"],
+      note: "「いつしか」は「早く〜したい」の願望と結びつく。" },
+    { w: "おほかた", m: "まったく〜ない／だいたい",
+      line: "[[おほかた]]人の訪れなし。",
+      tr: "まったく人の訪れがない。",
+      suffix: "ってことだね。",
+      c: ["まったく〜ない", "おおげさに", "ほとんどいつも"],
+      note: "打消を伴うと「まったく〜ない」。肯定なら「だいたい」。" },
+    { w: "かたみに", m: "互いに",
+      line: "[[かたみに]]歌を詠みかはす。",
+      tr: "互いに歌を詠み交わす。",
+      suffix: "ってことだね。",
+      c: ["互いに", "形見として", "片方だけ"],
+      note: "「互に」は互いに。「形見」と区別する。" },
+    { w: "こころして", m: "気をつけて",
+      line: "[[こころして]]渡れ。",
+      tr: "気をつけて渡れ。",
+      suffix: "ってことだね。",
+      c: ["気をつけて", "心を失って", "思い切って"],
+      note: "「心して」は注意して・気をつけて。" },
+    { w: "すなはち", m: "すぐに",
+      line: "聞きて[[すなはち]]走り出づ。",
+      tr: "聞いてすぐに走り出す。",
+      suffix: "ってことだね。",
+      c: ["すぐに", "つまり", "再び"],
+      note: "古文の「すなはち」は「すぐに・即座に」。" },
+    { w: "ほとほと", m: "もう少しで・ほとんど",
+      line: "[[ほとほと]]死ぬべかりき。",
+      tr: "もう少しで死ぬところだった。",
+      suffix: "ってことだね。",
+      c: ["もう少しで", "たいそう", "決して"],
+      note: "「殆」はほとんど・あやうく。" },
+    { w: "またの日", m: "翌日",
+      line: "[[またの日]]、文を遣る。",
+      tr: "翌日、手紙を送る。",
+      suffix: "ってことだね。",
+      c: ["翌日", "別の日", "毎日"],
+      note: "「またの日」は次の日・翌日。" },
+    { w: "やをら", m: "そっと",
+      line: "[[やをら]]立ちて去る。",
+      tr: "そっと立って去る。",
+      suffix: "ってことだね。",
+      c: ["そっと", "やっと", "勢いよく"],
+      note: "「やをら」は静かに・そっと。" },
+    { w: "よも", m: "まさか〜ないだろう",
+      line: "[[よも]]来じ。",
+      tr: "まさか来ないだろう。",
+      suffix: "ってことだね。",
+      c: ["まさか〜ないだろう", "夜も", "四方八方"],
+      note: "打消推量「じ」と呼応して「まさか〜ないだろう」。" },
+    { w: "とみに", m: "すぐに・急に",
+      line: "[[とみに]]は参らず。",
+      tr: "すぐには参上しない。",
+      suffix: "ってことだね。",
+      c: ["すぐに", "富んで", "ゆっくり"],
+      note: "「頓に」は急に・すぐに。下に打消を伴うことが多い。" }
+  ]);
+
+  // 現代語とほぼ同じ意味の語を、はじめの章に集める。
+  var EASY = ["あやし", "わろし", "あはれ", "めでたし", "はかなし", "わびし", "たのもし", "つたなし", "さかし", "むつまし", "よろし", "くちをし", "ねたし", "こころぐるし", "こころうし", "わづらはし", "うるはし", "うとし", "やむごとなし", "きよらなり", "かたくななり", "あぢきなし", "こころなし", "くまなし", "おどろおどろし", "はかばかし", "ゆゆし", "つれづれなり", "あまねし", "みそかなり", "しのぶ", "たのむ", "ちぎる", "いざなふ", "あなづる", "はぐくむ", "かたらふ", "うつろふ", "ながらふ", "かしこまる", "とがむ", "まどふ", "つくろふ", "ありく", "ながむ", "かしづく", "とぶらふ", "まねぶ", "ゑんず", "さはる", "ねんず", "まゐる", "たてまつる", "たまはる", "うけたまはる", "つかうまつる", "なごり", "うつつ", "ここち", "ゆかり", "よろづ", "ためし", "ほど", "なさけ", "ことわり", "いとま", "ふみ", "みかど", "めのと", "あかつき", "ひごろ", "ほい", "ざえ", "しるべ", "あまた", "まして", "しばし", "にはかに", "ことに", "たえて", "おのづから", "かく", "かつ", "つひに", "げに", "なほ", "いかが", "ひたぶるに", "こころして"];
+  Q = EASY.map(function (w) { return Q.filter(function (q) { return q.w === w; })[0]; })
+    .concat(Q.filter(function (q) { return EASY.indexOf(q.w) === -1; }));
+
+  // 1人の貴族が約15語を受け持つ。n は通し番号（総復習の範囲に使う）。
+  Q.forEach(function (q, i) { q.n = i; q.s = Math.floor(i / 15); });
+
+  var $ = function (id) { return document.getElementById(id); };
+  var mode, stageIdx, cfg, order, idx, score, results, answered, current, mood, combo, dead, hinted, deadline, timerId, stars, rank, promoted, actor, variants, wordMode, lastPool, slots, met;
+  var CHARS = { man: $("noble"), woman: $("lady"), monk: $("monk"), warrior: $("warrior"), nun: $("nun"), onmyoji: $("onmyoji"), awakened: $("awk"), hirayama: $("hirayama"), kudo: $("kudo") };
+
+  /* storage: per-viewer progress only; every access guarded */
+  function loadStars() {
+    try { var a = JSON.parse(localStorage.getItem(STAR_KEY) || "[]"); return Array.isArray(a) ? a : []; }
+    catch (e) { return []; }
+  }
+  function saveStars() { try { localStorage.setItem(STAR_KEY, JSON.stringify(stars)); } catch (e) {} queueSync(); }
+  function loadRank() {
+    try { var n = parseInt(localStorage.getItem(RANK_KEY) || "0", 10); return isNaN(n) ? 0 : Math.max(0, Math.min(LADDER.length - 1, n)); }
+    catch (e) { return 0; }
+  }
+  function saveRank() { try { localStorage.setItem(RANK_KEY, String(rank)); } catch (e) {} queueSync(); }
+  // 一度でも戦った（出会った）貴族の番号
+  var MET_KEY = "kobun-met";
+  function loadMet() {
+    try { var a = JSON.parse(localStorage.getItem(MET_KEY) || "[]"); return Array.isArray(a) ? a.filter(function (n) { return typeof n === "number"; }) : []; }
+    catch (e) { return []; }
+  }
+  function saveMet() { try { localStorage.setItem(MET_KEY, JSON.stringify(met)); } catch (e) {} queueSync(); }
+
+  var SLOT_TYPES = ["star", "chapter", "next"];
+  function loadSlots() {
+    var def = [{ type: "star", ch: 0 }];
+    try {
+      var a = JSON.parse(localStorage.getItem(SLOT_KEY) || "null");
+      var x = Array.isArray(a) ? a[0] : null;   // 以前の3枠の保存データは先頭だけ使う
+      if (!x) return def;
+      return [{ type: SLOT_TYPES.indexOf(x.type) !== -1 ? x.type : "star", ch: typeof x.ch === "number" ? x.ch : 0 }];
+    } catch (e) { return def; }
+  }
+  function saveSlots() { try { localStorage.setItem(SLOT_KEY, JSON.stringify(slots)); } catch (e) {} queueSync(); }
+
+  // 章として選べる（単語を持つ）解放済みのステージ番号
+  function openChapters() {
+    var out = [];
+    STAGES.forEach(function (st, i) { if (!st.range && i <= rank) out.push(i); });
+    return out;
+  }
+  function nextStageIdx() { return Math.min(rank, STAGES.length - 1); }
+
+  function slotInfo(sl) {
+    if (sl.type === "star") {
+      return { pool: Q.filter(function (q) { return isStarred(q.w); }), label: "★をつけた単語",
+        empty: "★の単語がありません。単語帳で★をつけてください。" };
+    }
+    if (sl.type === "chapter") {
+      var chs = openChapters();
+      var ch = chs.indexOf(sl.ch) !== -1 ? sl.ch : chs[chs.length - 1];
+      return { pool: Q.filter(function (q) { return q.s === ch; }), label: "第" + (ch + 1) + "章　" + STAGES[ch].name + "の問い", ch: ch };
+    }
+    var ni = nextStageIdx(), st = STAGES[ni];
+    return { pool: st.range ? Q.filter(function (q) { return q.n >= st.range[0] && q.n < st.range[1]; }) : Q.filter(function (q) { return q.s === ni; }),
+      label: "次の貴族「" + dispName(st, ni) + "」の対策" + (st.range ? "（" + st.who + "）" : "") };
+  }
+
+  function renderPractice() {
+    var box = $("slotList");
+    box.innerHTML = "";
+    var names = { star: "★の単語", chapter: "章を選ぶ", next: "次の貴族" };
+    slots.forEach(function (sl, i) {
+      var info = slotInfo(sl);
+      var card = document.createElement("div");
+      card.className = "slot";
+      var segHtml = SLOT_TYPES.map(function (t) {
+        return '<button type="button" data-t="' + t + '" aria-pressed="' + (sl.type === t) + '">' + names[t] + '</button>';
+      }).join("");
+      var sel = "";
+      if (sl.type === "chapter") {
+        sel = '<select id="slotCh' + i + '" aria-label="章を選ぶ">' + openChapters().map(function (c) {
+          var n = Q.filter(function (q) { return q.s === c; }).length;
+          return '<option value="' + c + '"' + (c === info.ch ? " selected" : "") + '>第' + (c + 1) + '章　' + esc(STAGES[c].name) + 'の問い（' + n + '語）</option>';
+        }).join("") + '</select>';
+      }
+      var words = info.pool.slice(0, 8).map(function (q) { return q.w; }).join("・") + (info.pool.length > 8 ? "…" : "");
+      card.innerHTML =
+        '<div class="slot-head"><span class="slot-no">編成</span><span class="slot-count">' + info.pool.length + ' 語</span></div>' +
+        '<div class="seg" role="group" aria-label="編成 ' + (i + 1) + ' の内容">' + segHtml + '</div>' + sel +
+        '<p class="slot-words"><b>' + esc(info.label) + '</b><br>' + (info.pool.length ? esc(words) : esc(info.empty || "単語がありません。")) + '</p>' +
+        '<button class="slot-go" type="button"' + (info.pool.length ? "" : " disabled") + '>この編成で練習する</button>';
+      card.querySelectorAll(".seg button").forEach(function (b) {
+        b.addEventListener("click", function () { sl.type = b.dataset.t; saveSlots(); renderPractice(); });
+      });
+      var sc = card.querySelector("select");
+      if (sc) sc.addEventListener("change", function () { sl.ch = parseInt(sc.value, 10); saveSlots(); renderPractice(); });
+      card.querySelector(".slot-go").addEventListener("click", function () { start("practice", -1, info.pool); });
+      box.appendChild(card);
+    });
+  }
+
+  function isStarred(w) { return stars.indexOf(w) !== -1; }
+  function toggleStar(w) {
+    var i = stars.indexOf(w);
+    if (i === -1) stars.push(w); else stars.splice(i, 1);
+    saveStars();
+    renderHome();
+    if (current) paintPanelStar();
+  }
+
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function show(id) {
+    ["home", "stages", "ranking", "practice", "book", "quiz", "result"].forEach(function (s) { $(s).hidden = (s !== id); });
+    $("badge").hidden = id === "home";
+    window.scrollTo(0, 0);
+  }
+
+  /* home */
+  function wordRow(q, onToggle) {
+    var li = document.createElement("li");
+    li.className = "wordrow";
+    var on = isStarred(q.w);
+    li.innerHTML = '<span class="w">' + esc(q.w) + '</span><span class="m">' + esc(q.m) + '</span>' +
+      '<button class="star" type="button" aria-pressed="' + on + '" aria-label="' + esc(q.w) + 'に星をつける">' + (on ? "★" : "☆") + '</button>';
+    li.querySelector("button").addEventListener("click", function (e) { onToggle(e.currentTarget); });
+    return li;
+  }
+
+  function bookCard(q) {
+    var li = document.createElement("li");
+    li.className = "bookcard";
+    var on = isStarred(q.w);
+    li.innerHTML = '<div class="bk-head"><span class="w">' + esc(q.w) + kanjiHtml(q.w) + '</span><span class="m">' + esc(q.m) + '</span>' +
+      '<button class="star" type="button" aria-pressed="' + on + '" aria-label="' + esc(q.w) + 'に星をつける">' + (on ? "★" : "☆") + '</button></div>' +
+      '<p class="bk-line"><i>例</i>' + esc(q.line).replace(/\[\[(.+?)\]\]/g, "<mark>$1</mark>") + '</p>' +
+      '<p class="bk-line"><i>訳</i>' + esc(q.tr) + '</p>' +
+      '<p class="bk-note">' + esc(q.note) + '</p>';
+    li.querySelector("button").addEventListener("click", function (e) {
+      toggleStar(q.w);
+      var b = e.currentTarget, now = isStarred(q.w);
+      b.setAttribute("aria-pressed", String(now));
+      b.textContent = now ? "★" : "☆";
+    });
+    return li;
+  }
+
+  function renderHome() {
+    if ($("stName")) renderStatus();
+    $("badge").innerHTML = '位 <b>' + LADDER[rank] + '</b>';
+
+    $("battleSub").textContent = "挑める貴族 " + Math.min(rank + 1, STAGES.length) + " / " + STAGES.length + " 人。全問正解で退けると昇進。";
+    $("stagesCount").textContent = "位 " + LADDER[rank];
+
+    var sl = $("stageList");
+    sl.innerHTML = "";
+    STAGES.forEach(function (st, i) {
+      var locked = rank < i;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "mode";
+      b.disabled = locked;
+      var state = locked ? "ロック中：要「" + LADDER[i] + "」（" + STAGES[i - 1].name + "を退ける）"
+        : (rank > i ? "撃破済み（再戦できます）" : "挑戦できます（全問正解で昇進）");
+      b.innerHTML = '<span class="sc-row"><span class="sc-pic"></span><span class="sc-body">' +
+        '<span class="big">第' + (i + 1) + '戦　' + esc(dispName(st, i)) + '</span>' +
+        '<span class="sub">' + esc(st.who) + '　気質：' + esc(st.temper) + '　制限 ' + st.limit + '秒　1ミス −' + st.penalty + '　全' + st.count + '問</span>' +
+        '<span class="state">' + esc(state) + '</span></span></span>';
+      var seen = rank > i || met.indexOf(i) !== -1;
+      var pic = b.querySelector(".sc-pic");
+      var fig = document.createElement("span");
+      fig.className = "noble";
+      fig.setAttribute("data-mood", rank > i ? "h" : "n");
+      fig.style.setProperty("--robe", st.robe);
+      var svg = CHARS[st.kind].querySelector("svg").cloneNode(true);
+      if (!seen) { pic.classList.add("sil"); svg.setAttribute("aria-label", "まだ会っていない相手の影"); }
+      fig.appendChild(svg);
+      pic.appendChild(fig);
+      b.addEventListener("click", function () { start("battle", i); });
+      sl.appendChild(b);
+    });
+
+    $("practiceSub").textContent = "単語帳を見返す感じで復習。★の単語、章ごと、次の貴族の対策を選べます。";
+    var openN = Q.filter(function (q) { return q.s <= rank; }).length;
+    $("bookSub").textContent = "解放済み " + openN + " / " + Q.length + " 語。例文・訳・解説が読めます。";
+  }
+
+  var bookOpen = -1;   // 開いている章（-1 は全部閉じている）
+  function renderBook() {
+    var openN = Q.filter(function (q) { return q.s <= rank; }).length;
+    $("bookCount").textContent = "解放 " + openN + " / " + Q.length + " 語";
+    var ul = $("wordlist");
+    ul.innerHTML = "";
+    STAGES.forEach(function (st, i) {
+      if (st.range) return;
+      var locked = rank < i;
+      var words = Q.filter(function (q) { return q.s === i; });
+      var open = !locked && bookOpen === i;
+      var li = document.createElement("li");
+      li.className = "chapter";
+      var head = document.createElement("button");
+      head.type = "button";
+      head.className = "chap-head";
+      head.disabled = locked;
+      head.setAttribute("aria-expanded", String(open));
+      head.innerHTML = '<span class="chap-t">第' + (i + 1) + '章　' + esc(st.name) + 'の問い</span><span class="chap-s">' +
+        (locked ? "ロック中：位が「" + esc(LADDER[i]) + "」で解放" : words.length + "語　" + (open ? "▲" : "▼")) + '</span>';
+      head.addEventListener("click", function () { bookOpen = bookOpen === i ? -1 : i; renderBook(); });
+      li.appendChild(head);
+      if (open) {
+        var inner = document.createElement("ul");
+        inner.className = "wordlist";
+        words.forEach(function (q) { inner.appendChild(bookCard(q)); });
+        li.appendChild(inner);
+      }
+      ul.appendChild(li);
+    });
+  }
+
+  /* start */
+  function start(m, si, customPool) {
+    if (m === "practice" && customPool) lastPool = customPool;
+    stopTimer();
+    mode = m;
+    stageIdx = si;
+    cfg = m === "battle" ? STAGES[si] : null;
+    if (m === "battle" && rank < si) return;
+    if (m === "battle" && met.indexOf(si) === -1) { met.push(si); saveMet(); }
+    var pool = m === "practice"
+      ? (lastPool || [])
+      : shuffle(cfg.range ? Q.filter(function (q) { return q.n >= cfg.range[0] && q.n < cfg.range[1]; }) : Q.filter(function (q) { return q.s === si; })).slice(0, cfg.count);
+    if (!pool.length) return;
+    order = m === "practice" ? shuffle(pool).slice(0, PRACTICE_MAX) : pool;
+    variants = order.map(function (q) {
+      if (m === "practice") return Math.random() < 0.5 ? "def" : "rev";   // 単語→意味 / 意味→単語
+      return wordEligible(q) && Math.random() < WORD_RATE ? "word" : "mean";
+    });
+    idx = 0; score = 0; results = []; mood = MOOD_START; combo = 0; dead = false; promoted = false;
+    var battle = m === "battle";
+    $("moodbox").hidden = !battle;
+    $("back").hidden = battle;
+    $("timer").hidden = !battle;
+    actor = battle ? CHARS[cfg.kind] : $("jii");
+    ["noble", "lady", "monk", "warrior", "nun", "onmyoji", "awk", "hirayama", "kudo", "jii"].forEach(function (id) { $(id).hidden = $(id) !== actor; });
+    if (battle) {
+      actor.querySelector(".nameplate").textContent = dispName(cfg, si);
+      actor.style.setProperty("--robe", cfg.robe);
+      $("stageline").textContent = "対 " + dispName(cfg, si) + "（" + cfg.who + "・" + cfg.temper + "）　制限 " + cfg.limit + "秒　1ミス −" + cfg.penalty;
+    } else {
+      $("stageline").textContent = "練習：雑用じいと復習（最大" + PRACTICE_MAX + "問）";
+    }
+    buildProgress();
+    show("quiz");
+    render();
+  }
+
+  // 漢字表記（空文字はふつう仮名で書く語）
+  var KANJI = {"をかし": "可笑し", "あはれ": "哀れ", "いと": "甚", "わろし": "悪し", "うつくし": "愛し", "ありがたし": "有り難し", "あやし": "怪し・賤し", "やがて": "軈て", "つとめて": "夙めて", "あさまし": "浅まし", "いとほし": "愛ほし", "ゆかし": "床し", "かなし": "愛し・悲し", "めでたし": "愛でたし", "いみじ": "", "なほ": "猶・尚", "おぼつかなし": "覚束無し", "つれづれなり": "徒然なり", "らうたし": "労たし", "せめて": "責めて", "げに": "実に", "ゆゆし": "由由し", "かたはらいたし": "傍ら痛し", "つきづきし": "付き付きし", "こころにくし": "心憎し", "ののしる": "罵る", "さうざうし": "索索し", "はかなし": "果無し", "すさまじ": "凄まじ", "あながちなり": "強ちなり", "おとなし": "大人し", "ありく": "歩く", "さるべし": "然るべし", "おどろく": "驚く", "かしこし": "畏し・賢し", "むつかし": "難し", "おほとのごもる": "大殿籠る", "いとど": "", "あいなし": "愛無し", "かたじけなし": "忝し", "ふびんなり": "不便なり", "すずろなり": "漫ろなり", "さらなり": "更なり", "あてなり": "貴なり", "まめなり": "忠実なり", "いふかひなし": "言ふ甲斐無し", "おこなふ": "行ふ", "すくせ": "宿世", "ものす": "物す", "おぼゆ": "覚ゆ", "ながむ": "眺む", "かこつ": "託つ", "いらふ": "答ふ", "けしき": "気色", "ねんごろなり": "懇ろなり", "つひに": "遂に", "やうやう": "漸う", "つゆ": "露", "さらに": "更に", "よに": "世に", "え〜ず": "", "いかが": "如何", "などか": "", "さすがに": "流石に", "かしづく": "傅く", "めづ": "愛づ", "かづく": "被く", "とぶらふ": "訪ふ・弔ふ", "なやむ": "悩む", "まどふ": "惑ふ", "おこたる": "怠る", "つくろふ": "繕ふ", "ことわり": "理", "のたまふ": "宣ふ", "おはす": "御座す", "たてまつる": "奉る", "さぶらふ": "候ふ", "まゐる": "参る", "きこゆ": "聞こゆ", "おぼす": "思す", "はべり": "侍り", "めす": "召す", "いはむや": "況むや", "さらぬ": "避らぬ", "ゆくりなし": "", "あへなし": "敢へ無し", "くちをし": "口惜し", "ところせし": "所狭し", "なまめかし": "艶かし", "ことごとし": "事事し", "つれなし": "連れ無し", "いたづらなり": "徒らなり", "なかなか": "中中", "いさ": "", "あまた": "数多", "ねたし": "妬し", "なさけ": "情け", "はしたなし": "端なし", "よしなし": "由無し", "いちじるし": "著し", "あからさまなり": "白地なり", "あたらし": "惜し", "あぢきなし": "味気無し", "あらまほし": "", "いぶせし": "鬱悒し", "いまいまし": "忌忌し", "うしろめたし": "後ろめたし", "うしろやすし": "後ろ安し", "うたてし": "転てし", "うるはし": "麗し", "うるさし": "煩し", "おほけなし": "", "おろかなり": "疎かなり", "かしかまし": "囂し", "くまなし": "隈無し", "けうとし": "気疎し", "こころなし": "心無し", "こころもとなし": "心許無し", "さかし": "賢し", "しどけなし": "", "すきずきし": "好き好きし", "たのもし": "頼もし", "つたなし": "拙し", "とし": "疾し", "はづかし": "恥づかし", "びんなし": "便無し", "まさなし": "正無し", "むげなり": "無下なり", "めざまし": "目覚まし", "めやすし": "目安し", "やさし": "優し", "やむごとなし": "止む事無し", "らうがはし": "乱がはし", "わりなし": "理無し", "をこなり": "痴なり", "をさをさし": "長長し", "いはけなし": "稚けなし", "おぼろけなり": "朧けなり", "かたくななり": "頑ななり", "きよらなり": "清らなり", "けやけし": "", "こちたし": "言痛し", "さがなし": "性無し", "すごし": "凄し", "そこはかとなし": "", "なのめなり": "斜めなり", "はかばかし": "捗捗し", "ひがひがし": "僻僻し", "まばゆし": "目映し", "むつまし": "睦まし", "ものし": "物し", "よろし": "宜し", "わびし": "侘びし", "あだなり": "徒なり", "いたし": "甚し", "うとし": "疎し", "おどろおどろし": "驚驚し", "さうなし": "双無し", "こころぐるし": "心苦し", "こころづきなし": "心付き無し", "こころうし": "心憂し", "つらし": "辛し", "なつかし": "懐かし", "にげなし": "似げ無し", "ほいなし": "本意無し", "むくつけし": "", "わづらはし": "煩はし", "をかしげなり": "", "あまねし": "遍し", "みそかなり": "密かなり", "あくがる": "憧る", "あそぶ": "遊ぶ", "あつかふ": "扱ふ", "みゆ": "見ゆ", "あらがふ": "争ふ", "いそぐ": "急ぐ", "うつろふ": "移ろふ", "おきつ": "掟つ", "おくる": "後る", "かたらふ": "語らふ", "かまふ": "構ふ", "きこしめす": "聞こし召す", "くんず": "屈ず", "ぐす": "具す", "けしきばむ": "気色ばむ", "さはる": "障る", "しのぶ": "忍ぶ", "しる": "領る", "すさぶ": "遊ぶ・荒ぶ", "そばむ": "側む", "たのむ": "頼む", "ちぎる": "契る", "つかうまつる": "仕うまつる", "ときめく": "時めく", "ながらふ": "長らふ", "なづむ": "泥む", "ならふ": "慣らふ", "にほふ": "匂ふ", "ねんず": "念ず", "はぐくむ": "育む", "まうづ": "詣づ", "まかる": "罷る", "まねぶ": "学ぶ", "もてなす": "持て成す", "やつす": "窶す", "よばふ": "呼ばふ", "わたる": "渡る", "ゐる": "居る", "あきらむ": "明らむ", "あなづる": "侮る", "いざなふ": "誘ふ", "うちいづ": "打ち出づ", "かきくらす": "掻き暗す", "かしこまる": "畏まる", "ことわる": "理る", "すまふ": "辞ふ", "たまはる": "賜る", "つつむ": "慎む", "とがむ": "咎む", "ほだし": "絆", "まもる": "目守る", "みまかる": "身罷る", "わぶ": "侘ぶ", "おとなふ": "音なふ", "うけたまはる": "承る", "けいす": "啓す", "そうす": "奏す", "たまふ": "給ふ", "あそばす": "遊ばす", "ごらんず": "御覧ず", "しろしめす": "知ろし召す", "おほす": "仰す", "ゑんず": "怨ず", "あかつき": "暁", "あした": "朝", "いとま": "暇", "うつつ": "現", "おぼえ": "覚え", "おとど": "大臣", "かたち": "形・容貌", "ここち": "心地", "こころばへ": "心ばへ", "ざえ": "才", "しるべ": "導", "せうそこ": "消息", "たより": "便り", "つま": "夫・妻", "としごろ": "年頃", "ひごろ": "日頃", "ほい": "本意", "まらうど": "客人", "みゆき": "行幸・御幸", "ゆゑ": "故", "よすが": "縁", "わざ": "業", "ほど": "程", "ためし": "例", "ひま": "隙・暇", "ふみ": "文", "みかど": "帝・御門", "うへ": "上", "とのゐ": "宿直", "はらから": "同胞", "めのと": "乳母", "ゆかり": "縁", "よろづ": "万", "をり": "折", "ついで": "序", "かげ": "影", "なごり": "名残", "いかで": "如何で", "うたて": "転て", "おのづから": "自ら", "かく": "斯く", "かつ": "且つ", "ことに": "殊に", "さ": "然", "さながら": "然ながら", "しばし": "暫し", "たえて": "絶えて", "なべて": "並べて", "にはかに": "俄かに", "はた": "将", "ひたぶるに": "頓に", "まして": "況して", "むべ": "宜", "やや": "漸", "ゆめ": "努", "をりふし": "折節", "な〜そ": "", "いつしか": "何時しか", "おほかた": "大方", "かたみに": "互に", "こころして": "心して", "すなはち": "即ち", "ほとほと": "殆", "またの日": "又の日", "やをら": "", "よも": "", "とみに": "頓に"};
+  function kanjiHtml(w) {
+    var k = KANJI[w];
+    return k ? '<span class="kj">［' + esc(k) + '］</span>' : '<span class="kj kana">（ふつう仮名で書く）</span>';
+  }
+
+  // 意味が近い語の組。選択肢に混ぜて、紛らわしくする。
+  var SIMILAR = [
+    ["うつくし", "らうたし", "めでたし", "あてなり", "なまめかし", "をかし"],
+    ["あはれ", "いとほし", "かなし", "ふびんなり", "なさけ", "こころぐるし"],
+    ["いと", "いみじ", "いとど", "あまた", "いたし", "よろづ"],
+    ["わろし", "あいなし", "よしなし", "いたづらなり", "すさまじ", "むつかし", "ねたし", "まさなし"],
+    ["あさまし", "ゆゆし", "おどろく", "あやし", "かたじけなし"],
+    ["さうざうし", "つれづれなり", "くちをし", "あへなし", "おぼつかなし", "ほいなし"],
+    ["かたはらいたし", "はしたなし", "ところせし", "はづかし", "やさし", "まばゆし"],
+    ["やがて", "つひに", "つとめて", "やうやう", "すなはち", "とみに", "にはかに", "いつしか"],
+    ["ののしる", "ことごとし", "こちたし"],
+    ["のたまふ", "きこゆ", "おぼす", "めす", "おはす", "たてまつる", "まゐる", "さぶらふ", "はべり", "おほとのごもる", "きこしめす", "ごらんず", "しろしめす", "おほす", "たまふ", "あそばす", "けいす", "そうす", "たまはる", "うけたまはる", "つかうまつる", "まうづ", "まかる"],
+    ["さらなり", "ことわり", "さるべし", "いふかひなし"],
+    ["つゆ", "さらに", "よに", "え〜ず", "いかが", "などか", "いさ", "たえて", "おほかた", "ゆめ", "よも", "いかで"],
+    ["なほ", "なかなか", "さすがに", "はた", "むべ", "げに"],
+    ["おこなふ", "ながむ", "かこつ", "おぼゆ", "なやむ", "まどふ", "おこたる", "くんず", "ねんず", "しのぶ"],
+    ["とぶらふ", "かしづく", "めづ", "かづく", "いらふ", "ものす", "ありく", "つくろふ", "あつかふ", "はぐくむ"],
+    ["いぶせし", "うたてし", "あぢきなし", "わびし", "こころうし", "つらし", "ものし", "こころづきなし", "めざまし"],
+    ["けうとし", "むくつけし", "おどろおどろし", "すごし", "いまいまし"],
+    ["うるはし", "きよらなり", "やむごとなし", "めやすし", "をかしげなり"],
+    ["あかつき", "あした", "ひごろ", "としごろ", "をり", "ついで"],
+    ["おとど", "みかど", "うへ", "めのと", "はらから", "まらうど", "つま"],
+    ["せうそこ", "ふみ", "たより", "しるべ", "よすが", "ゆかり"],
+    ["あくがる", "うつろふ", "なづむ", "わたる", "ながらふ", "おくる"],
+    ["かたらふ", "ちぎる", "よばふ", "いざなふ", "おとなふ", "みゆ"],
+    ["はかばかし", "たのもし", "をさをさし", "さかし", "つたなし", "かたくななり", "をこなり", "おとなし"],
+    ["おろかなり", "なのめなり", "おぼろけなり", "むげなり", "わりなし"],
+    ["うしろめたし", "うしろやすし", "こころもとなし"],
+    ["かく", "さ", "さながら", "かつ", "ことに", "なべて"],
+    ["うとし", "むつまし", "なつかし"]
+  ];
+  // ほぼ同じ意味で、並べると正解が2つになってしまう語の組。選択肢には並べない。
+  var TIGHT = [
+    ["いと", "いみじ", "いたし", "むげなり"],
+    ["くちをし", "あへなし", "ほいなし"],
+    ["つゆ", "さらに", "よに", "たえて", "おほかた", "ゆめ"],
+    ["うしろめたし", "おぼつかなし", "こころもとなし"],
+    ["こころづきなし", "めざまし", "ものし", "あいなし"],
+    ["わびし", "こころうし"],
+    ["けうとし", "むくつけし", "おどろおどろし"],
+    ["すずろなり", "そこはかとなし"],
+    ["やがて", "すなはち", "とみに", "にはかに"],
+    ["まうづ", "まゐる"],
+    ["きこゆ", "けいす", "そうす"],
+    ["のたまふ", "おほす"],
+    ["たまはる", "うけたまはる"],
+    ["しのぶ", "ねんず"],
+    ["やむごとなし", "あてなり"],
+    ["きよらなり", "うるはし"],
+    ["こころぐるし", "いとほし"],
+    ["いぶせし", "むつかし"],
+    ["わづらはし", "うるさし", "むつかし"],
+    ["まさなし", "わろし"],
+    ["びんなし", "ふびんなり"],
+    ["あした", "つとめて"],
+    ["はかばかし", "たのもし"],
+    ["をさをさし", "おとなし"],
+    ["あまた", "よろづ"],
+    ["なのめなり", "おろかなり"],
+    ["かたはらいたし", "はしたなし", "まばゆし", "やさし"],
+    ["しる", "しろしめす"]
+  ];
+  function tight(a, b) {
+    return TIGHT.some(function (g) { return g.indexOf(a) !== -1 && g.indexOf(b) !== -1; });
+  }
+  function similar(a, b) {
+    return SIMILAR.some(function (g) { return g.indexOf(a) !== -1 && g.indexOf(b) !== -1; });
+  }
+  function wordEligible(q) {
+    return q.line.indexOf("[[") !== -1 && q.w.indexOf("〜") === -1 && q.suffix === "ってことだね。";
+  }
+  // 「それは〜ってことだよね」形式の選択肢。先頭が正解。意味の近い語を優先して混ぜる。
+  function wordChoices(q) {
+    var lim = Math.max(q.s, rank);
+    var base = function (x) { return x.s <= lim && x.w !== q.w && x.w.indexOf("〜") === -1 && !tight(q.w, x.w); };
+    var picks = shuffle(Q.filter(function (x) { return base(x) && similar(q.w, x.w); })).slice(0, 2);
+    if (picks.length < 2) {
+      var far = shuffle(Q.filter(function (x) { return base(x) && !similar(q.w, x.w); }));
+      far.sort(function (x, y) { return (y.s === q.s) - (x.s === q.s); });
+      picks = picks.concat(far.slice(0, 2 - picks.length));
+    }
+    return [{ t: q.w, m: q.m }].concat(picks.map(function (x) { return { t: x.w, m: x.m }; }));
+  }
+
+  // じいの練習「単語→意味」の選択肢。先頭が正解。
+  function shortMeaning(x) { return typeof x.c[0] === "string" ? x.c[0] : x.m; }
+  function practiceMeanings(q) {
+    var lim = Math.max(q.s, rank), right = shortMeaning(q), seen = [right], picks = [];
+    var add = function (t) { if (picks.length < 2 && seen.indexOf(t) === -1) { picks.push(t); seen.push(t); } };
+    shuffle(Q.filter(function (x) { return x.s <= lim && x.w !== q.w && similar(q.w, x.w) && !tight(q.w, x.w); })).forEach(function (x) { add(shortMeaning(x)); });
+    shuffle(Q.filter(function (x) { return x.s <= lim && x.w !== q.w && !tight(q.w, x.w); })).forEach(function (x) { add(shortMeaning(x)); });
+    return [right].concat(picks);
+  }
+
+  // 語訳問題の選択肢。先頭が正解。意味の近い語の訳を優先して混ぜる。
+  function meaningChoices(q) {
+    if (typeof q.c[0] !== "string") return q.c;
+    var lim = Math.max(q.s, rank), seen = [q.c[0]], picks = [];
+    shuffle(Q.filter(function (x) {
+      return x.s <= lim && x.w !== q.w && similar(q.w, x.w) && !tight(q.w, x.w) && typeof x.c[0] === "string";
+    })).forEach(function (x) {
+      if (picks.length < 2 && seen.indexOf(x.c[0]) === -1) { picks.push(x.c[0]); seen.push(x.c[0]); }
+    });
+    q.c.slice(1).forEach(function (t) {
+      if (picks.length < 2 && seen.indexOf(t) === -1) { picks.push(t); seen.push(t); }
+    });
+    return [q.c[0]].concat(picks);
+  }
+
+  function buildProgress() {
+    var p = $("progress");
+    p.innerHTML = "";
+    for (var i = 0; i < order.length; i++) p.appendChild(document.createElement("i"));
+  }
+  function paintProgress() {
+    var segs = $("progress").children;
+    for (var i = 0; i < segs.length; i++) {
+      var cls = "";
+      if (i < results.length) cls = results[i] ? "ok" : "ng";
+      else if (i === idx) cls = "now";
+      segs[i].className = cls;
+    }
+  }
+  function paintMood() {
+    var pct = Math.max(0, Math.min(MOOD_MAX, mood));
+    $("gaugeFill").style.width = (pct / MOOD_MAX * 100) + "%";
+    $("moodNum").textContent = pct + " / " + MOOD_MAX;
+    $("gauge").className = "gauge" + (pct < MOOD_MAX * 0.3 ? " low" : "");
+    $("gauge").setAttribute("aria-valuenow", String(pct));
+    var c = $("combo");
+    c.textContent = combo >= 2 ? "COMBO ×" + combo : "";
+    c.className = "combo" + (combo >= 5 ? " hot" : "");
+  }
+
+  /* timer */
+  function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+  function startTimer() {
+    stopTimer();
+    if (mode !== "battle") return;
+    deadline = Date.now() + cfg.limit * 1000;
+    $("timer").className = "timer";
+    tick();
+    timerId = setInterval(tick, 100);
+  }
+  function tick() {
+    var rem = deadline - Date.now();
+    if (rem <= 0) {
+      $("tfill").style.width = "0%";
+      $("tnum").textContent = "0";
+      finish(false, true, null);
+      return;
+    }
+    $("tfill").style.width = Math.min(100, rem / (cfg.limit * 1000) * 100) + "%";
+    $("tnum").textContent = String(Math.ceil(rem / 1000));
+    $("timer").className = "timer" + (rem <= Math.min(5000, cfg.limit * 400) ? " low" : "");
+  }
+
+  function render() {
+    answered = false; hinted = false;
+    var q = order[idx];
+    current = q;
+    $("count").textContent = "第 " + (idx + 1) + " 問 / 全 " + order.length + " 問";
+    paintProgress();
+    paintMood();
+    actor.setAttribute("data-mood", mood < MOOD_MAX * 0.35 && mode === "battle" ? "a" : "n");
+    var pv = mode === "practice" ? variants[idx] : "";
+    wordMode = variants[idx] === "word";
+    $("line").innerHTML = pv === "def"
+      ? "「<mark>" + esc(q.w) + "</mark>」の意味は、なんじゃったかのう？"
+      : pv === "rev"
+        ? "「" + esc(q.m) + "」という意味の語は、なんじゃったかのう？"
+        : wordMode
+          ? esc(q.tr)
+          : esc(q.line).replace(/\[\[(.+?)\]\]/g, "<mark>$1</mark>");
+    $("trans").hidden = true;
+    $("reaction").hidden = true;
+    $("panel").hidden = true;
+    $("hint").hidden = false;
+    $("hint").textContent = (pv ? "例文を見る" : wordMode ? "選択肢の意味を見る" : "訳を見る") + (mode === "battle" ? "（制限時間 −" + cfg.hint + "秒）" : "");
+    $("prompt").textContent = pv === "def" ? "意味を返せ" : pv === "rev" ? "語を返せ" : wordMode ? "貴族の話が指す語を返せ" : (q.suffix === "だね。" ? "貴族の気持ちにあう言葉を返せ" : "黄色い語の意味を返せ");
+
+    var box = $("choices");
+    box.innerHTML = "";
+    var pre = "", suf = q.suffix;
+    if (pv === "def") suf = "という意味じゃ。";
+    else if (pv === "rev") suf = "じゃ。";
+    else if (wordMode) { pre = "それは"; suf = "ってことだよね。"; }
+    var opts = shuffle((pv === "def" ? practiceMeanings(q) : pv === "rev" || wordMode ? wordChoices(q) : meaningChoices(q)).map(function (c, i) {
+      var o = typeof c === "string" ? { t: c } : { t: c.t, m: c.m };
+      o.ok = i === 0;
+      return o;
+    }));
+    opts.forEach(function (o, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice";
+      b.dataset.ok = o.ok ? "1" : "0";
+      b.innerHTML =
+        '<span class="n">' + (i + 1) + '</span><span class="t">' + pre + '<b>「' + esc(o.t) + '」</b>' + esc(suf) +
+        (o.m ? '<span class="cm" hidden>訳：' + esc(o.m) + '</span>' : '') + '</span>';
+      b.addEventListener("click", function () { finish(b.dataset.ok === "1", false, b); });
+      box.appendChild(b);
+    });
+    startTimer();
+  }
+
+  function reveal() {
+    if (mode === "practice") {
+      $("transLabel").textContent = "例文";
+      $("transText").innerHTML = esc(current.line).replace(/\[\[(.+?)\]\]/g, "<mark>$1</mark>") + "<br>" + esc(current.tr);
+      $("trans").hidden = false;
+      if (!answered) return;   // 答える前は、選択肢の意味を見せない
+    } else if (!wordMode || answered) {
+      $("transLabel").textContent = "現代語訳";
+      $("transText").textContent = current.tr;
+      $("trans").hidden = false;
+    }
+    var cms = $("choices").querySelectorAll(".cm");
+    for (var i = 0; i < cms.length; i++) cms[i].hidden = false;
+  }
+
+  function useHint() {
+    if (answered || hinted) return;
+    hinted = true;
+    if (mode === "battle") deadline -= cfg.hint * 1000;
+    $("hint").hidden = true;
+    reveal();
+    if (mode === "battle") tick();
+  }
+
+  function paintPanelStar() {
+    var b = $("panelStar");
+    var on = isStarred(current.w);
+    b.setAttribute("aria-pressed", String(on));
+    b.textContent = on ? "★" : "☆";
+  }
+
+  function finish(good, timedOut, btn) {
+    if (answered) return;
+    answered = true;
+    stopTimer();
+    $("timer").className = "timer stopped";
+    var q = current;
+    if (wordMode) $("line").innerHTML = esc(q.line).replace(/\[\[(.+?)\]\]/g, "<mark>$1</mark>");
+
+    $("choices").querySelectorAll(".choice").forEach(function (b) {
+      b.disabled = true;
+      if (b.dataset.ok === "1") b.classList.add("correct");
+      else if (b === btn) b.classList.add("wrong");
+      else b.classList.add("dim");
+    });
+    $("hint").hidden = true;
+    results.push(good);
+
+    var delta = "";
+    if (good) score++;
+    if (mode === "battle") {
+      if (good) {
+        combo++;
+        var gain = COMBO_BASE + Math.min(combo, COMBO_CAP);
+        var before = mood;
+        mood = Math.min(MOOD_MAX, mood + gain);
+        delta = "機嫌 +" + (mood - before) + "（COMBO ×" + combo + "）";
+      } else {
+        combo = 0;
+        mood = Math.max(0, mood - cfg.penalty);
+        delta = (timedOut ? "時間切れ！ " : "") + "機嫌 −" + cfg.penalty + "　COMBO リセット";
+        if (mood <= 0) dead = true;
+      }
+    }
+    paintProgress();
+    paintMood();
+
+    var face = dead ? "a" : (good ? "h" : (mode === "battle" && mood < MOOD_MAX * 0.35 ? "a" : "w"));
+    actor.setAttribute("data-mood", face);
+    var line;
+    if (mode === "practice") line = pick(good ? JII_OK : JII_NG);
+    else if (dead) line = cfg.dead;
+    else line = pick(good ? cfg.ok : (timedOut ? cfg.late : cfg.ng));
+    $("reaction").textContent = line;
+    $("reaction").hidden = false;
+    reveal();
+
+    $("verdict").textContent = good ? "御意！ 正解" : (timedOut ? "時間切れ！" : "残念、不正解");
+    $("delta").textContent = mode === "battle" ? delta : (good ? "" : "練習なので機嫌は下がりません");
+    $("meaning").innerHTML = '<span class="w">' + esc(q.w) + '</span>' + kanjiHtml(q.w) + '<br>' + esc(q.m);
+    $("note").textContent = q.note;
+    paintPanelStar();
+    var last = idx + 1 >= order.length;
+    $("next").textContent = dead ? "沙汰を聞く" : (last ? "結果を見る" : "次の問いへ");
+    var panel = $("panel");
+    panel.hidden = false;
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    try { panel.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" }); } catch (e) {}
+  }
+
+  function next() {
+    if (dead || idx + 1 >= order.length) showResult();
+    else { idx++; render(); window.scrollTo(0, 0); }
+  }
+
+  function showResult() {
+    stopTimer();
+    var total = order.length;
+    var card = $("rankCard");
+    if (mode === "battle" && dead) {
+      card.className = "rank-card dead";
+      $("rankLabel").textContent = dispName(cfg, stageIdx) + "との戦い　沙汰";
+      $("rankName").textContent = "打ち首";
+      $("rankScore").textContent = "第 " + (idx + 1) + " 問で機嫌が尽き、正解 " + score + " 問";
+      var before = rank;
+      rank = Math.max(0, rank - 2);
+      saveRank();
+      $("rankMsg").textContent = "「" + cfg.dead + "」" + (before > rank ? "位が「" + LADDER[before] + "」から「" + LADDER[rank] + "」に下がった。" : "すでに無位じゃ。これ以上は下がらぬ。");
+    } else if (mode === "battle") {
+      if (rank === stageIdx && rank < LADDER.length - 1 && score === total) { rank++; saveRank(); promoted = true; }
+      card.className = "rank-card";
+      $("rankLabel").textContent = dispName(cfg, stageIdx) + "を退けた";
+      $("rankName").textContent = promoted ? "昇進" : "勝利";
+      $("rankScore").textContent = score + " / " + total + " 問正解";
+      $("rankMsg").textContent = promoted
+        ? "位が「" + LADDER[rank] + "」に上がった。" + (cfg.win || "") + (stageIdx + 1 < STAGES.length ? "次は「" + dispName(STAGES[stageIdx + 1], stageIdx + 1) + "」に挑める。" : "ついに最高位じゃ。")
+        : (rank === stageIdx ? "全問正解ではないので昇進はならぬ。もう一度挑むがよい。" : "すでに退けた相手じゃ。位はそのまま。");
+    } else {
+      card.className = "rank-card practice";
+      $("rankLabel").textContent = "練習終了";
+      $("rankName").textContent = score === total ? "全問正解" : score + " 問正解";
+      $("rankScore").textContent = score + " / " + total + " 問正解";
+      $("rankMsg").textContent = score === total ? "この編成はすべて身についておるぞ。" : "間違えた語をもう一度練習するとよいぞい。";
+    }
+    var box = $("reviewBox");
+    box.innerHTML = "";
+    var missed = [];
+    for (var i = 0; i < results.length; i++) if (!results[i]) missed.push(order[i]);
+    if (!missed.length) {
+      box.innerHTML = '<p class="perfect">間違えた語はなし。全問正解じゃ。</p>';
+    } else {
+      var ul = document.createElement("ul");
+      ul.className = "review";
+      missed.forEach(function (q) {
+        ul.appendChild(wordRow(q, function (btn) {
+          toggleStar(q.w);
+          var on = isStarred(q.w);
+          btn.setAttribute("aria-pressed", String(on));
+          btn.textContent = on ? "★" : "☆";
+        }));
+      });
+      box.appendChild(ul);
+    }
+    $("again").textContent = mode === "battle" && !dead && promoted && stageIdx + 1 < STAGES.length ? "次の貴族に挑む" : "もう一度";
+    if (mode === "battle" && player) { player.correctTotal = (player.correctTotal || 0) + score; queueSync(); }
+    show("result");
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if ($("quiz").hidden || answered) return;
+    var n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 3) {
+      var b = $("choices").children[n - 1];
+      if (b) b.click();
+    }
+  });
+  $("openPractice").addEventListener("click", function () { renderPractice(); show("practice"); });
+  $("practiceBack").addEventListener("click", function () { renderHome(); show("home"); });
+  $("openBook").addEventListener("click", function () { renderBook(); show("book"); });
+  $("openStages").addEventListener("click", function () { renderHome(); show("stages"); });
+  $("stagesBack").addEventListener("click", function () { renderHome(); show("home"); });
+  $("bookBack").addEventListener("click", function () { renderHome(); show("home"); });
+  $("hint").addEventListener("click", useHint);
+  $("next").addEventListener("click", next);
+  $("panelStar").addEventListener("click", function () { toggleStar(current.w); });
+  $("back").addEventListener("click", function () { stopTimer(); renderHome(); show("home"); });
+  $("again").addEventListener("click", function () {
+    if (mode === "battle" && !dead && promoted && stageIdx + 1 < STAGES.length) start("battle", stageIdx + 1);
+    else start(mode, stageIdx);
+  });
+  $("toHome").addEventListener("click", function () { renderHome(); show("home"); });
+
+  /* ---------- online: name + 合言葉 login, shared ranking (db capability) ---------- */
+  var LOGIN_KEY = "kobun-login";
+  var dbApi = null, player = null, rankDocs = null, syncTimer = null, pushing = false, pushAgain = false;
+
+  async function sha(text) {
+    var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+  }
+  function playerRef(key) { return dbApi.collection("players").doc(key); }
+  function scoreOf(r, total) { return r * 1000000 + Math.min(total || 0, 999999); }
+  function saveLocalOnly() {
+    try {
+      localStorage.setItem(STAR_KEY, JSON.stringify(stars));
+      localStorage.setItem(RANK_KEY, String(rank));
+      localStorage.setItem(SLOT_KEY, JSON.stringify(slots));
+      localStorage.setItem(MET_KEY, JSON.stringify(met));
+    } catch (e) {}
+  }
+  function setSync(t) { $("syncNote").textContent = t; }
+
+  function queueSync() {
+    if (!player || !dbApi) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(pushPlayer, 600);
+  }
+  async function pushPlayer() {
+    if (!player || !dbApi) return;
+    if (pushing) { pushAgain = true; return; }
+    pushing = true;
+    if (player.lastRank !== rank) { player.rankAt = Date.now(); player.lastRank = rank; }
+    try {
+      await playerRef(player.key).update({
+        rank: rank, stars: stars.slice(), slot: slots[0], met: met.slice(), correctTotal: player.correctTotal || 0,
+        score: scoreOf(rank, player.correctTotal), rankAt: player.rankAt, updated: Date.now()
+      });
+      setSync("記録を保存しました");
+    } catch (e) {
+      setSync(e && e.code === "invalid_argument" ? "この共有設定では記録を保存できません" : "記録を保存できませんでした");
+    }
+    pushing = false;
+    if (pushAgain) { pushAgain = false; pushPlayer(); }
+  }
+
+  function renderAccount() {
+    var ok = !!dbApi;
+    $("accUnavailable").hidden = ok;
+    $("loginForm").hidden = !ok || !!player;
+    $("loggedIn").hidden = !ok || !player;
+    if (player) $("accName").textContent = player.name;
+    if (!player) closeDelete();
+    renderStatus();
+  }
+
+  function applyPlayer(d, key) {
+    rank = Math.max(0, Math.min(LADDER.length - 1, parseInt(d.rank, 10) || 0));
+    stars = Array.isArray(d.stars) ? d.stars.filter(function (w) { return typeof w === "string"; }) : [];
+    var sl = d.slot && SLOT_TYPES.indexOf(d.slot.type) !== -1 ? d.slot : { type: "star", ch: 0 };
+    slots = [{ type: sl.type, ch: typeof sl.ch === "number" ? sl.ch : 0 }];
+    met = Array.isArray(d.met) ? d.met.filter(function (n) { return typeof n === "number"; }) : [];
+    player = { key: key, name: String(d.name || ""), correctTotal: d.correctTotal || 0, rankAt: d.rankAt || Date.now(), lastRank: rank };
+    saveLocalOnly();
+  }
+
+  async function login(name, pass) {
+    var msg = $("loginMsg");
+    msg.textContent = "";
+    name = (name || "").normalize("NFKC").trim();
+    if (!name || name.length > 12) { msg.textContent = "名前は1〜12文字で入れてください。"; return; }
+    if (!pass || pass.length < 4 || pass.length > 32) { msg.textContent = "合言葉は4〜32文字で入れてください。"; return; }
+    $("loginBtn").disabled = true;
+    $("accNotice").textContent = "";
+    try {
+      var key = "p" + (await sha("kobun-name:" + name)).slice(0, 32);
+      var ph = await sha("kobun-pass:" + key + ":" + pass);
+      var ref = playerRef(key);
+      try { await ref.acquire({ holder: key + Math.random().toString(36).slice(2), ttlMs: 5000 }); } catch (e) {}
+      var snap = await ref.get();
+      if (snap.exists) {
+        var d = snap.data();
+        if (d.pass !== ph) { msg.textContent = "この名前はすでに使われています。合言葉が違います。"; return; }
+        applyPlayer(d, key);
+      } else {
+        var now = Date.now();
+        var body = { name: name, pass: ph, rank: rank, stars: stars.slice(), slot: slots[0], met: met.slice(), correctTotal: 0,
+          score: scoreOf(rank, 0), rankAt: now, created: now, updated: now };
+        try { await ref.set(body); }
+        catch (e) {
+          msg.textContent = e && e.code === "invalid_argument"
+            ? "この共有設定では登録できません。共有した人に「Contributor（使える）」以上にしてもらってください。"
+            : "登録できませんでした。少し待ってからもう一度お試しください。";
+          return;
+        }
+        applyPlayer(body, key);
+      }
+      try { localStorage.setItem(LOGIN_KEY, JSON.stringify({ key: key, ph: ph })); } catch (e) {}
+      $("loginPass").value = "";
+      setSync("");
+      renderAccount();
+      renderHome();
+    } catch (e) {
+      msg.textContent = "ログインできませんでした。少し待ってからもう一度お試しください。";
+    } finally {
+      $("loginBtn").disabled = false;
+    }
+  }
+
+  function openDelete() {
+    $("deleteBox").hidden = false;
+    $("deleteOpen").setAttribute("aria-expanded", "true");
+    $("delMsg").textContent = "";
+    $("delPass").focus();
+  }
+  function closeDelete() {
+    $("deleteBox").hidden = true;
+    $("deleteOpen").setAttribute("aria-expanded", "false");
+    $("delPass").value = "";
+    $("delMsg").textContent = "";
+  }
+  async function deleteAccount() {
+    var msg = $("delMsg");
+    msg.textContent = "";
+    if (!player || !dbApi) return;
+    var pass = $("delPass").value;
+    if (!pass) { msg.textContent = "合言葉を入れてください。"; return; }
+    $("deleteDo").disabled = true;
+    try {
+      var ph = await sha("kobun-pass:" + player.key + ":" + pass);
+      var ref = playerRef(player.key);
+      var snap = await ref.get();
+      if (snap.exists && snap.data().pass !== ph) { msg.textContent = "合言葉が違います。"; return; }
+      clearTimeout(syncTimer);
+      if (snap.exists) await ref.delete();
+      var name = player.name;
+      logout();
+      $("accNotice").textContent = "「" + name + "」のアカウントを削除しました。";
+    } catch (e) {
+      msg.textContent = e && e.code === "invalid_argument"
+        ? "この共有設定では削除できません。共有した人に相談してください。"
+        : "削除できませんでした。少し待ってからもう一度お試しください。";
+    } finally {
+      $("deleteDo").disabled = false;
+    }
+  }
+
+  function logout() {
+    player = null;
+    clearTimeout(syncTimer);
+    try { localStorage.removeItem(LOGIN_KEY); } catch (e) {}
+    // この端末の進み具合はその人の記録なので、ログアウトしたら初めの状態に戻す
+    rank = 0; stars = []; slots = [{ type: "star", ch: 0 }]; met = [];
+    saveLocalOnly();
+    renderAccount();
+    renderHome();
+    renderRanking();
+  }
+
+  async function autoLogin() {
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(LOGIN_KEY) || "null"); } catch (e) {}
+    if (!saved || typeof saved.key !== "string" || !/^p[0-9a-f]{32}$/.test(saved.key)) return;
+    try {
+      var snap = await playerRef(saved.key).get();
+      if (snap.exists && snap.data().pass === saved.ph) { applyPlayer(snap.data(), saved.key); renderAccount(); renderHome(); }
+    } catch (e) {}
+  }
+
+  function rankRows() {
+    return (rankDocs || []).map(function (d) { return { id: d.id, v: d.data() }; })
+      .filter(function (r) { return r.v && typeof r.v.name === "string"; })
+      .sort(function (a, b) { return (b.v.score || 0) - (a.v.score || 0) || (a.v.rankAt || 0) - (b.v.rankAt || 0); });
+  }
+
+  function renderStatus() {
+    $("stName").textContent = player ? player.name : "ゲスト（未ログイン）";
+    $("stRank").textContent = LADDER[rank];
+    var pos = $("stPos"), top = $("stTop3");
+    top.innerHTML = "";
+    if (!dbApi) { pos.textContent = "ランキングは、claude.ai にサインインして開くと使えます。"; $("openRanking").hidden = true; return; }
+    $("openRanking").hidden = false;
+    if (!rankDocs) { pos.textContent = "ランキングを読み込み中…"; return; }
+    var rows = rankRows();
+    var mine = player ? rows.findIndex(function (r) { return r.id === player.key; }) : -1;
+    pos.textContent = "";
+    if (mine >= 0) {
+      pos.appendChild(document.createTextNode("あなたは "));
+      var b = document.createElement("b"); b.textContent = (mine + 1) + "位"; pos.appendChild(b);
+      pos.appendChild(document.createTextNode("　／ " + rows.length + "人中"));
+    } else {
+      pos.textContent = player ? "記録を保存すると、ランキングに載ります。" : rows.length ? "ログインすると、ランキングに載ります。" : "まだ誰も登録していません。一番乗りしよう。";
+    }
+    rows.slice(0, 3).forEach(function (r, i) {
+      var li = document.createElement("li");
+      if (i === mine) li.className = "me";
+      [["no", String(i + 1)], ["nm", r.v.name], ["rk", LADDER[Math.max(0, Math.min(LADDER.length - 1, r.v.rank | 0))]]].forEach(function (c) {
+        var sp = document.createElement("span"); sp.className = c[0]; sp.textContent = c[1]; li.appendChild(sp);
+      });
+      top.appendChild(li);
+    });
+  }
+
+  function renderRanking() {
+    var note = $("rankNote"), ol = $("rankList");
+    ol.innerHTML = "";
+    if (!dbApi) { note.textContent = "この表示ではランキングを使えません。claude.ai にサインインして開くと見られます。"; return; }
+    if (!rankDocs) return;
+    var rows = rankDocs.map(function (d) { return { id: d.id, v: d.data() }; })
+      .filter(function (r) { return r.v && typeof r.v.name === "string"; })
+      .sort(function (a, b) { return (b.v.score || 0) - (a.v.score || 0) || (a.v.rankAt || 0) - (b.v.rankAt || 0); });
+    note.textContent = rows.length ? "位が同じなら、貴族戦の総正解数が多い方が上。それも同じなら、先にその位に着いた方が上。" : "まだ誰も登録していません。ホームでログインすると載ります。";
+    rows.forEach(function (r, i) {
+      var li = document.createElement("li");
+      li.className = "rankrow" + (player && r.id === player.key ? " me" : "");
+      var cells = [["no", String(i + 1)], ["nm", r.v.name], ["rk", LADDER[Math.max(0, Math.min(LADDER.length - 1, r.v.rank | 0))]], ["ct", "正解 " + (r.v.correctTotal | 0)]];
+      cells.forEach(function (c) { var sp = document.createElement("span"); sp.className = c[0]; sp.textContent = c[1]; li.appendChild(sp); });
+      ol.appendChild(li);
+    });
+  }
+
+  function initOnline() {
+    renderAccount();
+    var c = window.claude;
+    if (!c || typeof c.use !== "function") { $("accUnavailable").textContent = "この表示ではログインとランキングを使えません。"; return; }
+    c.use("db").then(function (db) {
+      if (!db) { $("accUnavailable").textContent = "ログインとランキングは、claude.ai にサインインして開くと使えます。"; return; }
+      dbApi = db;
+      renderAccount();
+      autoLogin();
+      var loadTimer = setTimeout(function () {
+        if (!rankDocs) $("rankNote").textContent = "ランキングをまだ読み込めません。通信状態を確かめてください。";
+      }, 10000);
+      db.collection("players").orderBy("score", "desc").limit(50).onSnapshot(function (snap) {
+        if (!snap.metadata.fromCache) clearTimeout(loadTimer);
+        rankDocs = snap.docs;
+        renderRanking();
+        renderStatus();
+      }, function () {
+        clearTimeout(loadTimer);
+        $("rankNote").textContent = "ランキングを読み込めませんでした。";
+      });
+    }).catch(function () { $("accUnavailable").textContent = "ログインとランキングを使えません。"; });
+  }
+
+  $("loginForm").addEventListener("submit", function (e) { e.preventDefault(); login($("loginName").value, $("loginPass").value); });
+  $("logoutBtn").addEventListener("click", logout);
+  $("deleteOpen").addEventListener("click", function () { if ($("deleteBox").hidden) openDelete(); else closeDelete(); });
+  $("deleteCancel").addEventListener("click", closeDelete);
+  $("deleteDo").addEventListener("click", deleteAccount);
+  $("delPass").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); deleteAccount(); } });
+  $("openRanking").addEventListener("click", function () { renderRanking(); show("ranking"); });
+  $("rankingBack").addEventListener("click", function () { renderHome(); show("home"); });
+
+  stars = loadStars();
+  slots = loadSlots();
+  met = loadMet();
+  rank = loadRank();
+  renderHome();
+  show("home");
+  initOnline();
+})();
+</script>
+</body>
+</html>
