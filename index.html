@@ -3980,10 +3980,28 @@ body.has-tabs #tabs { display: flex; }
   function auth(extra) { var o = { p_id: player.key, p_ph: player.ph }; for (var k in extra) o[k] = extra[k]; return o; }
 
   /* 国の名前は「(リーダーの名前)の国」（リーダー＝領地がいちばん多い人）にする */
+  var idName = {}, oldName = {};
+  function fixWar(w) {
+    if (!w || typeof w !== "object") return;
+    if (w.att_nation != null && idName[w.att_nation]) w.att_name = idName[w.att_nation];
+    if (w.def_nation != null && idName[w.def_nation]) w.def_name = idName[w.def_nation];
+  }
   function nameNations() {
-    function nm(n) { var ld = leaderOf(n && n.members); if (ld) n.name = memName(ld) + "の国"; }
+    function nm(n) {
+      if (!n) return;
+      var ld = leaderOf(n.members);
+      if (ld) { oldName[n.name] = memName(ld) + "の国"; n.name = memName(ld) + "の国"; }
+      idName[n.id] = n.name;
+    }
     if (world && world.nations) world.nations.forEach(nm);
     if (meInfo && meInfo.nation) nm(meInfo.nation);
+    if (meInfo) {
+      (meInfo.wars || []).forEach(fixWar);
+      (meInfo.log || []).forEach(function (x) {
+        if (typeof x.t !== "string") return;
+        Object.keys(oldName).forEach(function (o) { if (o !== oldName[o]) x.t = x.t.split(o).join(oldName[o]); });
+      });
+    }
   }
   async function loadWorld() {
     try { if (!landMask) landMask = await rpc("kb_land_mask", {}); world = await rpc("kb_world", {}); nameNations(); return true; }
@@ -4578,7 +4596,9 @@ body.has-tabs #tabs { display: flex; }
         try { var j = await r.json(); why = j && (j.message || j.hint || "") || ""; } catch (e2) {}
         throw new Error("http " + r.status + (why ? " " + String(why).slice(0, 80) : ""));
       }
-      return await r.json();
+      var jr = await r.json();
+      if (jr && jr.war) fixWar(jr.war); else fixWar(jr);
+      return jr;
     } finally { clearTimeout(tm); }
   }
 
