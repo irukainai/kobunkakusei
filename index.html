@@ -3376,8 +3376,27 @@ body.has-tabs #tabs { display: flex; }
     ["かたはらいたし", "はしたなし", "まばゆし", "やさし"],
     ["しる", "しろしめす"]
   ];
+  // 訳が同じ・ほぼ同じ語（「かわいらしい」が両方に入っている等）は、選択肢に並べない
+  var ATOMS = null;
+  function atomsOf(w) {
+    if (!ATOMS) {
+      ATOMS = {};
+      Q.forEach(function (q) {
+        var set = [];
+        [q.m, typeof q.c[0] === "string" ? q.c[0] : q.c[0].t].forEach(function (t) {
+          String(t).split(/[・／、\/（）()〜\s]+/).forEach(function (x) { x = x.replace(/。/g, ""); if (x.length >= 2) set.push(x); });
+        });
+        ATOMS[q.w] = set;
+      });
+    }
+    return ATOMS[w] || [];
+  }
+  function sameMeaning(a, b) {
+    var A = atomsOf(a), B = atomsOf(b);
+    return A.some(function (x) { return B.some(function (y) { return x === y || (Math.min(x.length, y.length) >= 3 && (x.indexOf(y) !== -1 || y.indexOf(x) !== -1)); }); });
+  }
   function tight(a, b) {
-    return TIGHT.some(function (g) { return g.indexOf(a) !== -1 && g.indexOf(b) !== -1; });
+    return sameMeaning(a, b) || TIGHT.some(function (g) { return g.indexOf(a) !== -1 && g.indexOf(b) !== -1; });
   }
   function similar(a, b) {
     return SIMILAR.some(function (g) { return g.indexOf(a) !== -1 && g.indexOf(b) !== -1; });
