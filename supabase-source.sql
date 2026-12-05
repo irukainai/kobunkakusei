@@ -65,10 +65,6 @@ $$;
 -- 地図は 190×126 のマス目。マス番号 i = y*190 + x。
 
 create table if not exists public.kb_land (i int primary key);     -- 陸地のマス
-insert into public.kb_land(i)
-select y*190 + x from generate_series(0,189) x, generate_series(0,125) y
- where power((x-94.5)/85.0,2) + power((y-62.5)/55.0,2) + 0.12*sin(x*0.174) + 0.12*cos(y*0.22) + 0.08*sin((x+y)*0.142) < 1.0
-on conflict do nothing;
 
 create table if not exists public.kb_nations (
   id bigserial primary key, name text not null, cap int, delta int not null default 0,
@@ -102,6 +98,18 @@ create table if not exists public.kb_wars (
   winner text, loot int not null default 0,
   created_at timestamptz not null default now(), finished_at timestamptz
 );
+-- 地図の形を変えたとき（古い60×40の陸地が残っている場合）は、国と地図を作り直す。国は、次にログインしたときに自動で作られる
+do $$ begin
+  if coalesce((select max(i) from kb_land), 0) < 2400 then
+    delete from kb_wars; delete from kb_nations; delete from kb_land;
+    update kb_players set nation_id = null;
+  end if;
+end $$;
+insert into public.kb_land(i)
+select y*190 + x from generate_series(0,189) x, generate_series(0,125) y
+ where power((x-94.5)/85.0,2) + power((y-62.5)/55.0,2) + 0.12*sin(x*0.174) + 0.12*cos(y*0.22) + 0.08*sin((x+y)*0.142) < 1.0
+on conflict do nothing;
+
 alter table public.kb_nations enable row level security;
 alter table public.kb_cells   enable row level security;
 alter table public.kb_invites enable row level security;
@@ -230,7 +238,7 @@ begin
   select * into w from kb_wars where id = p_war for update;
   if not found or w.status <> 'live' then return; end if;
   if w.cur < 10 and w.pa < 6 and w.pb < 6 and clock_timestamp() > w.q_start + interval '12 seconds' then
-    update kb_wars set cur = cur + 1, q_start = clock_timestamp() + interval '1500 milliseconds' where id = p_war;
+    update kb_wars set cur = cur + 1, q_start = clock_timestamp() + interval '1.5 seconds' where id = p_war;
     select * into w from kb_wars where id = p_war;
   end if;
   if w.cur >= 10 or w.pa >= 6 or w.pb >= 6 then perform _kb_war_finish(p_war); end if;
@@ -446,7 +454,7 @@ begin
     select * into w from kb_wars where id = p_war;
     c := w.ans -> w.cur;
     if p_ok or ((c ->> 'a')::boolean and (c ->> 'b')::boolean) then
-      update kb_wars set cur = cur + 1, q_start = clock_timestamp() + interval '1500 milliseconds' where id = p_war;
+      update kb_wars set cur = cur + 1, q_start = clock_timestamp() + interval '1.5 seconds' where id = p_war;
     end if;
   end if;
   perform _kb_war_tick(p_war);

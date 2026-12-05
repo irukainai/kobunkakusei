@@ -14,7 +14,7 @@ for i in range(0, len(parts), 2):
     c = re.sub(r'\s+', ' ', c)
     parts[i] = c
 m = "'".join(parts)
-for a, b in [('_kb_ensure_nation','_kb_en'),('_kb_war_expire','_kb_ex'),('_kb_war_finish','_kb_wf'),('_kb_war_view','_kb_wv'),('_kb_rebalance','_kb_rb'),('_kb_new_nation','_kb_nn'),('_kb_war_tick','_kb_wt')]:
+for a, b in [('_kb_ensure_nation','_kb_en'),('_kb_war_expire','_kb_ex'),('_kb_war_finish','_kb_wf'),('_kb_war_view','_kb_wv'),('_kb_rebalance','_kb_rb'),('_kb_new_nation','_kb_nn'),('_kb_war_tick','_kb_wt'),('_kb_bonus','_kb_bn'),('_kb_auth','_kb_au'),('_kb_prof','_kb_pf')]:
     m = m.replace(a, b)   # 内部用の関数名は短くする（貼り付け上限のため）
 m = m.replace('$$ ', '$$').replace(';create', ';\ncreate').replace(';do ', ';\ndo ')
 open('supabase-setup.sql', 'w', encoding='utf-8').write(m + '\n')
