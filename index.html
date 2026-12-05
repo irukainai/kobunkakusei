@@ -436,6 +436,16 @@ h1 span { color: var(--purple); }
 .rankrow.me .rk { color: var(--on-gold); }
 .rankrow .ct { font-size: .85rem; font-weight: 900; text-align: right; }
 .rank-note { margin: 0 0 12px; font-size: .88rem; }
+.loginhint { display: grid; gap: 6px; justify-items: start; background: #FFF6D6; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 12px; margin-bottom: 12px; color: #1B1030; }
+.loginhint[hidden] { display: none; } .loginhint b { font-size: 1.05rem; } .loginhint span { font-size: .85rem; font-weight: 700; }
+.howto { margin: 0 0 12px; }
+.intro { position: fixed; inset: 0; z-index: 200; background: rgba(20, 10, 40, .7); display: flex; align-items: center; justify-content: center; padding: 14px; }
+.intro[hidden] { display: none; }
+.intro-card { background: var(--paper); color: var(--ink); border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); max-width: 460px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 16px; }
+.intro-card h2 { margin: 0 0 10px; font-size: 1.2rem; }
+.intro-card ul { margin: 0 0 10px; padding-left: 0; list-style: none; display: grid; gap: 8px; font-size: .9rem; line-height: 1.55; }
+.intro-login { font-weight: 900; margin: 6px 0 10px; }
+.intro-btns { display: grid; gap: 8px; } .intro-btns .wbtn { padding: 10px 12px; font-size: 1rem; }
 .seg.rk-seg { grid-template-columns: repeat(4, 1fr); margin-bottom: 10px; }
 .rankrow .big { font-family: var(--f-display); font-size: 1.15rem; text-align: right; }
 .rankrow .sub { grid-column: 2 / -1; font-size: .72rem; font-weight: 700; opacity: .8; margin-top: -4px; }
@@ -563,7 +573,12 @@ body.has-tabs #tabs { display: flex; }
 
   <!-- HOME -->
   <section id="home">
-    <p class="acc-note" id="homeLoginHint"></p>
+    <div class="loginhint" id="homeLoginHint" hidden>
+      <b>🔑 ログインして、記録を残そう</b>
+      <span>ランキングと天下取りに参加できます。名前と合言葉だけでOK。</span>
+      <button type="button" class="wbtn" id="hintLogin">ログインする</button>
+    </div>
+    <p class="howto"><button type="button" class="wbtn sub" id="openIntro">📖 遊び方・ルールを見る</button></p>
     <p class="rules">貴族戦は制限時間つき。始めたら途中でやめられません。間違えると機嫌が下がり、0になると打ち首になり、位が2つ下がります。正解を重ねると COMBO で機嫌が戻ります。貴族を全問正解で退けると自分の位が上がり、次の貴族に挑めます。</p>
 
     <h2 class="home-h">バトル</h2>
@@ -1013,6 +1028,25 @@ body.has-tabs #tabs { display: flex; }
     <button class="again" id="again" type="button">もう一度</button>
     <button class="home-btn" id="toHome" type="button">ホームへ</button>
   </section>
+</div>
+
+<div class="intro" id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="introT">
+  <div class="intro-card">
+    <h2 id="introT">古文単語 御前問答へ、ようこそ</h2>
+    <ul>
+      <li><b>⚔ 貴族戦</b>　貴族の出す古文単語の問題に答えます。間違えると機嫌が下がり、0で打ち首（位が2つ下がります）。全問正解で貴族を退けると昇進です。</li>
+      <li><b>📖 じいと特訓・📈 忘却曲線</b>　単語を練習し、忘れかけの単語は忘却曲線で復習できます。</li>
+      <li><b>🗺 天下取り</b>　正解100問ごとに10マス、貴族を初めて倒すと50マス（最後の3人は300マス）の領地が増えます。領地は、位が下がっても減りません。</li>
+      <li><b>🤝 同盟</b>　名前で誘って承諾されると、同じ国になって領地が合流します（8人まで）。</li>
+      <li><b>🛡 戦争</b>　リアルタイム戦は早押し。非同期戦は60秒で何問正解できるかの勝負（間違えると20秒減る）。勝つと相手の領地の30%がもらえます。挑まれたら24時間以内に受けないと不戦敗です。</li>
+      <li><b>👑 ランキング</b>　個人は領地・位・総正解数・習得率で、国は領地で競います。</li>
+    </ul>
+    <p class="intro-login">ログインすると、記録が残り、ランキングと天下取りに参加できます。</p>
+    <div class="intro-btns">
+      <button type="button" class="wbtn" id="introLogin">ログインしてはじめる</button>
+      <button type="button" class="wbtn sub" id="introClose">まずは見てみる</button>
+    </div>
+  </div>
 </div>
 
 <nav id="tabs" aria-label="メニュー">
@@ -3194,7 +3228,7 @@ body.has-tabs #tabs { display: flex; }
 
     updateTabBadge();
     var hint = $("homeLoginHint");
-    hint.textContent = (!player && dbApi) ? "下の「アカウント」タブでログインすると、ランキングと天下取りに参加できます。" : "";
+    hint.hidden = !(!player && dbApi);
     var nd = dueWords().length, nm = Object.keys(mem).length;
     $("dueSub").textContent = nd ? "定着度75%未満の単語が " + nd + " 語。いま復習すると忘れにくい。" : (nm ? "いま忘れかけの単語はありません。" : "解いた単語がまだありません。");
     $("openDue").disabled = !nd;
@@ -4410,6 +4444,13 @@ body.has-tabs #tabs { display: flex; }
   }
 
   document.addEventListener("click", function () { if (player && !window.__askedN) { window.__askedN = 1; askNotify(); } });
+  var INTRO_KEY = "kobun-intro-done";
+  function closeIntro() { $("intro").hidden = true; try { localStorage.setItem(INTRO_KEY, "1"); } catch (e) {} }
+  $("openIntro").addEventListener("click", function () { $("introLogin").hidden = !!player; $("intro").hidden = false; });
+  $("introClose").addEventListener("click", closeIntro);
+  $("introLogin").addEventListener("click", function () { closeIntro(); openTab("account"); setTimeout(function () { var f = $("loginName"); if (f) f.focus(); }, 50); });
+  $("hintLogin").addEventListener("click", function () { openTab("account"); setTimeout(function () { var f = $("loginName"); if (f) f.focus(); }, 50); });
+  (function () { var seen = false, saved = false; try { seen = !!localStorage.getItem(INTRO_KEY); saved = !!localStorage.getItem(LOGIN_KEY); } catch (e) {} if (!seen && !saved) $("intro").hidden = false; })();
   async function autoLogin() {
     var saved = null;
     try { saved = JSON.parse(localStorage.getItem(LOGIN_KEY) || "null"); } catch (e) {}
@@ -4498,7 +4539,7 @@ body.has-tabs #tabs { display: flex; }
   async function initOnline() {
     renderAccount();
     if (!await loadRanking()) { $("accUnavailable").textContent = "ログインとランキングを使えません。通信状態を確かめてください。（" + lastErr + "）"; $("rankNote").textContent = "ランキングを読み込めませんでした。"; return; }
-    dbApi = true;
+    dbApi = true; renderHome();
     renderAccount();
     renderRanking();
     autoLogin();
