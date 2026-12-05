@@ -3878,7 +3878,7 @@ body.has-tabs #tabs { display: flex; }
 
   /* ---------- 天下取り：地図・同盟・戦争 ---------- */
   var MAP_W = 190, MAP_H = 126, CELL = 4, WAR_NQ = 10, WAR_MS = 12000, TA_MS = 60000, TA_PEN = 20000;
-  var landMask = null, world = null, meInfo = null, selNation = null, ownArr = [], warCtx = null, worldMsgT = 0;
+  var tapMem = null, landMask = null, world = null, meInfo = null, selNation = null, ownArr = [], warCtx = null, worldMsgT = 0;
   function hueOf(id) { return (id * 137) % 360; }
   function nationColor(id, l) { return "hsl(" + hueOf(id) + ",65%," + (l || 56) + "%)"; }
   function myNationId() { return meInfo && meInfo.nation ? meInfo.nation.id : null; }
@@ -4002,6 +4002,31 @@ body.has-tabs #tabs { display: flex; }
     el.textContent = (att ? "⚔ 攻撃を受けています！　" : "") + (inv ? "同盟の誘いが " + inv + " 件。　" : "") + "あなたの国：" + meInfo.nation.name + "（" + meInfo.nation.cells + "マス）";
   }
 
+  /* 国のなかの「誰の領域か」：各メンバーの持ち分（マス）に応じて、首都のまわりを扇形に分ける */
+  function regions() {
+    if (!world) return null;
+    if (world._reg) return world._reg;
+    var byN = {}, reg = { arr: new Int16Array(MAP_W * MAP_H).fill(-1), list: {} };
+    world.cells.forEach(function (c) { (byN[c[1]] = byN[c[1]] || []).push(c[0]); });
+    world.nations.forEach(function (n) {
+      var cl = byN[n.id] || [], ms = (n.members || []).slice().sort(function (a, b) { return (b.c || 0) - (a.c || 0) || (memName(a) < memName(b) ? -1 : 1); });
+      if (!cl.length || !ms.length) return;
+      var total = cl.length, sum = ms.reduce(function (a, m) { return a + (m.c || 0); }, 0), cnt = ms.map(function (m) { return sum ? total * (m.c || 0) / sum : total / ms.length; });
+      var fl = cnt.map(Math.floor), left = total - fl.reduce(function (a, b) { return a + b; }, 0);
+      cnt.map(function (v, k) { return [v - fl[k], k]; }).sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; }).forEach(function (o) { if (left > 0) { fl[o[1]]++; left--; } });
+      var cx = (n.cap != null ? n.cap % MAP_W : cl[0] % MAP_W), cy = (n.cap != null ? (n.cap / MAP_W) | 0 : (cl[0] / MAP_W) | 0);
+      var ord = cl.slice().sort(function (a, b) {
+        if (a === n.cap) return -1; if (b === n.cap) return 1;
+        var aa = Math.atan2((a / MAP_W | 0) - cy, a % MAP_W - cx), ab = Math.atan2((b / MAP_W | 0) - cy, b % MAP_W - cx);
+        return aa - ab || a - b;
+      });
+      var k = 0, used = 0, out = [];
+      ord.forEach(function (i, j) { while (k < ms.length - 1 && j >= used + fl[k]) { used += fl[k]; k++; } reg.arr[i] = k; });
+      ms.forEach(function (m, q) { out.push({ name: memName(m), n: fl[q], lead: q === 0 }); });
+      reg.list[n.id] = { names: ms.map(memName), info: out };
+    });
+    world._reg = reg; return reg;
+  }
   function drawMap() {
     var cv = $("mapCv"), g = cv.getContext("2d");
     g.fillStyle = "#9CC9E8"; g.fillRect(0, 0, cv.width, cv.height);
@@ -4009,11 +4034,13 @@ body.has-tabs #tabs { display: flex; }
     var mine = myNationId(), N = MAP_W * MAP_H, i, x, y;
     ownArr = new Array(N).fill(0);
     if (world) world.cells.forEach(function (c) { ownArr[c[0]] = c[1]; });
+    var rg = regions(), memArr = rg ? rg.arr : null;
     function land(j) { return j >= 0 && j < N && landMask.charAt(j) === "1"; }
     for (i = 0; i < N; i++) {
       if (!land(i)) continue;
       x = i % MAP_W; y = (i / MAP_W) | 0;
-      g.fillStyle = ownArr[i] ? nationColor(ownArr[i], ownArr[i] === mine ? 48 : 60) : "#E8DDB5";
+      var hot = tapMem && ownArr[i] === tapMem.nid && memArr && memArr[i] === tapMem.k;
+      g.fillStyle = ownArr[i] ? nationColor(ownArr[i], (ownArr[i] === mine ? 48 : 60) + (hot ? 14 : 0)) : "#E8DDB5";
       g.fillRect(x * CELL, y * CELL, CELL, CELL);
     }
     function edge(x1, y1, x2, y2, col, w) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
@@ -4028,7 +4055,7 @@ body.has-tabs #tabs { display: flex; }
         else if (ownArr[n[0]] !== ownArr[i]) {
           var sel = selNation && (ownArr[i] === selNation || ownArr[n[0]] === selNation);
           edge(n[1], n[2], n[3], n[4], sel ? "#F2B705" : "rgba(30,15,50,.55)", sel ? 2 : 1);
-        }
+        } else if (ownArr[i] && memArr && memArr[n[0]] !== memArr[i]) edge(n[1], n[2], n[3], n[4], "rgba(255,255,255,.9)", 1.1);   // 同じ国のなかの、メンバーごとの境界
       });
     }
     if (world) {
@@ -4047,6 +4074,21 @@ body.has-tabs #tabs { display: flex; }
           g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.9)"; g.strokeText(t, lx, ly);
           g.fillStyle = n.id === mine ? "#5B33B0" : "#1B1030"; g.fillText(t, lx, ly);
         }
+      });
+      // メンバーごとの領域の名前
+      var mx = {}, my = {}, mc = {};
+      if (rg) world.cells.forEach(function (c) { var k = c[1] + ":" + rg.arr[c[0]]; mx[k] = (mx[k] || 0) + c[0] % MAP_W; my[k] = (my[k] || 0) + ((c[0] / MAP_W) | 0); mc[k] = (mc[k] || 0) + 1; });
+      g.font = "bold 9px sans-serif";
+      world.nations.forEach(function (n) {
+        var L = rg && rg.list[n.id]; if (!L || L.names.length < 2) return;
+        var nlx = sx[n.id] / cn[n.id] * CELL, nly = sy[n.id] / cn[n.id] * CELL + 8;
+        L.names.forEach(function (nm, q) {
+          var k = n.id + ":" + q; if ((mc[k] || 0) < 10) return;
+          var lx = mx[k] / mc[k] * CELL + CELL / 2, ly = my[k] / mc[k] * CELL + CELL / 2;
+          if ((cn[n.id] || 0) >= 20 && Math.abs(lx - nlx) < 30 && Math.abs(ly - nly) < 9) ly += 11;
+          g.lineWidth = 2.5; g.strokeStyle = "rgba(255,255,255,.92)"; g.strokeText(nm, lx, ly);
+          g.fillStyle = "#1B1030"; g.fillText(nm, lx, ly);
+        });
       });
     }
   }
@@ -4068,6 +4110,9 @@ body.has-tabs #tabs { display: flex; }
     t.appendChild(document.createTextNode("　" + n.cells + "マス・正解 " + n.solved + "問"));
     box.appendChild(t);
     var ld = leaderOf(n.members); if (ld) box.appendChild(el("div", "", "👑 リーダー：" + memName(ld) + "（領地がいちばん多い人）"));
+    var rg = regions(), L = rg && rg.list[n.id];
+    if (L && L.info.length > 1) box.appendChild(el("div", "", "領域の内訳（白い線が境界）：" + L.info.map(function (o) { return (o.lead ? "👑" : "") + o.name + " " + o.n + "マス"; }).join("　")));
+    if (tapMem && tapMem.nid === n.id && L) box.appendChild(el("div", "", "タップした場所：" + L.names[tapMem.k] + " の領域"));
     box.appendChild(el("div", "", "メンバー：" + (n.members || []).map(function (m) { return dot(m.a) + mname(n.members, m) + "（" + agoTxt(m.a) + "）"; }).join("、")));
     var mine = n.id === myNationId();
     if (mine) box.appendChild(el("div", "", "あなたの国です。"));
@@ -4163,7 +4208,7 @@ body.has-tabs #tabs { display: flex; }
       mid.appendChild(ms);
       var ct = el("div", "ncells"); ct.appendChild(el("b", "", String(n.cells))); ct.appendChild(el("small", "", "マス"));
       li.appendChild(medal); li.appendChild(mid); li.appendChild(ct);
-      li.addEventListener("click", function () { selNation = n.id; renderMapInfo(); drawMap(); $("mapCv").scrollIntoView({ behavior: "smooth", block: "center" }); });
+      li.addEventListener("click", function () { selNation = n.id; tapMem = null; renderMapInfo(); drawMap(); $("mapCv").scrollIntoView({ behavior: "smooth", block: "center" }); });
       ol.appendChild(li);
     });
   }
@@ -4188,8 +4233,8 @@ body.has-tabs #tabs { display: flex; }
   $("mapCv").addEventListener("click", function (e) {
     var r = $("mapCv").getBoundingClientRect();
     var x = Math.floor((e.clientX - r.left) / r.width * MAP_W), y = Math.floor((e.clientY - r.top) / r.height * MAP_H);
-    var o = ownArr[y * MAP_W + x] || 0;
-    selNation = o || null; renderMapInfo(); drawMap();
+    var o = ownArr[y * MAP_W + x] || 0, rg = regions(), q = rg ? rg.arr[y * MAP_W + x] : -1;
+    selNation = o || null; tapMem = o && q >= 0 ? { nid: o, k: q } : null; renderMapInfo(); drawMap();
   });
 
   var ERRS = { forced: "領土が5マス未満の国は、戦争できません。先に、配下になる国を選んでください。", already: "この国とは、戦争中か、30分以内に戦っています。少し待ってください。",
