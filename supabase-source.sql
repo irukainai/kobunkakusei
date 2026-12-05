@@ -94,15 +94,9 @@ create table if not exists public.kb_wars (
   winner text, loot int not null default 0,
   created_at timestamptz not null default now(), finished_at timestamptz
 );
--- 地図の形を変えたとき（古い陸地が残っている場合）は、国と地図を作り直す。国は、次にログインしたときに自動で作られる
-do $$ begin
-  if not exists (select 1 from kb_land where i = -1) then   -- i=-1 は「新しい地図」の目印
-    delete from kb_wars; delete from kb_nations; delete from kb_land;
-    update kb_players set nation_id = null;
-  end if;
-end $$;
+-- （地図・領地計算の一回限りの移行は、適用済みのため外した）
 insert into public.kb_land(i)
-select -1 union all select y*190 + x from generate_series(0,189) x, generate_series(0,125) y
+select y*190 + x from generate_series(0,189) x, generate_series(0,125) y
  where power((x-94.5)/85.0,2) + power((y-62.5)/55.0,2) + 0.12*sin(x*0.174) + 0.12*cos(y*0.22) + 0.08*sin((x+y)*0.142) < 1.0
 on conflict do nothing;
 
@@ -124,6 +118,12 @@ create or replace function public._kb_bonus(r int) returns int
 language sql immutable as $$
   select 20 * least(greatest(r,0), 7) + 30 * greatest(0, least(r,14) - 7) + 40 * greatest(0, least(r,17) - 14)
        + 50 * greatest(0, least(r,20) - 17) + 300 * greatest(0, least(r,23) - 20);
+$$;
+
+-- 戦争で領地が5マス未満になった国は、ほかの国の配下にならなければならない
+create or replace function public._kb_forced(n bigint) returns boolean
+language sql as $$
+  select delta < 0 and (select count(*) from kb_cells where nation_id = n) < 5 from kb_nations where id = n;
 $$;
 
 create or replace function public._kb_auth(p_id text, p_ph text) returns public.kb_players
@@ -330,6 +330,7 @@ begin
     'invites', coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'nation', n.name, 'from', v.from_pname) order by v.id)
                 from kb_invites v join kb_nations n on n.id = v.from_nation
                where v.to_id = p_id and v.created_at > now() - interval '3 days'), '[]'::jsonb),
+    'forced', coalesce(_kb_forced(nid), false),
     'wars', coalesce((select jsonb_agg(_kb_war_view(p, x.id) order by x.id desc) from (
                 select id from kb_wars
                  where (att_nation = nid or def_nation = nid)
@@ -361,8 +362,13 @@ language plpgsql as $$
 declare p kb_players; v kb_invites; old bigint;
 begin
   p := _kb_auth(p_id, p_ph);
-  select * into v from kb_invites where id = p_invite and to_id = p_id and created_at > now() - interval '3 days';
-  if not found then return 'gone'; end if;
+  if p_invite < 0 then   -- 負の値＝配下になる国の番号（領地5マス未満のときだけ）
+    if not coalesce(_kb_forced(p.nation_id), false) or -p_invite = p.nation_id then return 'gone'; end if;
+    v.from_nation := -p_invite;
+  else
+    select * into v from kb_invites where id = p_invite and to_id = p_id and created_at > now() - interval '3 days';
+    if not found then return 'gone'; end if;
+  end if;
   if not exists (select 1 from kb_nations where id = v.from_nation) then delete from kb_invites where id = v.id; return 'gone'; end if;
   if (select count(*) from kb_players where nation_id = v.from_nation) >= 8 then return 'full'; end if;
   old := p.nation_id;
@@ -391,7 +397,7 @@ begin
   select * into tn from kb_nations where id = p_target;
   if not found then return '{"err":"nonation"}'; end if;
   if tn.id = nid then return '{"err":"self"}'; end if;
-  select case when exists (select 1 from kb_wars where status in ('lobby','att_play','open','live') and att_nation = nid) then 'busy'
+  select case when _kb_forced(nid) then 'forced'
               when exists (select 1 from kb_wars where ((att_nation = nid and def_nation = tn.id) or (att_nation = tn.id and def_nation = nid))
                  and (status in ('lobby','att_play','open','live') or (status = 'done' and finished_at > now() - interval '30 minutes'))) then 'already' end into e;
   if e is not null then return jsonb_build_object('err', e); end if;
@@ -480,16 +486,6 @@ begin
 end $$;
 
 
-
--- 領地の計算式を変えたとき（i=-2 は「貴族ボーナス 20/30/40/50 版」の目印）：戦争の増減を0に戻して、全員の領地を計算し直す
-do $$ declare r record;
-begin
-  if not exists (select 1 from kb_land where i = -2) then
-    insert into kb_land(i) values (-2);
-    update kb_nations set delta = 0;
-    for r in select id from kb_nations order by id loop perform _kb_rebalance(r.id); end loop;
-  end if;
-end $$;
 
 -- ---------- 関数の設定：すべて security definer・search_path 固定。kb_ で始まる関数だけ公開、_kb_ で始まる内部の道具は非公開 ----------
 do $$ declare r regprocedure;

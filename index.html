@@ -439,6 +439,7 @@ h1 span { color: var(--purple); }
 .loginhint { display: grid; gap: 6px; justify-items: start; background: #FFF6D6; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 12px; margin-bottom: 12px; color: #1B1030; }
 .loginhint[hidden] { display: none; } .loginhint b { font-size: 1.05rem; } .loginhint span { font-size: .85rem; font-weight: 700; }
 .howto { margin: 0 0 12px; }
+.forced-list { display: grid; gap: 8px; margin-top: 8px; } .frow { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 3px solid var(--ink); padding: 8px; background: #fff; color: #1B1030; } .frow .sub { font-size: .75rem; font-weight: 700; }
 .intro { position: fixed; inset: 0; z-index: 200; background: rgba(20, 10, 40, .7); display: flex; align-items: center; justify-content: center; padding: 14px; }
 .intro[hidden] { display: none; }
 .intro-card { background: var(--paper); color: var(--ink); border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); max-width: 460px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 16px; }
@@ -1030,6 +1031,15 @@ body.has-tabs #tabs { display: flex; }
   </section>
 </div>
 
+<div class="intro" id="forcedBox" hidden role="dialog" aria-modal="true">
+  <div class="intro-card">
+    <h2>⚠ 領土が5マス未満になりました</h2>
+    <p>戦争に負けて、あなたの国は5マス未満になりました。国を保てないため、<b>ほかの国の配下に入る</b>必要があります。配下になる国を選んでください。</p>
+    <div id="forcedList" class="forced-list"></div>
+    <p class="acc-msg" id="forcedMsg" role="status"></p>
+  </div>
+</div>
+
 <div class="intro" id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="introT">
   <div class="intro-card">
     <h2 id="introT">古文単語 御前問答へ、ようこそ</h2>
@@ -1037,6 +1047,7 @@ body.has-tabs #tabs { display: flex; }
       <li><b>⚔ 貴族戦</b>　貴族の出す古文単語の問題に答えます。間違えると機嫌が下がり、0で打ち首（位が2つ下がります）。全問正解で貴族を退けると昇進です。</li>
       <li><b>📖 じいと特訓・📈 忘却曲線</b>　単語を練習し、忘れかけの単語は忘却曲線で復習できます。</li>
       <li><b>🗺 天下取り</b>　正解100問ごとに10マス、貴族を初めて倒すと20マス（だんだん増えて30・40・50マス、最後の総復習の3人は300マス）の領地が増えます。領地は、位が下がっても減りません。</li>
+      <li><b>⚠ 国の存続</b>　戦争に負けて領地が5マス未満になった国は、ほかの国の配下に入らなければなりません。</li>
       <li><b>🤝 同盟</b>　名前で誘って承諾されると、同じ国になって領地が合流します（8人まで）。</li>
       <li><b>🛡 戦争</b>　リアルタイム戦は早押し。非同期戦は60秒で何問正解できるかの勝負（間違えると20秒減る）。勝つと相手の領地の30%がもらえます。挑まれたら24時間以内に受けないと不戦敗です。</li>
       <li><b>👑 ランキング</b>　個人は領地・位・総正解数・習得率で、国は領地で競います。</li>
@@ -3871,8 +3882,36 @@ body.has-tabs #tabs { display: flex; }
   async function loadMe() {
     if (!player || !dbApi) { meInfo = null; return; }
     try { meInfo = await rpc("kb_me", auth({})); } catch (e) { meInfo = null; }
-    notifyAttacks();
+    notifyAttacks(); checkForced();
   }
+  /* 戦争で領土が5マス未満になった国は、ほかの国の配下にならなければならない（選ぶまで画面を閉じられない） */
+  var forcedBusy = false;
+  async function checkForced() {
+    var box = $("forcedBox");
+    if (!meInfo || !meInfo.forced) { box.hidden = true; return; }
+    if (!world) await loadWorld();
+    var mine = myNationId(), ns = (world ? world.nations : []).filter(function (n) { return n.id !== mine; }).sort(function (a, b) { return b.cells - a.cells; });
+    if (!ns.length) { box.hidden = true; return; }
+    var list = $("forcedList"); list.innerHTML = "";
+    ns.forEach(function (n) {
+      var row = el("div", "frow");
+      var t = el("div"); t.appendChild(el("b", "", n.name)); t.appendChild(el("div", "sub", n.cells + "マス・" + (n.members || []).join("、")));
+      row.appendChild(t); row.appendChild(btn("配下になる", "vassal", { id: n.id }, "bad")); list.appendChild(row);
+    });
+    $("forcedMsg").textContent = ""; box.hidden = false;
+  }
+  $("forcedList").addEventListener("click", async function (e) {
+    var b = e.target.closest("[data-act=vassal]"); if (!b || forcedBusy) return;
+    var n = nationById(+b.dataset.id);
+    if (!window.confirm("「" + (n ? n.name : "この国") + "」の配下になります。よろしいですか？")) return;
+    forcedBusy = true;
+    try {
+      var r = await rpc("kb_accept", auth({ p_invite: -(+b.dataset.id) }));
+      if (r === "ok") { $("forcedBox").hidden = true; await loadWorld(); await loadMe(); wmsg("「" + (n ? n.name : "") + "」の配下になりました。"); paintWorldSub(); if (!$("world").hidden) renderWorld(); }
+      else $("forcedMsg").textContent = r === "full" ? "その国は8人までです。ほかの国を選んでください。" : "配下になれませんでした。";
+    } catch (er) { $("forcedMsg").textContent = "通信できませんでした。"; }
+    forcedBusy = false;
+  });
   /* 攻められている国：自分の国が守る側で、まだ応じていない戦争 */
   function attacks() { return meInfo ? (meInfo.wars || []).filter(function (w) { return (w.status === "open" || w.status === "lobby") && (w.side === "b" || w.side === "tb"); }) : []; }
   function notifyAttacks() {
@@ -4082,7 +4121,7 @@ body.has-tabs #tabs { display: flex; }
     selNation = o || null; renderMapInfo(); drawMap();
   });
 
-  var ERRS = { busy: "いまほかの国に戦争を仕掛けています。終わってから挑んでください。", already: "この国とは、戦争中か、30分以内に戦っています。少し待ってください。",
+  var ERRS = { forced: "領土が5マス未満の国は、戦争できません。先に、配下になる国を選んでください。", already: "この国とは、戦争中か、30分以内に戦っています。少し待ってください。",
     self: "自分の国には挑めません。", nonation: "その国は見つかりませんでした。", gone: "その戦争はもう終わっています。" };
   var INVERRS = { nouser: "その名前の人が見つかりません。", self: "自分は誘えません。", same: "すでに同じ国にいます。", full: "この国は8人までです。" };
 
