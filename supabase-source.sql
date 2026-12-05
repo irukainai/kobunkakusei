@@ -20,6 +20,7 @@ create table if not exists public.kb_players (
 );
 
 -- 表を直接読み書きされないようにする（ポリシーを作らない＝anon は何もできない）
+alter table public.kb_players add column if not exists last_seen timestamptz;   -- 最後にアプリを開いていた時刻（オンライン表示用）
 alter table public.kb_players enable row level security;
 revoke all on public.kb_players from anon, authenticated;
 
@@ -90,7 +91,6 @@ create table if not exists public.kb_wars (
   cur int not null default 0, q_start timestamptz,
   pa int not null default 0, pb int not null default 0,
   ans jsonb not null default '[]'::jsonb,
-  att_res jsonb, def_res jsonb,
   winner text, loot int not null default 0,
   created_at timestamptz not null default now(), finished_at timestamptz
 );
@@ -110,7 +110,7 @@ revoke all on public.kb_nations, public.kb_cells, public.kb_invites, public.kb_w
 -- ---------- 内部の道具（外からは呼べない） ----------
 create or replace function public._kb_d2(a int, b int) returns int
 language sql immutable as $$
-  select ((a%190)-(b%190))*((a%190)-(b%190)) + ((a/190)-(b/190))*((a/190)-(b/190));
+  select ((a%190-b%190)^2 + (a/190-b/190)^2)::int;
 $$;
 
 -- 貴族を退けた数 r に対する領土ボーナス：最終3人（21〜23人目）は300マスずつ、ほかは50マスずつ
@@ -132,6 +132,7 @@ declare r public.kb_players;
 begin
   select * into r from kb_players where id = p_id and ph = p_ph;
   if not found then raise exception 'auth'; end if;
+  if r.last_seen is null or r.last_seen < now() - interval '1 minute' then update kb_players set last_seen = now() where id = p_id; end if;
   return r;
 end $$;
 
@@ -195,7 +196,7 @@ language plpgsql as $$
 declare w kb_wars; wn bigint; ln bigint; wc int; lc int; cnt int; n int := 0; win text;
 begin
   select * into w from kb_wars where id = p_war for update;
-  if not found or w.status in ('done','cancelled','expired') then return; end if;
+  if not found or w.status in ('done','cancelled') then return; end if;
   win := case when w.pa > w.pb then 'att' when w.pb > w.pa then 'def' else 'draw' end;
   if win <> 'draw' then
     wn := case when win = 'att' then w.att_nation else w.def_nation end;
@@ -243,7 +244,7 @@ end $$;
 
 create or replace function public._kb_war_view(p public.kb_players, p_war bigint) returns jsonb
 language sql as $$
-  select to_jsonb(w) - 'att_player' - 'def_player' - 'att_res' - 'def_res' - 'finished_at' - 'q_start'
+  select to_jsonb(w) - 'att_player' - 'def_player' - 'finished_at' - 'q_start'
          || jsonb_build_object('side', case when p.id = w.att_player then 'a' when p.id = w.def_player then 'b'
                  when p.nation_id = w.att_nation then 'ta' when p.nation_id = w.def_nation then 'tb' end,
               'ms_to_start', round(extract(epoch from (w.q_start - clock_timestamp())) * 1000)::int)
@@ -287,10 +288,11 @@ begin
 end $$;
 
 -- ランキング（上位）。合言葉などは返さない
+drop function if exists public.kb_top(int, text);
 create or replace function public.kb_top(p_limit int default 50, p_sort text default 'rank')
-returns table(id text, name text, rank int, correct_total int, score bigint, rank_at bigint, solved int, best_rank int, mastered int, cells int)
+returns table(id text, name text, rank int, correct_total int, score bigint, rank_at bigint, solved int, best_rank int, mastered int, cells int, ago int)
 language sql stable as $$
-  select id, name, rank, correct_total, score, rank_at, solved, best_rank, mastered, solved / 10 + _kb_bonus(best_rank)
+  select id, name, rank, correct_total, score, rank_at, solved, best_rank, mastered, solved / 10 + _kb_bonus(best_rank), extract(epoch from now() - last_seen)::int
     from kb_players
    order by case p_sort when 'cells' then solved / 10 + _kb_bonus(best_rank) when 'solved' then solved when 'mastered' then mastered else 0 end desc, score desc, rank_at
    limit greatest(1, least(coalesce(p_limit,50), 100));
@@ -299,7 +301,7 @@ $$;
 -- ---------- 地図 ----------
 create or replace function public.kb_land_mask() returns text
 language sql stable as $$
-  select string_agg(case when l.i is null then '0' else '1' end, '' order by g.i)
+  select string_agg((l.i is not null)::int::text, '' order by g.i)
     from generate_series(0, 23939) g(i) left join kb_land l on l.i = g.i;
 $$;
 
@@ -309,7 +311,7 @@ language sql stable as $$
     'nations', coalesce((select jsonb_agg(jsonb_build_object('id', n.id, 'name', n.name, 'cap', n.cap,
         'cells', (select count(*) from kb_cells c where c.nation_id = n.id),
         'solved', (select coalesce(sum(p.solved),0) from kb_players p where p.nation_id = n.id),
-        'members', (select coalesce(jsonb_agg(p.name order by p.name), '[]'::jsonb) from kb_players p where p.nation_id = n.id)
+        'members', (select coalesce(jsonb_agg(jsonb_build_object('n', p.name, 'a', extract(epoch from now() - p.last_seen)::int) order by p.name), '[]'::jsonb) from kb_players p where p.nation_id = n.id)
       ) order by n.id) from kb_nations n), '[]'::jsonb),
     'cells', coalesce((select jsonb_agg(jsonb_build_array(c.i, c.nation_id)) from kb_cells c), '[]'::jsonb));
 $$;
@@ -325,7 +327,7 @@ begin
   select jsonb_build_object(
     'nation', (select jsonb_build_object('id', n.id, 'name', n.name, 'delta', n.delta,
         'cells', (select count(*) from kb_cells c where c.nation_id = n.id),
-        'members', (select jsonb_agg(jsonb_build_object('name', q.name, 'solved', q.solved, 'best', q.best_rank, 'cells', q.solved / 10 + _kb_bonus(q.best_rank)) order by q.name)
+        'members', (select jsonb_agg(jsonb_build_object('name', q.name, 'solved', q.solved, 'best', q.best_rank, 'cells', q.solved / 10 + _kb_bonus(q.best_rank), 'a', extract(epoch from now() - q.last_seen)::int) order by q.name)
                       from kb_players q where q.nation_id = n.id)) from kb_nations n where n.id = nid),
     'invites', coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'nation', n.name, 'from', v.from_pname) order by v.id)
                 from kb_invites v join kb_nations n on n.id = v.from_nation
@@ -475,9 +477,9 @@ begin
   select * into w from kb_wars where id = p_war for update;
   if not found or w.mode <> 'async' then return '{"err":"gone"}'; end if;
   if w.status = 'att_play' and p.id = w.att_player then
-    update kb_wars set att_res = p_res, pa = s, status = 'open', created_at = now() where id = p_war;
+    update kb_wars set pa = s, status = 'open', created_at = now() where id = p_war;
   elsif w.status = 'open' and p.nation_id = w.def_nation then
-    update kb_wars set def_res = p_res, pb = s, def_player = p.id, def_pname = p.name where id = p_war;
+    update kb_wars set pb = s, def_player = p.id, def_pname = p.name where id = p_war;
     perform _kb_war_finish(p_war);
   else
     return '{"err":"gone"}';

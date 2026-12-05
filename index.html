@@ -439,6 +439,8 @@ h1 span { color: var(--purple); }
 .loginhint { display: grid; gap: 6px; justify-items: start; background: #FFF6D6; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 12px; margin-bottom: 12px; color: #1B1030; }
 .loginhint[hidden] { display: none; } .loginhint b { font-size: 1.05rem; } .loginhint span { font-size: .85rem; font-weight: 700; }
 .howto { margin: 0 0 12px; }
+.toast { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 400; width: min(94vw, 460px); display: flex; align-items: center; gap: 8px; background: var(--ng); color: var(--on-ng); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 8px 10px; font-weight: 900; font-size: .9rem; }
+.toast[hidden] { display: none; } .toast span { flex: 1; }
 .forced-list { display: grid; gap: 8px; margin-top: 8px; } .frow { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 3px solid var(--ink); padding: 8px; background: #fff; color: #1B1030; } .frow .sub { font-size: .75rem; font-weight: 700; }
 .intro { position: fixed; inset: 0; z-index: 200; background: rgba(20, 10, 40, .7); display: flex; align-items: center; justify-content: center; padding: 14px; }
 .intro[hidden] { display: none; }
@@ -1030,6 +1032,8 @@ body.has-tabs #tabs { display: flex; }
     <button class="home-btn" id="toHome" type="button">ホームへ</button>
   </section>
 </div>
+
+<div id="toast" class="toast" hidden role="alert"></div>
 
 <div class="intro" id="forcedBox" hidden role="dialog" aria-modal="true">
   <div class="intro-card">
@@ -3884,6 +3888,31 @@ body.has-tabs #tabs { display: flex; }
     try { meInfo = await rpc("kb_me", auth({})); } catch (e) { meInfo = null; }
     notifyAttacks(); checkForced();
   }
+  /* オンライン表示：最後にアプリを開いてから3分以内なら「オンライン」 */
+  function agoTxt(sec) {
+    if (sec == null) return "ログイン記録なし";
+    if (sec < 180) return "🟢 オンライン";
+    var m = Math.floor(sec / 60); if (m < 60) return "最終ログイン " + m + "分前";
+    var h = Math.floor(m / 60); if (h < 48) return "最終ログイン " + h + "時間前";
+    return "最終ログイン " + Math.floor(h / 24) + "日前";
+  }
+  function dot(sec) { return sec != null && sec < 180 ? "🟢" : "⚪"; }
+  function memName(m) { return typeof m === "string" ? m : m.n; }
+  /* 戦争の通知を画面の上に出す（貴族戦の最中でも見える） */
+  var toastT = 0;
+  function showToast(html, canGo) {
+    var t = $("toast"); t.innerHTML = ""; t.appendChild(el("span", "", html));
+    var inGame = !$("quiz").hidden || !$("war").hidden;
+    if (canGo && !inGame) { var g = btn("見る", "toastgo", null, ""); t.appendChild(g); }
+    var x = btn("×", "toastx", null, "sub"); t.appendChild(x);
+    t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 20000);
+    try { if (navigator.vibrate) navigator.vibrate(200); } catch (e) {}
+  }
+  $("toast").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act]"); if (!b) return;
+    $("toast").hidden = true;
+    if (b.dataset.act === "toastgo") { if (warCtx) warStop(); selNation = null; show("world"); renderWorld(); refreshWorld(); }
+  });
   /* 戦争で領土が5マス未満になった国は、ほかの国の配下にならなければならない（選ぶまで画面を閉じられない） */
   var forcedBusy = false;
   async function checkForced() {
@@ -3895,7 +3924,7 @@ body.has-tabs #tabs { display: flex; }
     var list = $("forcedList"); list.innerHTML = "";
     ns.forEach(function (n) {
       var row = el("div", "frow");
-      var t = el("div"); t.appendChild(el("b", "", n.name)); t.appendChild(el("div", "sub", n.cells + "マス・" + (n.members || []).join("、")));
+      var t = el("div"); t.appendChild(el("b", "", n.name)); t.appendChild(el("div", "sub", n.cells + "マス・" + (n.members || []).map(function (m) { return dot(m.a) + memName(m); }).join("、")));
       row.appendChild(t); row.appendChild(btn("配下になる", "vassal", { id: n.id }, "bad")); list.appendChild(row);
     });
     $("forcedMsg").textContent = ""; box.hidden = false;
@@ -3921,12 +3950,13 @@ body.has-tabs #tabs { display: flex; }
     list.forEach(function (w) {
       if (seen[w.id]) return; seen[w.id] = 1;
       var msg = w.att_name + " が攻めてきた！" + (w.mode === "live" ? "3分以内に参戦しよう。" : "24時間以内に受けて立たないと不戦敗になります。");
+      showToast("⚔ " + msg, true);
       try { if (window.Notification && Notification.permission === "granted") new Notification("古文単語 御前問答", { body: msg }); } catch (e) {}
     });
     try { localStorage.setItem("kobun-seenwar", JSON.stringify(seen)); } catch (e) {}
   }
   async function askNotify() { try { if (window.Notification && Notification.permission === "default") await Notification.requestPermission(); } catch (e) {} }
-  setInterval(function () { if (player && dbApi && !warCtx && !document.hidden) loadMe().then(paintWorldSub); }, 60000);
+  setInterval(function () { if (player && dbApi && !document.hidden) loadMe().then(paintWorldSub); }, 20000);
   function paintWorldSub() {
     var el = $("worldSub");
     if (!el) return;
@@ -4002,7 +4032,7 @@ body.has-tabs #tabs { display: flex; }
     var t = el("div"); var b = el("b", "nn", n.name); t.appendChild(b);
     t.appendChild(document.createTextNode("　" + n.cells + "マス・正解 " + n.solved + "問"));
     box.appendChild(t);
-    box.appendChild(el("div", "", "メンバー：" + (n.members || []).join("、")));
+    box.appendChild(el("div", "", "メンバー：" + (n.members || []).map(function (m) { return dot(m.a) + memName(m) + "（" + agoTxt(m.a) + "）"; }).join("、")));
     var mine = n.id === myNationId();
     if (mine) box.appendChild(el("div", "", "あなたの国です。"));
     else if (player && dbApi) {
@@ -4059,7 +4089,7 @@ body.has-tabs #tabs { display: flex; }
     var fromNobles = n.members.reduce(function (a, m) { return a + (m.cells - Math.floor(m.solved / 10)); }, 0);
     card.appendChild(el("p", "sub", "面積 " + n.cells + " マス"));
     card.appendChild(el("p", "sub", "内訳：正解 " + sv + " 問 → " + fromWords + " マス ＋ 貴族の撃破 → " + fromNobles + " マス" + (n.delta ? " ＋ 戦果 " + (n.delta > 0 ? "+" : "") + n.delta + " マス" : "")));
-    card.appendChild(el("p", "sub", "メンバー：" + n.members.map(function (m) { return m.name + "（正解" + m.solved + "問・" + m.cells + "マス）"; }).join("、")));
+    card.appendChild(el("p", "sub", "メンバー：" + n.members.map(function (m) { return dot(m.a) + m.name + "（正解" + m.solved + "問・" + m.cells + "マス・" + agoTxt(m.a) + "）"; }).join("、")));
     var inv = el("div", "inv"); var inp = el("input"); inp.id = "invName"; inp.maxLength = 12; inp.placeholder = "同盟に誘う人の名前"; inv.appendChild(inp);
     inv.appendChild(btn("同盟に誘う", "invite")); card.appendChild(inv);
     
@@ -4088,7 +4118,7 @@ body.has-tabs #tabs { display: flex; }
       var medal = el("span", "medal", k === 0 ? "🥇" : k === 1 ? "🥈" : k === 2 ? "🥉" : String(k + 1));
       var mid = el("div", "nmid");
       mid.appendChild(el("b", "nname", n.name + (n.id === myNationId() ? "（あなた）" : "")));
-      var ms = el("div", "nmem"); (n.members || []).forEach(function (m) { ms.appendChild(el("span", "chip", "👤 " + m)); });
+      var ms = el("div", "nmem"); (n.members || []).forEach(function (m) { ms.appendChild(el("span", "chip", dot(m.a) + " " + memName(m))); });
       mid.appendChild(ms);
       var ct = el("div", "ncells"); ct.appendChild(el("b", "", String(n.cells))); ct.appendChild(el("small", "", "マス"));
       li.appendChild(medal); li.appendChild(mid); li.appendChild(ct);
@@ -4570,7 +4600,7 @@ body.has-tabs #tabs { display: flex; }
       li.className = "rankrow" + (player && r.id === player.key ? " me" : "");
       [["no", i < 3 ? ["🥇", "🥈", "🥉"][i] : String(i + 1)], ["nm", r.name], ["big", big(r)]].forEach(function (c) { var sp = document.createElement("span"); sp.className = c[0]; sp.textContent = c[1]; li.appendChild(sp); });
       var sub = document.createElement("span"); sub.className = "sub";
-      sub.textContent = "領地 " + (r.cells | 0) + "マス ／ 位 " + rowRank(r) + " ／ 正解 " + (r.solved | 0) + "問 ／ 習得 " + masteryPct(r);
+      sub.textContent = "領地 " + (r.cells | 0) + "マス ／ 位 " + rowRank(r) + " ／ 正解 " + (r.solved | 0) + "問 ／ 習得 " + masteryPct(r) + " ／ " + agoTxt(r.ago);
       li.appendChild(sub);
       ol.appendChild(li);
     });
