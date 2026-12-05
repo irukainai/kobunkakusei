@@ -107,7 +107,7 @@ create table if not exists public.kb_log (          -- お知らせの履歴（k
 -- ---------- 内部の道具（外からは呼べない） ----------
 -- そのプレイヤーが持つ領地（マス）：正解100問ごとに10マス＋貴族を退けた分＋問題演習1つにつき5マス
 create or replace function public._kb_ce(p public.kb_players) returns int
-language sql immutable as $$ select p.solved / 10 + _kb_bonus(p.best_rank) + p.ex * 5; $$;
+language sql immutable as $$ select 10 + p.solved / 10 + _kb_bonus(p.best_rank) + p.ex * 5; $$;
 
 -- 首都 b からマス a までの「ゆがんだ距離」。方角によって伸び縮みさせ、国が角張らず・丸くもならず、自然な形に広がるようにする
 create or replace function public._kb_d2(a int, b int) returns float

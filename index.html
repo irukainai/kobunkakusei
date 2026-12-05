@@ -725,7 +725,7 @@ body.has-tabs #tabs { display: flex; }
     </div>
     <p class="acc-msg" id="worldMsg" role="status"></p>
     <div id="worldMe"></div>
-    <p class="acc-note">面積は、①単語の総正解数（貴族戦・練習・戦争すべて）100問につき10マス、②貴族を初めて退けたときの領土（さらに、退けた貴族の問題演習に合格すると5マスずつ）（はじめの7人は20マス、その後は30・40・50マスと増え、最後の総復習の3人は300マスずつ）を、同盟した仲間の分まで足し、③戦争の戦果を足し引きしたものです。戦争に勝つと、負けた国の領域の30%を得ます。　戦争：リアルタイム戦は早押し。非同期戦は制限時間（60秒）内の正解数で勝負し、間違えると20秒減ります（単語は全範囲）。挑まれた国は24時間以内に受けて立たないと不戦敗です。</p>
+    <p class="acc-note">面積は、⓪全員はじめから10マス、①単語の総正解数（貴族戦・練習・戦争すべて）100問につき10マス、②貴族を初めて退けたときの領土（さらに、退けた貴族の問題演習に合格すると5マスずつ）（はじめの7人は20マス、その後は30・40・50マスと増え、最後の総復習の3人は300マスずつ）を、同盟した仲間の分まで足し、③戦争の戦果を足し引きしたものです。戦争に勝つと、負けた国の領域の30%を得ます。　戦争：リアルタイム戦は早押し。非同期戦は制限時間（60秒）内の正解数で勝負し、間違えると20秒減ります（単語は全範囲）。挑まれた国は24時間以内に受けて立たないと不戦敗です。</p>
   </section>
 
   <!-- WAR -->
@@ -4285,9 +4285,9 @@ body.has-tabs #tabs { display: flex; }
     card.appendChild(el("p", "lab", "あなたの国：" + n.name));
     var sv = n.members.reduce(function (a, m) { return a + m.solved; }, 0);
     var fromWords = n.members.reduce(function (a, m) { return a + Math.floor(m.solved / 10); }, 0);
-    var fromNobles = n.members.reduce(function (a, m) { return a + (m.cells - Math.floor(m.solved / 10)); }, 0);
+    var fromNobles = n.members.reduce(function (a, m) { return a + (m.cells - 10 - Math.floor(m.solved / 10)); }, 0);
     var ld2 = leaderOf(n.members); card.appendChild(el("p", "sub", "面積 " + n.cells + " マス" + (ld2 ? "　👑 リーダー：" + memName(ld2) : "")));
-    card.appendChild(el("p", "sub", "内訳：正解 " + sv + " 問 → " + fromWords + " マス ＋ 貴族の撃破 → " + fromNobles + " マス" + (n.delta ? " ＋ 戦果 " + (n.delta > 0 ? "+" : "") + n.delta + " マス" : "")));
+    card.appendChild(el("p", "sub", "内訳：はじめの領土 " + (n.members.length * 10) + " マス（1人10マス） ＋ 正解 " + sv + " 問 → " + fromWords + " マス ＋ 貴族の撃破 → " + fromNobles + " マス" + (n.delta ? " ＋ 戦果 " + (n.delta > 0 ? "+" : "") + n.delta + " マス" : "")));
     card.appendChild(el("p", "sub", "メンバー：" + n.members.map(function (m) { return dot(m.a) + mname(n.members, m) + "（正解" + m.solved + "問・" + m.cells + "マス・" + agoTxt(m.a) + "）"; }).join("、")));
     var inv = el("div", "inv"); var inp = el("input"); inp.id = "invName"; inp.maxLength = 12; inp.placeholder = "同盟に誘う人の名前"; inv.appendChild(inp);
     inv.appendChild(btn("同盟に誘う", "invite")); card.appendChild(inv);
