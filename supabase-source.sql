@@ -312,7 +312,7 @@ language sql stable as $$
     'nations', coalesce((select jsonb_agg(jsonb_build_object('id', n.id, 'name', n.name, 'cap', n.cap,
         'cells', (select count(*) from kb_cells c where c.nation_id = n.id),
         'solved', (select coalesce(sum(p.solved),0) from kb_players p where p.nation_id = n.id),
-        'members', (select coalesce(jsonb_agg(jsonb_build_object('n', p.name, 'a', extract(epoch from now() - p.last_seen)::int) order by p.name), '[]'::jsonb) from kb_players p where p.nation_id = n.id)
+        'members', (select coalesce(jsonb_agg(jsonb_build_object('n', p.name, 'c', p.solved / 10 + _kb_bonus(p.best_rank), 'a', extract(epoch from now() - p.last_seen)::int) order by p.name), '[]'::jsonb) from kb_players p where p.nation_id = n.id)
       ) order by n.id) from kb_nations n), '[]'::jsonb),
     'cells', coalesce((select jsonb_agg(jsonb_build_array(c.i, c.nation_id)) from kb_cells c), '[]'::jsonb));
 $$;

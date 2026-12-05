@@ -3903,7 +3903,14 @@ body.has-tabs #tabs { display: flex; }
     return "最終ログイン " + Math.floor(h / 24) + "日前";
   }
   function dot(sec) { return sec != null && sec < 180 ? "🟢" : "⚪"; }
-  function memName(m) { return typeof m === "string" ? m : m.n; }
+  function memName(m) { return typeof m === "string" ? m : (m.n || m.name); }
+  /* 国のリーダー：メンバーのうち、持っている領地（マス）がいちばん多い人（同じなら名前順で先） */
+  function leaderOf(list) {
+    var best = null, bc = -1;
+    (list || []).forEach(function (m) { var c = typeof m === "string" ? 0 : (m.c != null ? m.c : m.cells || 0); if (c > bc) { bc = c; best = m; } });
+    return best;
+  }
+  function mname(list, m) { return (leaderOf(list) === m ? "👑" : "") + memName(m); }
   /* 戦争の通知を画面の上に出す（貴族戦の最中でも見える） */
   var toastT = 0;
   function warBusy() { return !!(warCtx && !warCtx.over && !$("war").hidden); }
@@ -3938,7 +3945,7 @@ body.has-tabs #tabs { display: flex; }
     var list = $("forcedList"); list.innerHTML = "";
     ns.forEach(function (n) {
       var row = el("div", "frow");
-      var t = el("div"); t.appendChild(el("b", "", n.name)); t.appendChild(el("div", "sub", n.cells + "マス・" + (n.members || []).map(function (m) { return dot(m.a) + memName(m); }).join("、")));
+      var t = el("div"); t.appendChild(el("b", "", n.name)); t.appendChild(el("div", "sub", n.cells + "マス・" + (n.members || []).map(function (m) { return dot(m.a) + mname(n.members, m); }).join("、")));
       row.appendChild(t); row.appendChild(btn("配下になる", "vassal", { id: n.id }, "bad")); list.appendChild(row);
     });
     $("forcedMsg").textContent = ""; box.hidden = false;
@@ -4060,7 +4067,8 @@ body.has-tabs #tabs { display: flex; }
     var t = el("div"); var b = el("b", "nn", n.name); t.appendChild(b);
     t.appendChild(document.createTextNode("　" + n.cells + "マス・正解 " + n.solved + "問"));
     box.appendChild(t);
-    box.appendChild(el("div", "", "メンバー：" + (n.members || []).map(function (m) { return dot(m.a) + memName(m) + "（" + agoTxt(m.a) + "）"; }).join("、")));
+    var ld = leaderOf(n.members); if (ld) box.appendChild(el("div", "", "👑 リーダー：" + memName(ld) + "（領地がいちばん多い人）"));
+    box.appendChild(el("div", "", "メンバー：" + (n.members || []).map(function (m) { return dot(m.a) + mname(n.members, m) + "（" + agoTxt(m.a) + "）"; }).join("、")));
     var mine = n.id === myNationId();
     if (mine) box.appendChild(el("div", "", "あなたの国です。"));
     else if (player && dbApi) {
@@ -4115,9 +4123,9 @@ body.has-tabs #tabs { display: flex; }
     var sv = n.members.reduce(function (a, m) { return a + m.solved; }, 0);
     var fromWords = n.members.reduce(function (a, m) { return a + Math.floor(m.solved / 10); }, 0);
     var fromNobles = n.members.reduce(function (a, m) { return a + (m.cells - Math.floor(m.solved / 10)); }, 0);
-    card.appendChild(el("p", "sub", "面積 " + n.cells + " マス"));
+    var ld2 = leaderOf(n.members); card.appendChild(el("p", "sub", "面積 " + n.cells + " マス" + (ld2 ? "　👑 リーダー：" + memName(ld2) : "")));
     card.appendChild(el("p", "sub", "内訳：正解 " + sv + " 問 → " + fromWords + " マス ＋ 貴族の撃破 → " + fromNobles + " マス" + (n.delta ? " ＋ 戦果 " + (n.delta > 0 ? "+" : "") + n.delta + " マス" : "")));
-    card.appendChild(el("p", "sub", "メンバー：" + n.members.map(function (m) { return dot(m.a) + m.name + "（正解" + m.solved + "問・" + m.cells + "マス・" + agoTxt(m.a) + "）"; }).join("、")));
+    card.appendChild(el("p", "sub", "メンバー：" + n.members.map(function (m) { return dot(m.a) + mname(n.members, m) + "（正解" + m.solved + "問・" + m.cells + "マス・" + agoTxt(m.a) + "）"; }).join("、")));
     var inv = el("div", "inv"); var inp = el("input"); inp.id = "invName"; inp.maxLength = 12; inp.placeholder = "同盟に誘う人の名前"; inv.appendChild(inp);
     inv.appendChild(btn("同盟に誘う", "invite")); card.appendChild(inv);
     
@@ -4151,7 +4159,7 @@ body.has-tabs #tabs { display: flex; }
       var medal = el("span", "medal", k === 0 ? "🥇" : k === 1 ? "🥈" : k === 2 ? "🥉" : String(k + 1));
       var mid = el("div", "nmid");
       mid.appendChild(el("b", "nname", n.name + (n.id === myNationId() ? "（あなた）" : "")));
-      var ms = el("div", "nmem"); (n.members || []).forEach(function (m) { ms.appendChild(el("span", "chip", dot(m.a) + " " + memName(m))); });
+      var ms = el("div", "nmem"); (n.members || []).forEach(function (m) { ms.appendChild(el("span", "chip", dot(m.a) + " " + mname(n.members, m))); });
       mid.appendChild(ms);
       var ct = el("div", "ncells"); ct.appendChild(el("b", "", String(n.cells))); ct.appendChild(el("small", "", "マス"));
       li.appendChild(medal); li.appendChild(mid); li.appendChild(ct);
