@@ -31,7 +31,7 @@ begin
   select * into r from kb_players where id = p_id;
   if found then
     if r.ph <> p_ph then return jsonb_build_object('status','bad'); end if;
-    return jsonb_build_object('status','ok','name',r.name,'rank',r.rank,'correctTotal',r.correct_total,'rankAt',r.rank_at) || r.data;
+    return jsonb_build_object('status','ok','name',r.name,'rank',r.rank,'bestRank',r.best_rank,'correctTotal',r.correct_total,'rankAt',r.rank_at) || r.data;
   end if;
   insert into kb_players(id,name,ph,rank,score,rank_at,data)
   values (p_id, p_name, p_ph, greatest(0,least(coalesce(p_rank,0),99)), greatest(0,least(coalesce(p_rank,0),99))*1000000,
@@ -46,7 +46,7 @@ declare r public.kb_players;
 begin
   select * into r from kb_players where id = p_id and ph = p_ph;
   if not found then return null; end if;
-  return jsonb_build_object('name',r.name,'rank',r.rank,'correctTotal',r.correct_total,'rankAt',r.rank_at) || r.data;
+  return jsonb_build_object('name',r.name,'rank',r.rank,'bestRank',r.best_rank,'correctTotal',r.correct_total,'rankAt',r.rank_at) || r.data;
 end $$;
 
 -- ====================================================================
@@ -54,7 +54,9 @@ end $$;
 -- ====================================================================
 -- 地図は 60×40 のマス目。マス番号 i = y*60 + x。
 alter table public.kb_players add column if not exists nation_id bigint;
-alter table public.kb_players add column if not exists words int not null default 0;
+alter table public.kb_players add column if not exists words int not null default 0;    -- （旧）解いた単語の種類数。いまは使わない
+alter table public.kb_players add column if not exists solved int not null default 0;   -- 正解した総数（貴族戦・練習・戦争すべて）
+alter table public.kb_players add column if not exists best_rank int not null default 0; -- いままでに退けた貴族の数の最高（打ち首で下がらない）
 
 create table if not exists public.kb_land (i int primary key);     -- 陸地のマス
 insert into public.kb_land(i)
@@ -107,6 +109,12 @@ language sql immutable as $$
   select ((a%60)-(b%60))*((a%60)-(b%60)) + ((a/60)-(b/60))*((a/60)-(b/60));
 $$;
 
+-- 貴族を退けた数 r に対する領土ボーナス：最終3人（21〜23人目）は30マスずつ、ほかは5マスずつ
+create or replace function public._kb_bonus(r int) returns int
+language sql immutable as $$
+  select 5 * least(greatest(r,0), 20) + 30 * greatest(0, least(r,23) - 20);
+$$;
+
 create or replace function public._kb_auth(p_id text, p_ph text) returns public.kb_players
 language plpgsql security definer set search_path = public as $$
 declare r public.kb_players;
@@ -116,15 +124,15 @@ begin
   return r;
 end $$;
 
--- 国の面積を目標に合わせる（目標 = 仲間の単語数の合計÷2 を切り上げ + 戦果）
+-- 国の面積を目標に合わせる（目標 = 仲間ごとの「正解100問につき1マス + 貴族撃破ボーナス」の合計 + 戦果）
 create or replace function public._kb_rebalance(n bigint) returns void
 language plpgsql security definer set search_path = public as $$
 declare v_cap int; v_delta int; w int; tgt int; cur int; k int; nxt int;
 begin
   select cap, delta into v_cap, v_delta from kb_nations where id = n for update;
   if not found then return; end if;
-  select coalesce(sum(words),0) into w from kb_players where nation_id = n;
-  tgt := greatest(1, ceil(w/2.0)::int + v_delta);
+  select coalesce(sum(solved / 100 + _kb_bonus(best_rank)),0) into w from kb_players where nation_id = n;
+  tgt := greatest(1, w + v_delta);
   select count(*) into cur from kb_cells where nation_id = n;
   if cur > tgt then
     delete from kb_cells where i in (
@@ -249,18 +257,21 @@ end $$;
 
 -- ---------- 記録の保存（単語数も受け取り、国の面積を更新） ----------
 drop function if exists public.kb_save(text,text,int,int,bigint,jsonb);
+drop function if exists public.kb_save(text,text,int,int,bigint,jsonb,int);
 create or replace function public.kb_save(
-  p_id text, p_ph text, p_rank int, p_correct int, p_rank_at bigint, p_data jsonb, p_words int default 0
+  p_id text, p_ph text, p_rank int, p_correct int, p_rank_at bigint, p_data jsonb, p_solved int default 0, p_best int default 0
 ) returns boolean
 language plpgsql security definer set search_path = public as $$
 declare rk int := greatest(0, least(coalesce(p_rank,0), 99));
         ct int := greatest(0, least(coalesce(p_correct,0), 999999));
-        wd int := greatest(0, least(coalesce(p_words,0), 5000));
+        sv int := greatest(0, least(coalesce(p_solved,0), 1000000));
+        bt int := greatest(0, least(coalesce(p_best,0), 99));
         nid bigint;
 begin
   if pg_column_size(p_data) > 100000 then return false; end if;
   update kb_players
-     set rank = rk, correct_total = ct, score = rk::bigint*1000000 + ct, words = wd,
+     set rank = rk, correct_total = ct, score = rk::bigint*1000000 + ct, solved = greatest(solved, sv),
+         best_rank = greatest(best_rank, rk, bt),
          rank_at = coalesce(p_rank_at, rank_at), data = coalesce(p_data,'{}'::jsonb), updated_at = now()
    where id = p_id and ph = p_ph;
   if not found then return false; end if;
@@ -309,7 +320,7 @@ language sql security definer set search_path = public stable as $$
   select jsonb_build_object(
     'nations', coalesce((select jsonb_agg(jsonb_build_object('id', n.id, 'name', n.name, 'cap', n.cap,
         'cells', (select count(*) from kb_cells c where c.nation_id = n.id),
-        'words', (select coalesce(sum(p.words),0) from kb_players p where p.nation_id = n.id),
+        'solved', (select coalesce(sum(p.solved),0) from kb_players p where p.nation_id = n.id),
         'members', (select coalesce(jsonb_agg(p.name order by p.name), '[]'::jsonb) from kb_players p where p.nation_id = n.id)
       ) order by n.id) from kb_nations n), '[]'::jsonb),
     'cells', coalesce((select jsonb_agg(jsonb_build_array(c.i, c.nation_id)) from kb_cells c), '[]'::jsonb));
@@ -328,7 +339,7 @@ begin
   select jsonb_build_object(
     'nation', (select jsonb_build_object('id', n.id, 'name', n.name, 'delta', n.delta,
         'cells', (select count(*) from kb_cells c where c.nation_id = n.id),
-        'members', (select jsonb_agg(jsonb_build_object('name', q.name, 'words', q.words, 'rank', q.rank) order by q.name)
+        'members', (select jsonb_agg(jsonb_build_object('name', q.name, 'solved', q.solved, 'best', q.best_rank, 'cells', q.solved / 100 + _kb_bonus(q.best_rank)) order by q.name)
                       from kb_players q where q.nation_id = n.id)) from kb_nations n where n.id = nid),
     'invites', coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'nation', n.name, 'from', v.from_pname) order by v.id)
                 from kb_invites v join kb_nations n on n.id = v.from_nation
@@ -533,11 +544,11 @@ end $$;
 -- ---------- 公開する関数（内部の道具は公開しない） ----------
 revoke all on function public._kb_d2(int,int), public._kb_auth(text,text), public._kb_rebalance(bigint), public._kb_new_nation(text),
   public._kb_ensure_nation(text), public._kb_war_finish(bigint), public._kb_war_expire(), public._kb_war_tick(bigint),
-  public._kb_war_view(public.kb_players, bigint) from public, anon, authenticated;
+  public._kb_war_view(public.kb_players, bigint), public._kb_bonus(int) from public, anon, authenticated;
 
 grant execute on function public.kb_login(text,text,text,int,bigint,jsonb) to anon;
 grant execute on function public.kb_get(text,text) to anon;
-grant execute on function public.kb_save(text,text,int,int,bigint,jsonb,int) to anon;
+grant execute on function public.kb_save(text,text,int,int,bigint,jsonb,int,int) to anon;
 grant execute on function public.kb_delete(text,text) to anon;
 grant execute on function public.kb_top(int) to anon;
 grant execute on function public.kb_land_mask() to anon;
