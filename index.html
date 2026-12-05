@@ -3979,13 +3979,19 @@ body.has-tabs #tabs { display: flex; }
   function wmsg(t) { $("worldMsg").textContent = t || ""; clearTimeout(worldMsgT); if (t) worldMsgT = setTimeout(function () { $("worldMsg").textContent = ""; }, 6000); }
   function auth(extra) { var o = { p_id: player.key, p_ph: player.ph }; for (var k in extra) o[k] = extra[k]; return o; }
 
+  /* 国の名前は「(リーダーの名前)の国」（リーダー＝領地がいちばん多い人）にする */
+  function nameNations() {
+    function nm(n) { var ld = leaderOf(n && n.members); if (ld) n.name = memName(ld) + "の国"; }
+    if (world && world.nations) world.nations.forEach(nm);
+    if (meInfo && meInfo.nation) nm(meInfo.nation);
+  }
   async function loadWorld() {
-    try { if (!landMask) landMask = await rpc("kb_land_mask", {}); world = await rpc("kb_world", {}); return true; }
+    try { if (!landMask) landMask = await rpc("kb_land_mask", {}); world = await rpc("kb_world", {}); nameNations(); return true; }
     catch (e) { return false; }
   }
   async function loadMe() {
     if (!player || !dbApi) { meInfo = null; return; }
-    try { meInfo = await rpc("kb_me", auth({})); } catch (e) { meInfo = null; }
+    try { meInfo = await rpc("kb_me", auth({})); nameNations(); } catch (e) { meInfo = null; }
     notifyAttacks(); checkForced();
   }
   /* オンライン表示：最後にアプリを開いてから3分以内なら「オンライン」 */
