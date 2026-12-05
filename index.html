@@ -432,24 +432,28 @@ h1 span { color: var(--purple); }
 .rankrow.me .rk { color: var(--on-gold); }
 .rankrow .ct { font-size: .85rem; font-weight: 900; text-align: right; }
 .rank-note { margin: 0 0 12px; font-size: .88rem; }
-/* forgetting curve */
-.bands { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
-.bands li { background: var(--paper); border: 3px solid var(--ink); padding: 6px 4px; text-align: center; font-size: .78rem; font-weight: 900; }
-.bands li b { display: block; font-family: var(--f-display); font-weight: 400; font-size: 1.4rem; line-height: 1.2; }
-.bands li i { display: block; height: 6px; margin: 0 auto 4px; width: 60%; background: var(--c); }
-.curvebox { background: var(--paper); border: 3px solid var(--ink); padding: 8px; margin-bottom: 10px; }
-.curvebox svg { display: block; width: 100%; height: auto; }
-.curvebox input[type=range] { width: 100%; margin: 6px 0 0; accent-color: var(--purple); }
-.curve-sl { margin: 6px 0 0; font-size: .88rem; font-weight: 900; }
-.curve-go { display: block; width: 100%; margin: 0 0 14px; }
-.memlist { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
-.memrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; background: var(--paper); border: 3px solid var(--ink); padding: 8px 12px; }
-.memrow.low { border-color: var(--ng); }
-.memrow .w { font-family: var(--f-display); font-size: 1.1rem; overflow-wrap: anywhere; }
-.memrow .pc { font-family: var(--f-display); font-size: 1.1rem; text-align: right; font-variant-numeric: tabular-nums; }
-.memrow.low .pc { color: var(--ng); }
-.memrow .ct, .memrow .lf { font-size: .8rem; font-weight: 700; }
-.memrow .lf { text-align: right; }
+/* forgetting curve (政経と同じ構成) */
+.ccard { background: var(--paper); border: 3px solid var(--ink); padding: 12px; margin-bottom: 12px; }
+.ccard .cs { margin: 0 0 8px; font-size: 1rem; font-weight: 900; }
+.ccard .lab { margin: 0 0 8px; font-size: .9rem; font-weight: 900; }
+.ccard svg { display: block; width: 100%; height: auto; }
+.ccard input[type=range] { width: 100%; margin: 8px 0 0; accent-color: var(--purple); }
+.ccard .sub { margin: 4px 0 0; font-size: .85rem; font-weight: 700; }
+.bands { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.bdb { display: block; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-top: 8px solid var(--bc); padding: 6px 2px; text-align: center; font-family: var(--f-body); font-weight: 900; }
+.bdb b { display: block; font-size: .78rem; }
+.bdb span { display: block; font-family: var(--f-display); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.bdb.on { background: var(--gold); color: var(--on-gold); }
+.bl { margin-top: 10px; }
+.bl .row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; padding: 6px 4px; border: 0; border-top: 1px solid rgba(128,128,128,.4); background: none; color: var(--ink); font: inherit; font-weight: 900; text-align: left; }
+.bl .row small { font-weight: 700; }
+.bl .row b { font-variant-numeric: tabular-nums; }
+.bl .row.hl { background: var(--gold); color: var(--on-gold); }
+.curve-tip { margin: 10px 0 0; font-size: .88rem; font-weight: 900; min-height: 1.2em; }
+.curve-go { display: block; width: 100%; margin: 0 0 12px; }
+#un details { background: var(--paper); border: 3px solid var(--ink); padding: 8px 12px; margin-bottom: 12px; }
+#un summary { font-weight: 900; cursor: pointer; }
+#un .nm { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; font-size: .85rem; font-weight: 700; }
 .bk-stat { margin: 6px 4px 0 0; font-size: .8rem; font-weight: 900; }
 .bk-stat.low { color: var(--ng); }
 
@@ -609,16 +613,12 @@ h1 span { color: var(--purple); }
       <button class="back" id="curveBack" type="button">← ホーム</button>
       <p class="count" id="curveCount"></p>
     </div>
-    <h2 class="home-h">忘却曲線　<small>解くたびに記録。定着度が75%を割ったら復習のとき</small></h2>
-    <ul class="bands" id="bands"></ul>
-    <button class="slot-go curve-go" id="curveDue" type="button"></button>
-    <div class="curvebox">
-      <div id="curveSvg"></div>
-      <input type="range" id="curveSlider" min="0" max="14" step="1" value="0" aria-label="何日後の想定を見るか">
-      <p class="curve-sl" id="curveSl"></p>
-    </div>
-    <ol class="memlist" id="memList"></ol>
-    <button class="slot-go curve-go" id="memMore" type="button" hidden>もっと見る</button>
+    <h2 class="home-h">忘却曲線</h2>
+    <section class="ccard"><h3 class="cs" id="cs"></h3><div id="sv"></div>
+      <input type="range" id="curveSlider" min="0" max="4" step="0.01" value="0" aria-label="何日後を見るか">
+      <p class="sub" id="sl"></p></section>
+    <section class="ccard"><p class="lab">定着度の帯</p><div class="bands" id="bn"></div><div id="bl"></div><p class="curve-tip" id="tip"></p></section>
+    <div id="cd"></div><div id="un"></div>
   </section>
 
   <!-- PRACTICE -->
@@ -3532,71 +3532,142 @@ h1 span { color: var(--purple); }
   /* ---------- 忘却曲線の画面 ---------- */
   var BANDS = [{ lo: 0.75, hi: 1.01, t: "75〜100%", c: "var(--ok)" }, { lo: 0.5, hi: 0.75, t: "50〜75%", c: "var(--gold)" },
     { lo: 0.25, hi: 0.5, t: "25〜50%", c: "#E08A00" }, { lo: 0, hi: 0.25, t: "0〜25%", c: "var(--ng)" }];
-  var curveAhead = 0, memShow = 30;
+  var curveAhead = 0, bandSel = null, hlWord = null;
+  var CW = 360, CH = 300, CL = 34, CR = 10, CT = 10, CB = 26, CPW = CW - CL - CR, CPH = CH - CT - CB;
+  function cX(d) { return CL + (d + 2) / 6 * CPW; }
+  function cY(r) { return CT + (1 - r) * CPH; }
+  function elapsed(e) { return (nowMin() - e[0]) / 1440; }
+  function leftDays(e) { return e[2] > DUE ? -e[1] * Math.log(DUE / e[2]) - elapsed(e) : -1; }   // 負なら、すでに75%未満
+  function lockLeft(e) { return Math.max(1, Math.ceil(MEM_LOCK_MIN - (nowMin() - e[0]))); }
 
-  function leftDays(e) {   // あと何日で75%を割るか（すでに割っていれば負）
-    return e[2] > DUE ? -e[1] * Math.log(DUE / e[2]) - (nowMin() - e[0]) / 1440 : -1;
-  }
-  function renderCurve() {
-    var list = Q.filter(function (q) { return mem[q.w]; }).map(function (q) { return { q: q, e: mem[q.w], r: retOf(mem[q.w], curveAhead), r0: retOf(mem[q.w]) }; });
-    $("curveCount").textContent = "記録 " + list.length + " / " + Q.length + " 語";
-    var cnt = [0, 0, 0, 0];
-    list.forEach(function (x) { for (var k = 0; k < BANDS.length; k++) if (x.r >= BANDS[k].lo && x.r < BANDS[k].hi) { cnt[k]++; break; } });
-    $("bands").innerHTML = BANDS.map(function (b, k) { return '<li style="--c:' + b.c + '"><i></i>' + b.t + '<b>' + cnt[k] + '</b></li>'; }).join("");
-
-    var nd = dueWords().length;
-    var go = $("curveDue");
-    go.disabled = !nd;
-    go.textContent = nd ? "忘れかけの " + nd + " 語を復習する" : (list.length ? "いま忘れかけの単語はありません" : "まだ単語を解いていません");
-
-    var W = 340, H = 190, L = 34, R = 8, T = 8, B = 24;
-    function X(d) { return (L + (W - L - R) * d / CURVE_DAYS).toFixed(1); }
-    function Y(r) { return (T + (H - T - B) * (1 - r)).toFixed(1); }
-    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="各単語の忘却曲線">';
+  function drawCurve() {
+    var s = '<svg viewBox="0 0 ' + CW + ' ' + CH + '" role="img" aria-label="各単語の忘却曲線上の位置">';
+    if (bandSel !== null) {
+      var b = BANDS[bandSel], hi = Math.min(b.hi, 1);
+      s += '<rect x="' + CL + '" y="' + cY(hi) + '" width="' + CPW + '" height="' + (hi - b.lo) * CPH + '" fill="' + b.c + '" fill-opacity=".18"/>';
+    }
     [0, 0.25, 0.5, 0.75, 1].forEach(function (r) {
-      svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(r) + '" y2="' + Y(r) + '" stroke="var(--ink)" stroke-opacity=".25"' + (r && r < 1 ? ' stroke-dasharray="4 3"' : '') + '/>' +
-        '<text x="' + (L - 5) + '" y="' + (Number(Y(r)) + 4) + '" font-size="10" text-anchor="end" fill="var(--ink)">' + r * 100 + '%</text>';
+      s += '<line x1="' + CL + '" x2="' + (CW - CR) + '" y1="' + cY(r) + '" y2="' + cY(r) + '" stroke="var(--ink)" stroke-opacity=".25"' + (r && r < 1 ? ' stroke-dasharray="4 3"' : '') + '/>' +
+        '<text x="' + (CL - 5) + '" y="' + (cY(r) + 4) + '" font-size="10" text-anchor="end" fill="var(--ink)">' + r * 100 + '%</text>';
     });
-    svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(DUE) + '" y2="' + Y(DUE) + '" stroke="var(--ng)" stroke-width="2"/>';
-    [0, 7, 14].forEach(function (d) { svg += '<text x="' + X(d) + '" y="' + (H - 6) + '" font-size="10" text-anchor="' + (d === 0 ? "start" : d === 14 ? "end" : "middle") + '" fill="var(--ink)">' + (d ? d + "日後" : "いま") + '</text>'; });
-    list.forEach(function (x) {
-      var pts = [];
-      for (var d = 0; d <= CURVE_DAYS; d++) pts.push((d ? "L" : "M") + X(d) + " " + Y(retOf(x.e, d)));
-      svg += '<path d="' + pts.join(" ") + '" fill="none" stroke="' + (x.r0 < DUE ? "var(--ng)" : "var(--ink)") + '" stroke-opacity="' + (x.r0 < DUE ? ".5" : ".3") + '" stroke-width="1.5"/>';
+    s += '<line x1="' + CL + '" x2="' + (CW - CR) + '" y1="' + cY(DUE) + '" y2="' + cY(DUE) + '" stroke="var(--ng)" stroke-opacity=".8" stroke-width="1.5"/>';
+    [-2, -1, 0, 1, 2, 3, 4].forEach(function (d) { s += '<text x="' + cX(d) + '" y="' + (CH - 8) + '" font-size="10" text-anchor="middle" fill="var(--ink)">' + (d === 0 ? "今日" : d) + '</text>'; });
+    var ps = "", ds = "", n = 0;
+    Q.forEach(function (q) {
+      var m = mem[q.w];
+      if (!m) return;
+      n++;
+      var r = retOf(m, curveAhead), k = BANDS.findIndex(function (b) { return r >= b.lo && r < b.hi; });
+      var col = r < DUE ? "var(--ng)" : "var(--ink)", e0 = elapsed(m), xs = Math.max(-2, -e0);
+      var op = hlWord !== null ? (hlWord === q.w ? 1 : 0.1) : (bandSel !== null && bandSel !== k ? 0.1 : 0.5);
+      function pt(x) { return cX(x).toFixed(1) + " " + cY(m[2] * Math.exp(-(e0 + x) / m[1])).toFixed(1); }
+      var p1 = "M" + pt(xs); for (var x = xs + 0.1; x < 0; x += 0.1) p1 += "L" + pt(x); p1 += "L" + pt(0);
+      var p2 = "M" + pt(0); for (var y = 0.1; y <= 4.001; y += 0.1) p2 += "L" + pt(y);
+      var wa = esc(q.w);
+      ps += '<path data-p="' + wa + '" d="' + p1 + '" fill="none" stroke="' + col + '" stroke-width="' + (hlWord === q.w ? 2.5 : 1.2) + '" stroke-opacity="' + op + '"/>' +
+        '<path data-p="' + wa + '" d="' + p2 + '" fill="none" stroke="' + col + '" stroke-dasharray="3 3" stroke-opacity="' + op * 0.6 + '"/>';
+      ds += '<circle cx="' + cX(curveAhead) + '" cy="' + cY(r) + '" r="' + (hlWord === q.w ? 7 : 5) + '" fill="' + col + '" stroke="var(--paper)" stroke-width="1.5" data-w="' + wa + '" style="cursor:pointer"/>';
     });
-    svg += '<line x1="' + X(curveAhead) + '" x2="' + X(curveAhead) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="var(--purple)" stroke-width="2"/>';
-    list.forEach(function (x) { svg += '<circle cx="' + X(curveAhead) + '" cy="' + Y(x.r) + '" r="2.6" fill="' + (x.r < DUE ? "var(--ng)" : "var(--ink)") + '"/>'; });
-    $("curveSvg").innerHTML = svg + '</svg>';
-    var below = list.filter(function (x) { return x.r < DUE; }).length;
-    $("curveSl").textContent = curveAhead ? "+" + curveAhead + "日後の想定：75%を割る単語は " + below + " 語" : "いま：75%を割っている単語は " + below + " 語";
-
-    list.sort(function (a, b) { return a.r - b.r; });
-    var ol = $("memList");
-    ol.innerHTML = "";
-    if (!list.length) { var li0 = document.createElement("li"); li0.className = "rank-note"; li0.textContent = "練習や貴族戦で単語を解くと、ここに正解・間違いの回数と定着度が出ます。"; ol.appendChild(li0); }
-    list.slice(0, memShow).forEach(function (x) {
-      var li = document.createElement("li");
-      li.className = "memrow" + (x.r < DUE ? " low" : "");
-      var ld = leftDays(x.e);
-      var lf = x.r0 < DUE ? "忘れかけ。復習を" : "あと約" + (ld < 1 ? Math.max(1, Math.round(ld * 24)) + "時間" : ld.toFixed(1) + "日") + "で75%を割る";
-      [["w", x.q.w], ["pc", Math.round(x.r * 100) + "%"], ["ct", "正解 " + x.e[4] + "回　間違い " + x.e[5] + "回"], ["lf", lf]].forEach(function (c) {
-        var sp = document.createElement("span"); sp.className = c[0]; sp.textContent = c[1]; li.appendChild(sp);
-      });
-      ol.appendChild(li);
-    });
-    $("memMore").hidden = list.length <= memShow;
+    $("sv").innerHTML = s + '<line x1="' + cX(0) + '" x2="' + cX(0) + '" y1="' + CT + '" y2="' + (CH - CB) + '" stroke="var(--purple)" stroke-width="1.5"/>' + ps + ds + "</svg>";
+    $("sv").querySelectorAll("circle[data-w]").forEach(function (c) { c.addEventListener("click", function () { pickWord(c.getAttribute("data-w")); }); });
+    $("cs").textContent = n ? n + "/" + Q.length + "語を習得済み。" : "まだ1語も解いていない。";
+    renderCurveRest();
   }
+
+  function renderCurveRest() {
+    var tm = new Date(), hh = String(tm.getHours()).padStart(2, "0") + ":" + String(tm.getMinutes()).padStart(2, "0");
+    var items = [], cnt = [0, 0, 0, 0], due = 0, un = [];
+    Q.forEach(function (q) {
+      var m = mem[q.w];
+      if (!m) { un.push(q.w); return; }
+      var r = retOf(m, curveAhead), k = BANDS.findIndex(function (b) { return r >= b.lo && r < b.hi; });
+      cnt[k]++; items.push({ q: q, m: m, r: r, k: k }); if (r < DUE) due++;
+    });
+    $("curveCount").textContent = "記録 " + items.length + " / " + Q.length + " 語";
+    $("sl").dataset.t = hh + " 時点";
+    $("sl").textContent = (curveAhead ? "+" + curveAhead.toFixed(1) + "日後の想定：75%を割る単語は" + due + "語。　" : "") + $("sl").dataset.t;
+
+    var bn = $("bn");
+    bn.innerHTML = "";
+    BANDS.forEach(function (b, k) {
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "bdb" + (bandSel === k ? " on" : ""); btn.style.setProperty("--bc", b.c);
+      btn.innerHTML = "<b>" + b.t + "</b><span>" + cnt[k] + "語</span>";
+      btn.addEventListener("click", function () { bandSel = bandSel === k ? null : k; drawCurve(); });
+      bn.appendChild(btn);
+    });
+
+    var bl = $("bl");
+    bl.innerHTML = "";
+    if (bandSel !== null) {
+      var box = document.createElement("div"); box.className = "bl";
+      var lab = document.createElement("p"); lab.className = "lab"; lab.textContent = BANDS[bandSel].t + "にいる単語"; box.appendChild(lab);
+      var rows = items.filter(function (x) { return x.k === bandSel; }).sort(function (a, b) { return a.r - b.r; });
+      if (!rows.length) { var no = document.createElement("p"); no.className = "sub"; no.textContent = "該当なし。"; box.appendChild(no); }
+      rows.forEach(function (x) {
+        var row = document.createElement("button"); row.type = "button"; row.className = "row" + (hlWord === x.q.w ? " hl" : "");
+        var dot = document.createElement("span"); dot.textContent = "●"; dot.style.color = x.r < DUE ? "var(--ng)" : "var(--ink)";
+        var nm = document.createElement("span"); nm.textContent = x.q.w + "　";
+        var sm = document.createElement("small"); sm.textContent = "正解" + x.m[4] + " 間違い" + x.m[5] + (memLocked(x.m) ? "　🔒あと" + lockLeft(x.m) + "分" : ""); nm.appendChild(sm);
+        var pc = document.createElement("b"); pc.textContent = Math.round(x.r * 100) + "%";
+        row.appendChild(dot); row.appendChild(nm); row.appendChild(pc);
+        row.addEventListener("click", function () { pickWord(x.q.w); });
+        box.appendChild(row);
+      });
+      bl.appendChild(box);
+    }
+
+    var nowDue = dueWords().length, cd = $("cd");
+    cd.innerHTML = "";
+    if (nowDue) {
+      var go = document.createElement("button"); go.type = "button"; go.className = "slot-go curve-go";
+      go.textContent = "75%未満の" + Math.min(nowDue, PRACTICE_MAX) + "語を復習する（計" + nowDue + "語）";
+      go.addEventListener("click", startDue); cd.appendChild(go);
+    }
+    var unEl = $("un");
+    unEl.innerHTML = "";
+    if (un.length) {
+      var d = document.createElement("details"), sm2 = document.createElement("summary"), nmBox = document.createElement("div");
+      sm2.textContent = "未習得 " + un.length + "語"; nmBox.className = "nm";
+      un.forEach(function (w) { var sp = document.createElement("span"); sp.textContent = w; nmBox.appendChild(sp); });
+      d.appendChild(sm2); d.appendChild(nmBox); unEl.appendChild(d);
+    }
+    if (hlWord !== null && mem[hlWord]) {
+      var m = mem[hlWord], r = retOf(m, curveAhead), left = leftDays(m);
+      $("tip").textContent = "【" + hlWord + "】定着度" + Math.round(r * 100) + "%。正解" + m[4] + "回・間違い" + m[5] + "回。" +
+        (left > 0 ? "あと約" + left.toFixed(1) + "日で75%を割る。" : "すでに75%未満。復習しよう。");
+    } else $("tip").textContent = "";
+  }
+  function pickWord(w) { hlWord = hlWord === w ? null : w; drawCurve(); }
+  var mvPending = 0;
+  function moveCurve() {   // スライダーを動かしている間は、点と色だけを更新
+    if (mvPending) return;
+    mvPending = requestAnimationFrame(function () {
+      mvPending = 0;
+      var due = 0;
+      $("sv").querySelectorAll("circle[data-w]").forEach(function (c) {
+        var m = mem[c.getAttribute("data-w")]; if (!m) return;
+        var r = retOf(m, curveAhead);
+        c.setAttribute("cx", cX(curveAhead)); c.setAttribute("cy", cY(r)); c.setAttribute("fill", r < DUE ? "var(--ng)" : "var(--ink)");
+        if (r < DUE) due++;
+      });
+      $("sv").querySelectorAll("path[data-p]").forEach(function (pa) {
+        var m = mem[pa.getAttribute("data-p")]; if (m) pa.setAttribute("stroke", retOf(m, curveAhead) < DUE ? "var(--ng)" : "var(--ink)");
+      });
+      $("sl").textContent = (curveAhead ? "+" + curveAhead.toFixed(1) + "日後の想定：75%を割る単語は" + due + "語。　" : "") + ($("sl").dataset.t || "");
+    });
+  }
+  function renderCurve() { drawCurve(); }
   function startDue() {
     var pl = dueWords();
     if (!pl.length) return;
     pl.urgent = true;
     start("practice", -1, pl);
   }
-  $("openCurve").addEventListener("click", function () { curveAhead = 0; memShow = 30; $("curveSlider").value = 0; renderCurve(); show("curve"); });
+  $("openCurve").addEventListener("click", function () { curveAhead = 0; bandSel = null; hlWord = null; $("curveSlider").value = 0; renderCurve(); show("curve"); });
   $("curveBack").addEventListener("click", function () { renderHome(); show("home"); });
-  $("curveSlider").addEventListener("input", function (e) { curveAhead = parseInt(e.target.value, 10) || 0; renderCurve(); });
-  $("memMore").addEventListener("click", function () { memShow += 30; renderCurve(); });
-  $("curveDue").addEventListener("click", startDue);
+  $("curveSlider").addEventListener("input", function (e) { curveAhead = parseFloat(e.target.value) || 0; moveCurve(); });
+  $("curveSlider").addEventListener("change", function () { drawCurve(); });
   $("openDue").addEventListener("click", startDue);
 
   /* ---------- online: name + 合言葉 login, shared ranking (db capability) ---------- */
