@@ -3426,7 +3426,7 @@ h1 span { color: var(--purple); }
   /* ---------- online: name + 合言葉 login, shared ranking (db capability) ---------- */
   var LOGIN_KEY = "kobun-login";
   var SB_URL = "https://ipztkjhosfkccmrdckhz.supabase.co", SB_KEY = "sb_publishable_Au5EeIpZ0m7GnoSBgtu3nw_Ag91xSRH";
-  var dbApi = false, player = null, rankDocs = null, syncTimer = null, pushing = false, pushAgain = false;
+  var lastErr = "", dbApi = false, player = null, rankDocs = null, syncTimer = null, pushing = false, pushAgain = false;
 
   async function rpc(fn, args) {
     var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, 15000);
@@ -3641,12 +3641,12 @@ h1 span { color: var(--purple); }
         return { id: r.id, v: { name: String(r.name), rank: r.rank | 0, correctTotal: r.correct_total | 0, score: r.score || 0, rankAt: r.rank_at || 0 } };
       });
       return true;
-    } catch (e) { return false; }
+    } catch (e) { lastErr = String(e && e.message || e); return false; }
   }
 
   async function initOnline() {
     renderAccount();
-    if (!await loadRanking()) { $("accUnavailable").textContent = "ログインとランキングを使えません。通信状態を確かめてください。"; $("rankNote").textContent = "ランキングを読み込めませんでした。"; return; }
+    if (!await loadRanking()) { $("accUnavailable").textContent = "ログインとランキングを使えません。通信状態を確かめてください。（" + lastErr + "）"; $("rankNote").textContent = "ランキングを読み込めませんでした。"; return; }
     dbApi = true;
     renderAccount();
     renderRanking();
