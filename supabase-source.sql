@@ -98,15 +98,15 @@ create table if not exists public.kb_wars (
   winner text, loot int not null default 0,
   created_at timestamptz not null default now(), finished_at timestamptz
 );
--- 地図の形を変えたとき（古い60×40の陸地が残っている場合）は、国と地図を作り直す。国は、次にログインしたときに自動で作られる
+-- 地図の形を変えたとき（古い陸地が残っている場合）は、国と地図を作り直す。国は、次にログインしたときに自動で作られる
 do $$ begin
-  if coalesce((select max(i) from kb_land), 0) < 2400 then
+  if not exists (select 1 from kb_land where i = -1) then   -- i=-1 は「新しい地図」の目印
     delete from kb_wars; delete from kb_nations; delete from kb_land;
     update kb_players set nation_id = null;
   end if;
 end $$;
 insert into public.kb_land(i)
-select y*190 + x from generate_series(0,189) x, generate_series(0,125) y
+select -1 union all select y*190 + x from generate_series(0,189) x, generate_series(0,125) y
  where power((x-94.5)/85.0,2) + power((y-62.5)/55.0,2) + 0.12*sin(x*0.174) + 0.12*cos(y*0.22) + 0.08*sin((x+y)*0.142) < 1.0
 on conflict do nothing;
 
@@ -170,7 +170,7 @@ language plpgsql as $$
 declare v_cap int; nid bigint;
 begin
   select l.i into v_cap from kb_land l
-   where not exists (select 1 from kb_cells c where c.i = l.i)
+   where l.i >= 0 and not exists (select 1 from kb_cells c where c.i = l.i)
    order by (select coalesce(min(_kb_d2(l.i, n2.cap)), 99999) from kb_nations n2 where n2.cap is not null) desc, random()
    limit 1;
   if v_cap is null then raise exception 'map full'; end if;
