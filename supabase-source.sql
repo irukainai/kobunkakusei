@@ -104,9 +104,11 @@ create table if not exists public.kb_log (          -- お知らせの履歴（k
 );
 
 -- ---------- 内部の道具（外からは呼べない） ----------
-create or replace function public._kb_d2(a int, b int) returns int
+-- 首都 b からマス a までの「ゆがんだ距離」。方角によって伸び縮みさせ、国が角張らず・丸くもならず、自然な形に広がるようにする
+create or replace function public._kb_d2(a int, b int) returns float
 language sql immutable as $$
-  select ((a%190-b%190)^2 + (a/190-b/190)^2)::int;
+  select (dx^2 + dy^2) / power(1 + 0.3*sin(3*atan2(dy,dx) + b%89*0.1) + 0.18*sin(5*atan2(dy,dx) + b%53*0.2) + 0.05*sin(a%190*1.9)*cos(a/190*2.3), 2)
+    from (select a/190 - b/190 as dy, a%190 - b%190 as dx) t;
 $$;
 
 -- 貴族を退けた数 r に対する領土ボーナス：最終3人（21〜23人目）は300マスずつ、ほかは50マスずつ
@@ -153,7 +155,7 @@ begin
       insert into kb_cells(i, nation_id)
       select l.i, n from kb_land l join kb_cells m on m.nation_id = n and m.i in (l.i - 190, l.i + 190, l.i - 1, l.i + 1) and (abs(m.i - l.i) = 190 or m.i / 190 = l.i / 190)
        where not exists (select 1 from kb_cells c where c.i = l.i)
-       group by l.i order by _kb_d2(l.i, v_cap), l.i limit tgt - cur;
+       group by l.i order by _kb_d2(l.i, v_cap), l.i limit least(tgt - cur, greatest(1, cur / 5));   -- 少しずつ広げる（一気に広げると角張る）
       get diagnostics k = row_count;
       exit when k = 0;
       cur := cur + k;
