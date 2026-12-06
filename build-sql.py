@@ -32,6 +32,9 @@ for nm in names:
     assert mm, nm
     if nm == 'kb_top': chunks.append("drop function if exists kb_top(int,text);")
     chunks.append(mm.group(0).rstrip(';\n') + ';')
+# 1回だけ：国の領域をすべて作り直す（戦争でできた飛び地を消す）。kb_meta に印を残し、2回目以降は何もしない
+chunks.append("create table if not exists kb_meta(k text primary key);")
+chunks.append("do $$declare n bigint;begin if not exists(select 1 from kb_meta where k='rebuild2')then delete from kb_cells c using kb_nations k where c.nation_id=k.id and c.i<>k.cap;for n in select id from kb_nations order by id loop perform _kb_rb(n);end loop;insert into kb_meta values('rebuild2');end if;end $$;")
 chunks.append(_re.search(r"do \$\$declare r regprocedure;t text;.*", m, _re.S).group(0).strip())
 d = '\n'.join(chunks) + '\n'
 open('supabase-update.sql', 'w', encoding='utf-8').write(d)

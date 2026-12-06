@@ -144,6 +144,7 @@ h1 span { color: var(--purple); }
 .exbtn { align-self: flex-end; font: inherit; font-weight: 900; font-size: .9rem; padding: 6px 14px; border: 3px solid var(--ink); background: var(--gold); color: var(--on-gold); box-shadow: 3px 3px 0 var(--ink); cursor: pointer; }
 .mode .gain { display: inline-block; margin-top: 8px; margin-left: 6px; padding: 0 10px; border: 2px solid currentColor; font-size: .8rem; font-weight: 900; }
 .ex-story { border: 3px solid var(--ink); padding: 16px 14px; line-height: 2; font-size: 1.05rem; background: var(--bg); margin-bottom: 14px; writing-mode: vertical-rl; height: 24em; overflow-x: auto; overflow-y: hidden; }
+.logrow.other { opacity: .75; }
 .ex-foot { border: 2px solid var(--ink); padding: 8px 12px; margin-bottom: 14px; font-size: .84rem; line-height: 1.7; }
 .ex-foot:empty { display: none; }
 .ex-foot .ft { font-weight: 900; }
@@ -729,7 +730,7 @@ body.has-tabs #tabs { display: flex; }
     </div>
     <p class="acc-msg" id="worldMsg" role="status"></p>
     <div id="worldMe"></div>
-    <p class="acc-note">面積は、⓪全員はじめから10マス、①単語の総正解数（貴族戦・練習・戦争すべて）100問につき10マス、②貴族を初めて退けたときの領土（さらに、退けた貴族の問題演習に合格すると5マスずつ）（はじめの7人は20マス、その後は30・40・50マスと増え、最後の総復習の3人は300マスずつ）を、同盟した仲間の分まで足し、③戦争の戦果を足し引きしたものです。戦争に勝つと、負けた国の領域の30%を得ます。　戦争：リアルタイム戦は早押し。非同期戦は制限時間（60秒）内の正解数で勝負し、間違えると20秒減ります（単語は全範囲）。挑まれた国は24時間以内に受けて立たないと不戦敗です。</p>
+    <p class="acc-note">面積は、⓪全員はじめから10マス、①単語の総正解数（貴族戦・練習・戦争すべて）100問につき10マス、②貴族を初めて退けたときの領土（さらに、退けた貴族の問題演習に合格すると5マスずつ）（はじめの7人は20マス、その後は30・40・50マスと増え、最後の総復習の3人は300マスずつ）を、同盟した仲間の分まで足し、③戦争の戦果を足し引きしたものです。戦争に勝つと、負けた国の領域の30%を得ます（負けた国は外側から縮み、勝った国は自分の国のまわりに広がります）。　戦争：リアルタイム戦は早押し。非同期戦は制限時間（60秒）内の正解数で勝負し、間違えると20秒減ります（単語は全範囲）。挑まれた国は24時間以内に受けて立たないと不戦敗です。</p>
   </section>
 
   <!-- WAR -->
@@ -4004,6 +4005,7 @@ body.has-tabs #tabs { display: flex; }
       idName[n.id] = n.name;
     }
     if (world && world.nations) world.nations.forEach(nm);
+    if (world && world.wars) world.wars.forEach(fixWar);
     if (meInfo && meInfo.nation) nm(meInfo.nation);
     if (meInfo) {
       (meInfo.wars || []).forEach(fixWar);
@@ -4313,14 +4315,24 @@ body.has-tabs #tabs { display: flex; }
       });
       box.appendChild(c2);
     }
-    var c3 = el("div", "ccard"); c3.appendChild(el("p", "lab", "戦争"));
-    if (!(meInfo.wars || []).length) c3.appendChild(el("p", "acc-note", "いま戦争はありません。地図の国をタップして、挑んでみよう。"));
-    (meInfo.wars || []).forEach(function (w) { c3.appendChild(warLabel(w)); });
-    box.appendChild(c3);
-    var c4 = el("div", "ccard"), L = meInfo.log || [];
-    c4.appendChild(el("p", "lab", "📜 お知らせ履歴（7日分）"));
-    if (!L.length) c4.appendChild(el("p", "acc-note", "同盟のお誘い・承諾・お断り・戦争の結果が、ここに残ります。"));
-    L.forEach(function (x) { var r = el("div", "logrow"); r.appendChild(el("span", "sub", logAgo(x.s))); r.appendChild(el("span", "", x.t)); c4.appendChild(r); });
+    // ログはひとつにまとめる：進行中の自国の戦争（操作ボタンつき）を上に、その下に自分のお知らせと、ほかの国どうしの戦争を新しい順に
+    var c4 = el("div", "ccard");
+    c4.appendChild(el("p", "lab", "📜 ログ（7日分）"));
+    var act = (meInfo.wars || []).filter(function (w) { return ["lobby", "att_play", "open", "live"].indexOf(w.status) !== -1; });
+    act.forEach(function (w) { c4.appendChild(warLabel(w)); });
+    var my = myNationId(), items = [];
+    (meInfo.log || []).forEach(function (x) { items.push({ s: x.s, t: x.t }); });
+    ((world && world.wars) || []).forEach(function (w) {
+      if (w.att_nation === my || w.def_nation === my) return;   // 自国の戦争は、お知らせ側に出ている
+      var kind = w.mode === "live" ? "リアルタイム" : "非同期";
+      var t = w.status === "done"
+        ? "⚔ 戦争の結果：" + w.att_name + " 対 " + w.def_name + "　" + (w.winner === "att" ? w.att_name + "の勝ち" : w.winner === "def" ? w.def_name + "の勝ち" : "引き分け") + (w.loot > 0 ? "（" + w.loot + "マス移動）" : "") + (w.pb < 0 ? "（不戦）" : "")
+        : "⚔ 「" + w.att_name + "」が「" + w.def_name + "」に宣戦した（" + kind + "）";
+      items.push({ s: w.s, t: t, o: 1 });
+    });
+    items.sort(function (x, y) { return (x.s || 0) - (y.s || 0); });
+    if (!act.length && !items.length) c4.appendChild(el("p", "acc-note", "同盟のお誘い・承諾・お断り、自国とほかの国の戦争が、ここに残ります。地図の国をタップすると、戦争を挑めます。"));
+    items.slice(0, 60).forEach(function (x) { var r = el("div", "logrow" + (x.o ? " other" : "")); r.appendChild(el("span", "sub", logAgo(x.s))); r.appendChild(el("span", "", x.t)); c4.appendChild(r); });
     box.appendChild(c4);
   }
 

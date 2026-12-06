@@ -215,8 +215,7 @@ begin
     if wc is not null and lc is not null then
       n := least(greatest(floor(cnt * 0.30)::int, case when cnt > 1 then 1 else 0 end), cnt - 1);
       if n > 0 then
-        update kb_cells set nation_id = wn where i in (select i from kb_cells where nation_id = ln and i <> lc order by _kb_d2(i, wc), i limit n);
-        get diagnostics n = row_count;
+        -- マスを直接移さず、面積だけを動かす（負けた国は外側から縮み、勝った国は自国のまわりに広がる。飛び地ができない）
         update kb_nations set delta = delta + n where id = wn;
         update kb_nations set delta = delta - n where id = ln;
         perform _kb_rebalance(wn); perform _kb_rebalance(ln);
@@ -343,7 +342,12 @@ language sql stable as $$
         'solved', (select coalesce(sum(p.solved),0) from kb_players p where p.nation_id = n.id),
         'members', (select coalesce(jsonb_agg(jsonb_build_object('n', p.name, 'c', _kb_ce(p), 'a', extract(epoch from now() - p.last_seen)::int) order by p.name), '[]'::jsonb) from kb_players p where p.nation_id = n.id)
       ) order by n.id) from kb_nations n), '[]'::jsonb),
-    'cells', coalesce((select jsonb_agg(jsonb_build_array(c.i, c.nation_id)) from kb_cells c), '[]'::jsonb));
+    'cells', coalesce((select jsonb_agg(jsonb_build_array(c.i, c.nation_id)) from kb_cells c), '[]'::jsonb),
+    -- 最近の戦争（すべての国。ログに出す）
+    'wars', coalesce((select jsonb_agg(jsonb_build_object('id', w.id, 'att_nation', w.att_nation, 'def_nation', w.def_nation, 'att_name', w.att_name, 'def_name', w.def_name,
+        'mode', w.mode, 'status', w.status, 'winner', w.winner, 'loot', w.loot, 'pb', w.pb,
+        's', extract(epoch from now() - coalesce(w.finished_at, w.created_at))::int) order by w.id desc)
+      from (select * from kb_wars where status <> 'cancelled' and coalesce(finished_at, created_at) > now() - interval '7 days' order by id desc limit 40) w), '[]'::jsonb));
 $$;
 
 -- 自分の国・招待・戦争
