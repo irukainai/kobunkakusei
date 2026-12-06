@@ -4640,8 +4640,13 @@ body.has-tabs #tabs { display: flex; }
   }
   function setSync(t) { $("syncNote").textContent = t; }
 
+  /* 保存がまだサーバーに届いていない印（届く前に開き直しても、位が古い記録に戻らないように） */
+  var DIRTY_KEY = "kobun-dirty";
+  function setDirty(on) { try { if (on) localStorage.setItem(DIRTY_KEY, "1"); else localStorage.removeItem(DIRTY_KEY); } catch (e) {} }
+  function isDirty() { try { return localStorage.getItem(DIRTY_KEY) === "1"; } catch (e) { return false; } }
   function queueSync() {
     if (!player || !dbApi) return;
+    setDirty(true);
     clearTimeout(syncTimer);
     syncTimer = setTimeout(pushPlayer, 600);
   }
@@ -4655,10 +4660,12 @@ body.has-tabs #tabs { display: flex; }
         p_id: player.key, p_ph: player.ph, p_rank: rank, p_correct: player.correctTotal || 0, p_rank_at: player.rankAt,
         p_data: { stars: stars.slice(), slot: slots[0], met: met.slice(), mem: mem, mastered: masteredCount(), exdone: exDone.slice() }, p_solved: totalSolved(), p_best: bestRank, p_ex: exDone.length
       });
-      setSync(ok ? "記録を保存しました" : "記録を保存できませんでした");
+      setSync(ok ? "記録を保存しました" : "記録を保存できませんでした（しばらくして自動でやり直します）");
+      if (ok) setDirty(false); else { clearTimeout(syncTimer); syncTimer = setTimeout(pushPlayer, 30000); }
       if (ok) { loadRanking(); if (!$("world").hidden && $("war").hidden) refreshWorld(); else loadMe().then(paintWorldSub); }
     } catch (e) {
-      setSync("記録を保存できませんでした");
+      setSync("記録を保存できませんでした（しばらくして自動でやり直します）");
+      clearTimeout(syncTimer); syncTimer = setTimeout(pushPlayer, 30000);
     }
     pushing = false;
     if (pushAgain) { pushAgain = false; pushPlayer(); }
@@ -4784,7 +4791,15 @@ body.has-tabs #tabs { display: flex; }
     if (!saved || typeof saved.key !== "string" || !/^p[0-9a-f]{32}$/.test(saved.key) || typeof saved.ph !== "string") return;
     try {
       var d = await rpc("kb_get", { p_id: saved.key, p_ph: saved.ph });
-      if (d) { applyPlayer(d, saved.key, saved.ph); renderAccount(); renderHome(); loadMe().then(paintWorldSub); handleGo(); }
+      if (d) {
+        // この端末の記録がまだ届いていなければ、端末の位を優先する。
+        // 以前、保存が時間切れで届かず、昇進が消えた人は、この端末の最高位がサーバーより高いので、その位に戻す。
+        var localRank = rank, localBest = bestRank, dirty = isDirty();
+        applyPlayer(d, saved.key, saved.ph);
+        var srvBest = Math.max(0, parseInt(d.bestRank, 10) || 0);
+        var fix = dirty ? localRank : (localBest > srvBest ? Math.max(rank, localBest) : rank);
+        if (fix !== rank) { rank = Math.max(0, Math.min(LADDER.length - 1, fix)); bestRank = Math.max(bestRank, rank); player.lastRank = -1; saveLocalOnly(); }
+        if (dirty || fix !== rank || localBest > srvBest) queueSync(); renderAccount(); renderHome(); loadMe().then(paintWorldSub); handleGo(); }
     } catch (e) {}
   }
 
