@@ -4017,9 +4017,10 @@ body.has-tabs #tabs { display: flex; }
     try { if (!landMask) landMask = await rpc("kb_land_mask", {}); world = await rpc("kb_world", {}); nameNations(); return true; }
     catch (e) { return false; }
   }
+  var meErr = "";
   async function loadMe() {
     if (!player || !dbApi) { meInfo = null; return; }
-    try { meInfo = await rpc("kb_me", auth({})); nameNations(); } catch (e) { meInfo = null; }
+    try { meInfo = await rpc("kb_me", auth({})); meErr = ""; nameNations(); } catch (e) { meInfo = null; meErr = String(e && e.message || e); }
     notifyAttacks(); checkForced();
   }
   /* オンライン表示：最後にアプリを開いてから3分以内なら「オンライン」 */
@@ -4290,7 +4291,7 @@ body.has-tabs #tabs { display: flex; }
     var box = $("worldMe");
     box.innerHTML = "";
     if (!player || !dbApi) { var c0 = el("div", "ccard"); c0.appendChild(el("p", "lab", "自分の国")); c0.appendChild(el("p", "acc-note", "ホームでログインすると、自分の国が持てます。正解を重ねて、貴族を倒すと領土が広がります。")); box.appendChild(c0); return; }
-    if (!meInfo || !meInfo.nation) { var c1 = el("div", "ccard"); c1.appendChild(el("p", "acc-note", "自分の国を読み込めませんでした。")); box.appendChild(c1); return; }
+    if (!meInfo || !meInfo.nation) { var c1 = el("div", "ccard"); c1.appendChild(el("p", "acc-note", "自分の国を読み込めませんでした。" + (meErr ? "（原因：" + meErr + "）" : ""))); c1.appendChild(btn("もう一度読み込む", "reload", {}, "sub")); box.appendChild(c1); return; }
     var n = meInfo.nation, card = el("div", "ccard");
     card.appendChild(el("p", "lab", "あなたの国：" + n.name));
     var sv = n.members.reduce(function (a, m) { return a + m.solved; }, 0);
@@ -4379,6 +4380,8 @@ body.has-tabs #tabs { display: flex; }
         var r = await rpc("kb_invite", auth({ p_name: nm })); wmsg(r === "ok" ? "「" + nm + "」さんを同盟に誘いました。承諾されると領土が合流します。" : (INVERRS[r] || "誘えませんでした。"));
       } else if (a === "accept") {
         var r2 = await rpc("kb_accept", auth({ p_invite: +d.id })); wmsg(r2 === "ok" ? "同盟が成立しました！領土が合流します。" : r2 === "full" ? "その国は8人までです。" : "そのお誘いはもう無効です。");
+      } else if (a === "reload") {
+        await loadMe();
       } else if (a === "leave") {
         if (n_members_of_mine() < 2) { wmsg("あなたしかいない国は、脱退できません。"); return; }
         if (!window.confirm("「" + meInfo.nation.name + "」を脱退して、自分ひとりの新しい国になります。あなたの領土は新しい国に移り、元の国は小さくなります。よろしいですか？")) return;
