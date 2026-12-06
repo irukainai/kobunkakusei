@@ -157,10 +157,13 @@ begin
       select i from kb_cells where nation_id = n and i <> v_cap order by _kb_d2(i, v_cap) desc, i desc limit cur - tgt);
   else
     while cur < tgt loop
+      -- 自国のマスのとなり（上下左右）の空いた陸地から、首都に近い順に少しずつ広げる（一気に広げると角張る）
       insert into kb_cells(i, nation_id)
-      select l.i, n from kb_land l join kb_cells m on m.nation_id = n and m.i in (l.i - 190, l.i + 190, l.i - 1, l.i + 1) and (abs(m.i - l.i) = 190 or m.i / 190 = l.i / 190)
-       where not exists (select 1 from kb_cells c where c.i = l.i)
-       group by l.i order by _kb_d2(l.i, v_cap), l.i limit least(tgt - cur, greatest(1, cur / 5));   -- 少しずつ広げる（一気に広げると角張る）
+      select t.i, n from (select distinct m.i + o.d as i from kb_cells m cross join (values (-190), (190), (-1), (1)) o(d)
+                           where m.nation_id = n and (o.d in (-190, 190) or (m.i + o.d) / 190 = m.i / 190)) t
+       join kb_land l on l.i = t.i
+       where not exists (select 1 from kb_cells c where c.i = t.i)
+       order by _kb_d2(t.i, v_cap), t.i limit least(tgt - cur, greatest(1, cur / 5));
       get diagnostics k = row_count;
       exit when k = 0;
       cur := cur + k;
@@ -173,9 +176,9 @@ create or replace function public._kb_new_nation(p_name text) returns bigint
 language plpgsql as $$
 declare v_cap int; nid bigint;
 begin
-  select l.i into v_cap from kb_land l
-   where l.i >= 0 and not exists (select 1 from kb_cells c where c.i = l.i)
-   order by (select coalesce(min(_kb_d2(l.i, n2.cap)), 99999) from kb_nations n2 where n2.cap is not null) desc, random()
+  -- 空いた陸地から400マスを無作為に選び、その中でほかの首都からいちばん遠いマスを首都にする（全マスを調べると時間切れになる）
+  select l.i into v_cap from (select i from kb_land l0 where l0.i >= 0 and not exists (select 1 from kb_cells c where c.i = l0.i) order by random() limit 400) l
+   order by (select coalesce(min((l.i / 190 - n2.cap / 190)^2 + (l.i % 190 - n2.cap % 190)^2), 99999) from kb_nations n2 where n2.cap is not null) desc
    limit 1;
   if v_cap is null then raise exception 'map full'; end if;
   insert into kb_nations(name, cap) values (p_name, v_cap) returning id into nid;

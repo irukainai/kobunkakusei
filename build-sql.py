@@ -22,7 +22,7 @@ print(len(m))
 
 # ---- 差分版：いま変わった部分だけ（全部は20,000字を超えるので、すでに前のSQLを流した人はこちらを貼る） ----
 import re as _re
-names = ['_kb_d2','_kb_rb','_kb_bn','_kb_ce','_kb_fz','_kb_au','_kb_lg','_kb_wf','_kb_ex','kb_top','kb_world','kb_me','kb_save','kb_invite','kb_accept','kb_decline','kb_war_declare','kb_link','kb_leave']
+names = ['_kb_d2','_kb_rb','_kb_bn','_kb_ce','_kb_fz','_kb_au','_kb_lg','_kb_wf','_kb_ex','kb_top','kb_world','kb_me','kb_save','kb_invite','kb_accept','kb_decline','kb_war_declare','kb_link','kb_leave','_kb_nn']
 chunks = ["alter table kb_players add column if not exists last_seen timestamptz;alter table kb_players add column if not exists ex int not null default 0;"]
 chunks.append(_re.search(r"create table if not exists kb_log\(.*?\);", m).group(0))
 chunks.append("drop function if exists _kb_d2(int,int);drop function if exists kb_save(text,text,int,int,bigint,jsonb,int,int);")
@@ -32,7 +32,6 @@ for nm in names:
     assert mm, nm
     if nm == 'kb_top': chunks.append("drop function if exists kb_top(int,text);")
     chunks.append(mm.group(0).rstrip(';\n') + ';')
-chunks.append("do $$declare n bigint;begin delete from kb_cells c using kb_nations k where c.nation_id=k.id and c.i<>k.cap;for n in select id from kb_nations order by id loop perform _kb_rb(n);end loop;end $$;")
 chunks.append(_re.search(r"do \$\$declare r regprocedure;t text;.*", m, _re.S).group(0).strip())
 d = '\n'.join(chunks) + '\n'
 open('supabase-update.sql', 'w', encoding='utf-8').write(d)
