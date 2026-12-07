@@ -5691,11 +5691,12 @@ body.has-tabs #tabs { display: flex; }
     card.appendChild(el("p", "lab", "あなたの国：" + n.name));
     var sv = n.members.reduce(function (a, m) { return a + m.solved; }, 0);
     var fromWords = n.members.reduce(function (a, m) { return a + Math.floor(m.solved / 10); }, 0);
-    var fromNobles = n.members.reduce(function (a, m) { return a + (m.cells - 10 - Math.floor(m.solved / 10) - (m.gift || 0)); }, 0);
+    var fromNobles = n.members.reduce(function (a, m) { return a + (m.cells - 10 - Math.floor(m.solved / 10) - (m.gift || 0) - (m.pio || 0)); }, 0);
+    var fromPio = n.members.reduce(function (a, m) { return a + (m.pio || 0); }, 0);
     var fromGift = n.members.reduce(function (a, m) { return a + (m.gift || 0); }, 0);
     var ld2 = leaderOf(n.members); card.appendChild(el("p", "sub", "面積 " + n.cells + " マス" + (ld2 ? "　👑 リーダー：" + memName(ld2) : "")));
-    card.appendChild(el("p", "sub", "内訳：はじめの領土 " + (n.members.length * 10) + " マス（1人10マス） ＋ 正解 " + sv + " 問 → " + fromWords + " マス ＋ 貴族の撃破 → " + fromNobles + " マス" + (fromGift ? " ＋ 特別な贈り物 → " + fromGift + " マス" : "") + (n.delta ? " ＋ 戦果 " + (n.delta > 0 ? "+" : "") + n.delta + " マス" : "")));
-    card.appendChild(el("p", "sub", "メンバー：" + n.members.map(function (m) { return dot(m.a) + mname(n.members, m) + "（正解" + m.solved + "問・" + m.cells + "マス" + (m.a != null && m.a < 180 ? "・オンライン" : "") + "）"; }).join("、")));
+    card.appendChild(el("p", "sub", "内訳：はじめの領土 " + (n.members.length * 10) + " マス（1人10マス） ＋ 正解 " + sv + " 問 → " + fromWords + " マス ＋ 貴族の撃破 → " + fromNobles + " マス" + (fromPio ? " ＋ 開拓使 → " + fromPio + " マス" : "") + (fromGift ? " ＋ 特別な贈り物 → " + fromGift + " マス" : "") + (n.delta ? " ＋ 戦果 " + (n.delta > 0 ? "+" : "") + n.delta + " マス" : "")));
+    card.appendChild(el("p", "sub", "メンバー：" + n.members.map(function (m) { return dot(m.a) + mname(n.members, m) + "（正解" + m.solved + "問・" + (m.share != null ? m.share : m.cells) + "マス" + (m.a != null && m.a < 180 ? "・オンライン" : "") + "）"; }).join("、")));
     var inv = el("div", "inv"); var inp = el("input"); inp.id = "invName"; inp.maxLength = 12; inp.placeholder = "同盟に誘う人の名前"; inv.appendChild(inp);
     inv.appendChild(btn("同盟に誘う", "invite")); card.appendChild(inv);
     if ((n.members || []).length > 1) { var lv = el("div", "inv"); lv.appendChild(btn("この国を脱退する", "leave", {}, "sub")); card.appendChild(lv); }
@@ -6345,7 +6346,7 @@ body.has-tabs #tabs { display: flex; }
     if (!dbApi) { note.textContent = "ランキングを読み込めませんでした。通信状態を確かめてください。"; return; }
     var rows = rankBy[rankSort];
     if (!rows) { note.textContent = "読み込み中…"; return; }
-    note.textContent = rows.length ? { cells: "個人の領地（正解10問ごとに1マス＋貴族撃破ボーナス）の大きい順。", rank: "位が高い順。同じなら貴族戦の総正解数、それも同じなら先に着いた方が上。", solved: "総正解数（貴族戦・練習・戦争すべて）の多い順。", mastered: "いま定着している単語（保持率75%以上）の割合が高い順。", ta: "？？？戦（3分の早解き）の自己ベスト正解数が多い順。挑戦した人だけ載ります。" }[rankSort] : (rankSort === "ta" ? "まだ誰も？？？に挑んでいません。" : "まだ誰も登録していません。ホームでログインすると載ります。");
+    note.textContent = rows.length ? { cells: "領地の大きい順。地図の国の面積（戦争の勝ち負けを含む）を、同盟の仲間どうしで個人の領地の割合で分けた数です。", rank: "位が高い順。同じなら貴族戦の総正解数、それも同じなら先に着いた方が上。", solved: "総正解数（貴族戦・練習・戦争すべて）の多い順。", mastered: "いま定着している単語（保持率75%以上）の割合が高い順。", ta: "？？？戦（3分の早解き）の自己ベスト正解数が多い順。挑戦した人だけ載ります。" }[rankSort] : (rankSort === "ta" ? "まだ誰も？？？に挑んでいません。" : "まだ誰も登録していません。ホームでログインすると載ります。");
     var big = { cells: function (r) { return (r.cells | 0) + "マス"; }, rank: rowRank, solved: function (r) { return (r.solved | 0) + "問"; }, mastered: masteryPct, ta: function (r) { return (r.ta | 0) + "問"; } }[rankSort];
     rows.forEach(function (r, i) {
       var li = document.createElement("li");

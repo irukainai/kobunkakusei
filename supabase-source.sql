@@ -135,6 +135,15 @@ language sql stable as $$ select p.pio + coalesce((select sum(floor(extract(epoc
 create or replace function public._kb_ce(p public.kb_players) returns int
 language sql stable as $$ select 10 + p.solved / 10 + _kb_bonus(p.best_rank) + p.ex * 5 + p.gift + _kb_pio(p); $$;
 
+-- 国の実際の面積（戦果を含む）のうち、その人の取り分：個人の領地の割合で分ける。ランキングと地図の数が合うように
+create or replace function public._kb_share(p public.kb_players) returns int
+language sql stable as $$
+  select case when p.nation_id is null then _kb_ce(p) else coalesce((
+    select case when w > 0 then round(cnt::numeric * _kb_ce(p) / w)::int else 0 end
+      from (select (select count(*) from kb_cells c where c.nation_id = p.nation_id) cnt,
+                   (select sum(_kb_ce(q)) from kb_players q where q.nation_id = p.nation_id) w) x), 0) end;
+$$;
+
 -- いま使える資金：狩りで得た資金（端末から届く累計）＋船場の稼ぎ（5分ごとに1両）−ショップで使った分
 create or replace function public._kb_gold(p public.kb_players) returns int
 language sql stable as $$
@@ -189,6 +198,9 @@ declare v_cap int; v_delta int; w int; tgt int; cur int; k int; nxt int; v_isl b
 begin
   select cap, delta into v_cap, v_delta from kb_nations where id = n for update;
   if not found then return; end if;
+  -- 国の名前は「リーダー（個人の領地がいちばん多い人）の名前＋の国」にそろえる
+  update kb_nations set name = x.nm from (select q.name || 'の国' nm from kb_players q where q.nation_id = n order by _kb_ce(q) desc, q.name limit 1) x
+   where id = n and name is distinct from x.nm;
   select coalesce(sum(_kb_ce(kb_players)),0) into w from kb_players where nation_id = n;
   tgt := greatest(1, w + v_delta);
   select count(*) into cur from kb_cells where nation_id = n;
@@ -397,11 +409,11 @@ drop function if exists public.kb_top(int, text);
 create or replace function public.kb_top(p_limit int default 50, p_sort text default 'rank')
 returns table(id text, name text, rank int, correct_total int, score bigint, rank_at bigint, solved int, best_rank int, mastered int, cells int, ago int, ta int)
 language sql stable as $$
-  select id, name, rank, correct_total, score, rank_at, solved, best_rank, mastered, _kb_ce(kb_players), extract(epoch from now() - last_seen)::int,
+  select id, name, rank, correct_total, score, rank_at, solved, best_rank, mastered, _kb_share(kb_players), extract(epoch from now() - last_seen)::int,
          case when data->>'tabest' ~ '^[0-9]{1,4}$' then (data->>'tabest')::int else 0 end
     from kb_players
    where p_sort <> 'ta' or data->>'tabest' ~ '^0*[1-9][0-9]{0,3}$'
-   order by case p_sort when 'cells' then _kb_ce(kb_players) when 'solved' then solved when 'mastered' then mastered
+   order by case p_sort when 'cells' then _kb_share(kb_players) when 'solved' then solved when 'mastered' then mastered
                         when 'ta' then case when data->>'tabest' ~ '^[0-9]{1,4}$' then (data->>'tabest')::int else 0 end else 0 end desc, score desc, rank_at
    limit greatest(1, least(coalesce(p_limit,50), 100));
 $$;
@@ -419,7 +431,7 @@ language sql stable as $$
     'nations', coalesce((select jsonb_agg(jsonb_build_object('id', n.id, 'name', n.name, 'cap', n.cap,
         'cells', (select count(*) from kb_cells c where c.nation_id = n.id),
         'solved', (select coalesce(sum(p.solved),0) from kb_players p where p.nation_id = n.id),
-        'members', (select coalesce(jsonb_agg(jsonb_build_object('n', p.name, 'c', _kb_ce(p), 'a', extract(epoch from now() - p.last_seen)::int) order by p.name), '[]'::jsonb) from kb_players p where p.nation_id = n.id)
+        'members', (select coalesce(jsonb_agg(jsonb_build_object('n', p.name, 'c', _kb_share(p), 'a', extract(epoch from now() - p.last_seen)::int) order by p.name), '[]'::jsonb) from kb_players p where p.nation_id = n.id)
       ) order by n.id) from kb_nations n), '[]'::jsonb),
     'cells', coalesce((select jsonb_agg(jsonb_build_array(c.i, c.nation_id)) from kb_cells c), '[]'::jsonb),
     -- 建物：[国, 持ち主の名前, 種類, 建ててからの秒数, 番号]
@@ -448,7 +460,7 @@ begin
   select jsonb_build_object(
     'nation', (select jsonb_build_object('id', n.id, 'name', n.name, 'delta', n.delta,
         'cells', (select count(*) from kb_cells c where c.nation_id = n.id),
-        'members', (select jsonb_agg(jsonb_build_object('name', q.name, 'solved', q.solved, 'best', q.best_rank, 'cells', _kb_ce(q), 'ex', q.ex, 'gift', q.gift, 'pio', _kb_pio(q), 'a', extract(epoch from now() - q.last_seen)::int) order by q.name)
+        'members', (select jsonb_agg(jsonb_build_object('name', q.name, 'solved', q.solved, 'best', q.best_rank, 'cells', _kb_ce(q), 'share', _kb_share(q), 'ex', q.ex, 'gift', q.gift, 'pio', _kb_pio(q), 'a', extract(epoch from now() - q.last_seen)::int) order by q.name)
                       from kb_players q where q.nation_id = n.id)) from kb_nations n where n.id = nid),
     'invites', coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'nation', n.name, 'from', v.from_pname) order by v.id)
                 from kb_invites v join kb_nations n on n.id = v.from_nation
@@ -819,5 +831,15 @@ begin
   if not exists (select 1 from public.kb_meta where k = 'unswallow-1') then
     for n in select id from public.kb_nations order by id loop perform public._kb_unswallow(n); end loop;
     insert into public.kb_meta values ('unswallow-1');
+  end if;
+end $$;
+
+-- ---------- 国の名前をいまのリーダーにそろえる（一度だけ） ----------
+do $$
+declare n bigint;
+begin
+  if not exists (select 1 from public.kb_meta where k = 'names-1') then
+    for n in select id from public.kb_nations order by id loop perform public._kb_rebalance(n); end loop;
+    insert into public.kb_meta values ('names-1');
   end if;
 end $$;
