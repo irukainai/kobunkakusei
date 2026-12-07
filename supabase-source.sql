@@ -124,6 +124,7 @@ create table if not exists public.kb_isles (id int primary key, c int not null, 
 alter table public.kb_isles add column if not exists ox int;
 alter table public.kb_isles add column if not exists oy int;
 alter table public.kb_isles enable row level security;
+alter table public.kb_wars add column if not exists lost int;   -- 負けた国が失ったマス（城があると10%。null なら loot と同じ）
 alter table public.kb_land add column if not exists isle bigint;   -- 海上鉄道で現れた島なら、その鉄道（建物）の番号
 
 -- ---------- 内部の道具（外からは呼べない） ----------
@@ -242,10 +243,10 @@ begin
   return nid;
 end $$;
 
--- 戦争を終わらせて、勝った国が負けた国の領域の30%を得る
+-- 戦争を終わらせて、勝った国が負けた国の領域の30%を得る。負けた国に城があれば、負けた国が失うのは10%だけ
 create or replace function public._kb_war_finish(p_war bigint) returns void
 language plpgsql as $$
-declare w kb_wars; wn bigint; ln bigint; wc int; lc int; cnt int; n int := 0; win text;
+declare w kb_wars; wn bigint; ln bigint; wc int; lc int; cnt int; n int := 0; m int := 0; win text;
 begin
   select * into w from kb_wars where id = p_war for update;
   if not found or w.status in ('done','cancelled') then return; end if;
@@ -257,16 +258,17 @@ begin
     select cap, (select count(*) from kb_cells where nation_id = ln) into lc, cnt from kb_nations where id = ln;
     if wc is not null and lc is not null then
       n := least(greatest(floor(cnt * 0.30)::int, case when cnt > 1 then 1 else 0 end), cnt - 1);
+      m := case when _kb_castle(ln) = 1 then least(greatest(floor(cnt * 0.10)::int, case when cnt > 1 then 1 else 0 end), cnt - 1) else n end;
       if n > 0 then
         -- マスを直接移さず、面積だけを動かす（負けた国は外側から縮み、勝った国は自国のまわりに広がる。飛び地ができない）
         update kb_nations set delta = delta + n where id = wn;
-        update kb_nations set delta = delta - n where id = ln;
+        update kb_nations set delta = delta - m where id = ln;
         perform _kb_rebalance(wn); perform _kb_rebalance(ln);
       end if;
     end if;
   end if;
-  perform _kb_lg(w.att_nation, w.def_nation, null, 't', '戦争の結果：'||w.att_name||' 対 '||w.def_name||'　'||case win when 'att' then w.att_name||'の勝ち' when 'def' then w.def_name||'の勝ち' else '引き分け' end||case when n>0 then '（'||n||'マス移動）' else '' end||case when w.pb<0 then '（不戦）' else '' end);
-  update kb_wars set status = 'done', winner = win, loot = n, finished_at = now() where id = p_war;
+  perform _kb_lg(w.att_nation, w.def_nation, null, 't', '戦争の結果：'||w.att_name||' 対 '||w.def_name||'　'||case win when 'att' then w.att_name||'の勝ち' when 'def' then w.def_name||'の勝ち' else '引き分け' end||case when n>0 then '（'||case when m<>n then '勝った国+'||n||'マス・負けた国−'||m||'マス（城）' else n||'マス移動' end||'）' else '' end||case when w.pb<0 then '（不戦）' else '' end);
+  update kb_wars set status = 'done', winner = win, loot = n, lost = m, finished_at = now() where id = p_war;
 end $$;
 
 -- 古い戦争の後始末
@@ -395,7 +397,7 @@ language sql stable as $$
     'lm', (select count(*) from kb_land where i >= 0),
     -- 最近の戦争（すべての国。ログに出す）
     'wars', coalesce((select jsonb_agg(jsonb_build_object('id', w.id, 'att_nation', w.att_nation, 'def_nation', w.def_nation, 'att_name', w.att_name, 'def_name', w.def_name,
-        'mode', w.mode, 'status', w.status, 'winner', w.winner, 'loot', w.loot, 'pb', w.pb,
+        'mode', w.mode, 'status', w.status, 'winner', w.winner, 'loot', w.loot, 'lost', coalesce(w.lost, w.loot), 'pb', w.pb,
         's', extract(epoch from now() - coalesce(w.finished_at, w.created_at))::int) order by w.id desc)
       from (select * from kb_wars where status <> 'cancelled' and coalesce(finished_at, created_at) > now() - interval '7 days' order by id desc limit 40) w), '[]'::jsonb));
 $$;
