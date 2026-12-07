@@ -787,7 +787,7 @@ body.has-tabs #tabs { display: flex; }
         <div class="map-zoom"><button type="button" id="mapZoomIn" aria-label="拡大">＋</button><button type="button" id="mapZoomOut" aria-label="縮小" disabled>−</button><button type="button" id="mapZoomReset" class="wide" hidden>全体</button></div></div>
       <p class="acc-note map-hint">＋−ボタン・ピンチ・ホイールで拡大、ドラッグで移動できます。</p>
       <div class="shop-top" style="margin:8px 0 0"><button class="wbtn sub" id="worldShop" type="button">🏪 ショップ（建物を建てる）</button><span class="acc-note" id="bldLegend" style="margin:0"></span></div>
-      <div class="mapinfo" id="mapInfo">地図の国や建物をタップすると、くわしく見られます（自分の建物は売ることもできます）。</div>
+      <div class="mapinfo" id="mapInfo">地図の国や建物をタップすると、くわしく見られます（自分の建物は売ることもできます。海上鉄道は売れません）。</div>
     </div>
     <p class="acc-msg" id="worldMsg" role="status"></p>
     <div id="worldMe"></div>
@@ -4183,7 +4183,7 @@ body.has-tabs #tabs { display: flex; }
       else if (dk === "pioneer") t += "これまでに広げた領地 " + Math.floor(age / 600) + " マス　次の1マスまで " + Math.ceil((600 - age % 600) / 60) + " 分";
       else if (dk === "rail") t += "島" + (b.slot ? "（" + b.slot + "番）" : "") + "とつながっている";
       var li = el("li", "", ""); li.appendChild(bldIcon(dk)); li.appendChild(document.createTextNode(t));
-      var sb = btn("売る", "sell", {}, "sub mini"); sb.addEventListener("click", function () { sellBuilding(b.id, KIND_NAME[dk], SELL_BACK[b.kind] || 0, b.kind); }); li.appendChild(sb);
+      if (b.kind !== "rail") { var sb = btn("売る", "sell", {}, "sub mini"); sb.addEventListener("click", function () { sellBuilding(b.id, KIND_NAME[dk], SELL_BACK[b.kind] || 0, b.kind); }); li.appendChild(sb); }
       ul.appendChild(li);
     });
   }
@@ -4367,7 +4367,7 @@ body.has-tabs #tabs { display: flex; }
     });
   }
   var bldHits = [], selBld = null;
-  var SELL_BACK = { castle: 250, port: 300, balloon: 300, pioneer: 600, rail: 600 };
+  var SELL_BACK = { castle: 500, port: 600, balloon: 600, pioneer: 1200 };
   function bldInfoText(p) {
     var age = p.age + (Date.now() - p.t0) / 1000;
     if (p.kind === "castle") return "国の戦争で、最初から1点を持って始まる。";
@@ -4384,17 +4384,18 @@ body.has-tabs #tabs { display: flex; }
     var t = el("div"); t.appendChild(el("b", "nn", KIND_NAME[p.kind] || "建物"));
     t.appendChild(el("div", "sub", "持ち主：" + p.owner + (n ? "（" + n.name + "）" : ""))); head.appendChild(t); box.appendChild(head);
     box.appendChild(el("p", "sub", bldInfoText(p)));
-    if (mine) {
+    if (mine && p.bkind === "rail") box.appendChild(el("p", "acc-note", "海上鉄道は売ることができません。"));
+    else if (mine) {
       var back = SELL_BACK[p.bkind] || 0, b = btn("売る（" + back + " 両が戻る）", "sell", { local: 1 }, "sub");
       b.addEventListener("click", function () { sellBuilding(p.id, KIND_NAME[p.kind], back, p.bkind); });
       box.appendChild(b);
-      box.appendChild(el("p", "acc-note", p.bkind === "rail" ? "売ると、線路と島はなくなります（島の領地は本土に戻ります）。" : p.bkind === "pioneer" ? "売っても、これまでに広げた領地はそのまま残ります。" : p.bkind === "castle" ? "売ると、戦争の1点ボーナスがなくなります（国にほかの城がなければ）。" : "売っても、これまでの稼ぎはそのまま残ります。"));
+      box.appendChild(el("p", "acc-note", p.bkind === "pioneer" ? "売っても、これまでに広げた領地はそのまま残ります。" : p.bkind === "castle" ? "売ると、戦争の1点ボーナスがなくなります（国にほかの城がなければ）。" : "売っても、これまでの稼ぎはそのまま残ります。"));
     }
     var x = btn("国のようすを見る", "showNation", { local: 1 }, "sub"); x.addEventListener("click", function () { selBld = null; selNation = p.nid; renderMapInfo(); drawMap(); }); box.appendChild(x);
   }
   async function sellBuilding(id, name, back, bkind) {
     if (!player || !dbApi) return;
-    if (!confirm(name + "を売りますか？（" + back + " 両が戻ります）" + (bkind === "rail" ? "\n線路と島はなくなります。" : ""))) return;
+    if (!confirm(name + "を売りますか？（" + back + " 両が戻ります）" )) return;
     try {
       var r = await rpc("kb_sell", auth({ p_bid: id }));
       if (r && r.ok) {
@@ -4402,7 +4403,7 @@ body.has-tabs #tabs { display: flex; }
         await Promise.all([loadMe(), loadWorld()]); stampShop();
         if (!$("world").hidden) { renderWorld(); drawMap(); }
         if (!$("shop").hidden) renderShop();
-      } else showToast("売れませんでした。");
+      } else showToast(r && r.err === "rail" ? "海上鉄道は売れません。" : "売れませんでした。");
     } catch (e) { showToast("通信できませんでした。"); }
   }
   function drawBuildings(g, LZ) {
@@ -5564,7 +5565,7 @@ body.has-tabs #tabs { display: flex; }
     box.innerHTML = "";
     if (selBld != null) { var bp = bldPlaces().filter(function (q) { return q.id === selBld; })[0]; if (bp) { renderBldInfo(bp); return; } selBld = null; }
     var n = selNation ? nationById(selNation) : null;
-    if (!n) { box.textContent = "地図の国や建物をタップすると、くわしく見られます（自分の建物は売ることもできます）。"; return; }
+    if (!n) { box.textContent = "地図の国や建物をタップすると、くわしく見られます（自分の建物は売ることもできます。海上鉄道は売れません）。"; return; }
     var t = el("div"); var b = el("b", "nn", n.name); t.appendChild(b);
     t.appendChild(document.createTextNode("　" + n.cells + "マス・正解 " + n.solved + "問"));
     box.appendChild(t);

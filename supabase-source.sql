@@ -644,15 +644,12 @@ begin
   select * into p from kb_players where id = p.id for update;
   select * into b from kb_buildings where id = p_bid and owner = p.id for update;
   if not found then return '{"err":"none"}'; end if;
+  if b.kind = 'rail' then return '{"err":"rail"}'; end if;
   cost := case b.kind when 'castle' then 500 when 'port' then 600 when 'balloon' then 600 when 'pioneer' then 1200 when 'rail' then 1200 else 0 end;
-  back := cost / 2;
+  back := cost;
   age := extract(epoch from now() - b.built_at)::int;
   if b.kind in ('port', 'balloon') then update kb_players set bank = bank + age / 300 where id = p.id; end if;
   if b.kind = 'pioneer' then update kb_players set pio = pio + age / 600 where id = p.id; end if;
-  if b.kind = 'rail' then
-    delete from kb_cells where i in (select i from kb_land where isle = b.id);
-    delete from kb_land where isle = b.id;
-  end if;
   delete from kb_buildings where id = b.id;
   update kb_players set spent = spent - back where id = p.id;
   perform _kb_lg(null, null, p.id, 'l', case b.kind when 'castle' then '城' when 'port' then '船場' when 'balloon' then '気球のりば' when 'pioneer' then '開拓使' else '海上鉄道' end || 'を売った（' || back || '両）');
