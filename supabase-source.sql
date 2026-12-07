@@ -250,8 +250,8 @@ begin
        and not exists (select 1 from kb_cells c where c.i = l.i))
   -- 外とつながらない空き地は、まわりがすべてこの国なので、穴として埋める
   insert into kb_cells(i, nation_id)
-  select l.i, n from kb_land l where l.i >= 0 and l.i < 23940 and not exists (select 1 from kb_cells c where c.i = l.i)
-     and not exists (select 1 from o where o.i = l.i);
+  select h.i, n from (select l.i from kb_land l where l.i >= 0 and l.i < 23940 and not exists (select 1 from kb_cells c where c.i = l.i)
+                      except select o.i from o) h;
   get diagnostics k = row_count;
   if k > 0 then
     delete from kb_cells where i in (
