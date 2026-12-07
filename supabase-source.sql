@@ -199,12 +199,12 @@ end $$;
 
 -- 国を lim マスまで広げる。①海上鉄道の島 ②首都に近い本土 ③飛び地のまわり の順。
 -- まわりを他国に囲まれてどこにも広がれないときは、空いた陸地（ほかの国からいちばん離れたところ）に飛び地をつくる
-create or replace function public._kb_grow(n bigint, lim int) returns int
+create or replace function public._kb_grow(n bigint, lim int, p_isl boolean default true) returns int
 language plpgsql as $$
 declare k int; v_cap int; v_ex int[]; v_c int;
 begin
   select cap, ex into v_cap, v_ex from kb_nations where id = n;
-  for pass in 1..3 loop
+  for pass in case when p_isl then 1 else 2 end..3 loop
     -- となりの空いたマスのうち、近いほうから4分の1ずつ（全部を一度に広げると、ひし形に角張る）
     with cand as (
       select t.i, case when rl.rb is not null then _kb_d2(t.i, rl.rb) else least(z.dc, z.de) end as cost
@@ -954,5 +954,28 @@ begin
     end loop;
     for n in select id from public.kb_nations order by id loop perform public._kb_fill(n); perform public._kb_rebalance(n); end loop;
     insert into public.kb_meta values ('borders-1');
+  end if;
+end $$;
+
+-- ---------- 描き直しで、潮騒の国の領地がほとんど海上鉄道の島へ移ってしまったので、もとの配分（島169マス・残りは本土）に戻す（一度だけ） ----------
+do $$
+declare n bigint; tgt int; cur int; kk int;
+begin
+  if not exists (select 1 from public.kb_meta where k = 'borders-fix-1') then
+    select nation_id into n from public.kb_players where name = '潮騒' and nation_id is not null;
+    if n is not null then
+      select count(*) into tgt from public.kb_cells where nation_id = n;
+      delete from public.kb_cells where nation_id = n and i >= 23940 and i not in (
+        select c.i from public.kb_cells c join public.kb_land l on l.i = c.i join public.kb_buildings b on b.id = l.isle
+         where c.nation_id = n order by public._kb_d2(c.i, b.rb), c.i limit 169);
+      select count(*) into cur from public.kb_cells where nation_id = n;
+      while cur < tgt loop
+        kk := public._kb_grow(n, least(tgt - cur, greatest(1, cur / 5)), false);
+        exit when kk = 0;
+        cur := cur + kk;
+      end loop;
+      perform public._kb_fill(n);
+    end if;
+    insert into public.kb_meta values ('borders-fix-1');
   end if;
 end $$;

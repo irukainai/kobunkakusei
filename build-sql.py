@@ -28,7 +28,7 @@ chunks.append(_re.search(r"create table if not exists kb_buildings\(.*?\);", m).
 chunks.append(_re.search(r"alter table kb_buildings add column if not exists slot int;.*?alter table kb_land add column if not exists isle bigint;", m, _re.S).group(0))
 chunks.append(_re.search(r"create table if not exists kb_log\(.*?\);", m).group(0))
 chunks.append(_re.search(r"create table if not exists kb_msgs ?\(.*?\);", m).group(0))
-chunks.append("drop function if exists _kb_d2(int,int);drop function if exists kb_save(text,text,int,int,bigint,jsonb,int,int);")
+chunks.append("drop function if exists _kb_grow(bigint,int);drop function if exists _kb_d2(int,int);drop function if exists kb_save(text,text,int,int,bigint,jsonb,int,int);")
 chunks.append("drop function if exists kb_decline(text,text,bigint);drop function if exists kb_invite(text,text,text);drop function if exists kb_accept(text,text,bigint);drop function if exists kb_war_declare(text,text,bigint,text);drop function if exists kb_me(text,text);drop function if exists kb_world();drop function if exists kb_link(text,text);")
 for nm in names:
     mm = _re.search(r"create or replace function " + _re.escape(nm) + r"\(.*?(?=;\ncreate|;\ndo |\Z)", m, _re.S)
