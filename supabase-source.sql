@@ -287,7 +287,7 @@ begin
   return nid;
 end $$;
 
--- 戦争を終わらせて、勝った国が負けた国の領域の30%を得る。負けた国に城があれば、負けた国が失うのは10%だけ
+-- 戦争を終わらせて、勝った国が負けた国の領域の30%を得る。負けた国に城があれば負けた国が失うのは10%、鉄柵があれば1%だけ
 create or replace function public._kb_war_finish(p_war bigint) returns void
 language plpgsql as $$
 declare w kb_wars; wn bigint; ln bigint; wc int; lc int; cnt int; n int := 0; m int := 0; win text;
@@ -302,7 +302,9 @@ begin
     select cap, (select count(*) from kb_cells where nation_id = ln) into lc, cnt from kb_nations where id = ln;
     if wc is not null and lc is not null then
       n := least(greatest(floor(cnt * 0.30)::int, case when cnt > 1 then 1 else 0 end), cnt - 1);
-      m := case when _kb_castle(ln) = 1 then least(greatest(floor(cnt * 0.10)::int, case when cnt > 1 then 1 else 0 end), cnt - 1) else n end;
+      m := case when exists (select 1 from kb_buildings b join kb_players q on q.id = b.owner where q.nation_id = ln and b.kind = 'fence')
+                  then least(greatest(floor(cnt * 0.01)::int, case when cnt > 1 then 1 else 0 end), cnt - 1)
+                when _kb_castle(ln) = 1 then least(greatest(floor(cnt * 0.10)::int, case when cnt > 1 then 1 else 0 end), cnt - 1) else n end;
       if n > 0 then
         -- マスを直接移さず、面積だけを動かす（負けた国は外側から縮み、勝った国は自国のまわりに広がる。飛び地ができない）
         update kb_nations set delta = delta + n where id = wn;
@@ -311,7 +313,7 @@ begin
       end if;
     end if;
   end if;
-  perform _kb_lg(w.att_nation, w.def_nation, null, 't', '戦争の結果：'||w.att_name||' 対 '||w.def_name||'　'||case win when 'att' then w.att_name||'の勝ち' when 'def' then w.def_name||'の勝ち' else '引き分け' end||case when n>0 then '（'||case when m<>n then '勝った国+'||n||'マス・負けた国−'||m||'マス（城）' else n||'マス移動' end||'）' else '' end||case when w.pb<0 then '（不戦）' else '' end);
+  perform _kb_lg(w.att_nation, w.def_nation, null, 't', '戦争の結果：'||w.att_name||' 対 '||w.def_name||'　'||case win when 'att' then w.att_name||'の勝ち' when 'def' then w.def_name||'の勝ち' else '引き分け' end||case when n>0 then '（'||case when m<>n then '勝った国+'||n||'マス・負けた国−'||m||'マス（守り）' else n||'マス移動' end||'）' else '' end||case when w.pb<0 then '（不戦）' else '' end);
   update kb_wars set status = 'done', winner = win, loot = n, lost = m, finished_at = now() where id = p_war;
 end $$;
 
@@ -654,12 +656,13 @@ declare p kb_players; cost int; have int; nid bigint; bid bigint; sl int; sx int
 begin
   p := _kb_auth(p_id, p_ph);
   select * into p from kb_players where id = p.id for update;
-  cost := case p_kind when 'castle' then 500 when 'port' then 600 when 'balloon' then 600 when 'pioneer' then 1200 when 'rail' then 1200 end;
+  cost := case p_kind when 'castle' then 500 when 'port' then 600 when 'balloon' then 600 when 'pioneer' then 1200 when 'rail' then 1200 when 'fence' then 1200 end;
   if cost is null then return '{"err":"bad"}'; end if;
   nid := _kb_ensure_nation(p_id);
   select count(*) into have from kb_buildings where owner = p.id;
   if have >= _kb_ce(p) / 200 then return '{"err":"cap"}'; end if;
   if _kb_gold(p) < cost then return '{"err":"gold"}'; end if;
+  if p_kind = 'fence' and exists (select 1 from kb_buildings b join kb_players q on q.id = b.owner where q.nation_id = nid and b.kind = 'fence') then return '{"err":"dup"}'; end if;
   if p_kind = 'rail' then
     -- 空いている島のうち、自国にいちばん近いもの
     -- 空いている島のうち、自国（本土の領地）にいちばん近いもの。距離は地図の上での位置で測る
@@ -677,7 +680,7 @@ begin
     insert into kb_buildings(owner, kind) values (p.id, p_kind);
   end if;
   update kb_players set spent = spent + cost where id = p.id;
-  perform _kb_lg(null, null, p.id, 'l', case p_kind when 'castle' then '城' when 'port' then '船場' when 'balloon' then '気球のりば' when 'pioneer' then '開拓使' else '海上鉄道' end || 'を建てた（' || cost || '両）');
+  perform _kb_lg(null, null, p.id, 'l', case p_kind when 'castle' then '城' when 'port' then '船場' when 'balloon' then '気球のりば' when 'pioneer' then '開拓使' when 'fence' then '鉄柵' else '海上鉄道' end || 'を建てた（' || cost || '両）');
   if p_kind = 'rail' then perform _kb_rebalance(nid); end if;
   return jsonb_build_object('ok', true, 'gold', _kb_gold((select q from kb_players q where q.id = p.id)));
 end $$;
@@ -692,14 +695,14 @@ begin
   select * into b from kb_buildings where id = p_bid and owner = p.id for update;
   if not found then return '{"err":"none"}'; end if;
   if b.kind = 'rail' then return '{"err":"rail"}'; end if;
-  cost := case b.kind when 'castle' then 500 when 'port' then 600 when 'balloon' then 600 when 'pioneer' then 1200 when 'rail' then 1200 else 0 end;
+  cost := case b.kind when 'castle' then 500 when 'port' then 600 when 'balloon' then 600 when 'pioneer' then 1200 when 'rail' then 1200 when 'fence' then 1200 else 0 end;
   back := cost;
   age := extract(epoch from now() - b.built_at)::int;
   if b.kind in ('port', 'balloon') then update kb_players set bank = bank + age / 300 where id = p.id; end if;
   if b.kind = 'pioneer' then update kb_players set pio = pio + age / 600 where id = p.id; end if;
   delete from kb_buildings where id = b.id;
   update kb_players set spent = spent - back where id = p.id;
-  perform _kb_lg(null, null, p.id, 'l', case b.kind when 'castle' then '城' when 'port' then '船場' when 'balloon' then '気球のりば' when 'pioneer' then '開拓使' else '海上鉄道' end || 'を売った（' || back || '両）');
+  perform _kb_lg(null, null, p.id, 'l', case b.kind when 'castle' then '城' when 'port' then '船場' when 'balloon' then '気球のりば' when 'pioneer' then '開拓使' when 'fence' then '鉄柵' else '海上鉄道' end || 'を売った（' || back || '両）');
   if p.nation_id is not null then perform _kb_rebalance(p.nation_id); end if;
   return jsonb_build_object('ok', true, 'back', back, 'gold', _kb_gold((select q from kb_players q where q.id = p.id)));
 end $$;

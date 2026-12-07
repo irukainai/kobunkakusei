@@ -851,7 +851,7 @@ body.has-tabs #tabs { display: flex; }
     </div>
     <p class="acc-msg" id="worldMsg" role="status"></p>
     <div id="worldMe"></div>
-    <p class="acc-note">面積は、⓪全員はじめから10マス、①単語の総正解数（貴族戦・練習・戦争すべて）100問につき10マス、②貴族を初めて退けたときの領土（さらに、退けた貴族の問題演習に合格すると5マスずつ）（はじめの7人は20マス、その後は30・40・50マスと増え、最後の総復習の3人は300マスずつ）を、同盟した仲間の分まで足し、③戦争の戦果を足し引きしたものです。戦争に勝つと、負けた国の領域の30%を得ます（負けた国は外側から縮み、勝った国は自分の国のまわりに広がります）。負けた国に城があれば、負けた国が失うのは10%だけです。　戦争：リアルタイム戦は早押し。非同期戦は制限時間（60秒）内の正解数で勝負し、間違えると20秒減ります（単語は全範囲）。挑まれた国は24時間以内に受けて立たないと不戦敗です。</p>
+    <p class="acc-note">面積は、⓪全員はじめから10マス、①単語の総正解数（貴族戦・練習・戦争すべて）100問につき10マス、②貴族を初めて退けたときの領土（さらに、退けた貴族の問題演習に合格すると5マスずつ）（はじめの7人は20マス、その後は30・40・50マスと増え、最後の総復習の3人は300マスずつ）を、同盟した仲間の分まで足し、③戦争の戦果を足し引きしたものです。戦争に勝つと、負けた国の領域の30%を得ます（負けた国は外側から縮み、勝った国は自分の国のまわりに広がります）。負けた国に城があれば負けた国が失うのは10%、鉄柵があれば1%だけです。　戦争：リアルタイム戦は早押し。非同期戦は制限時間（60秒）内の正解数で勝負し、間違えると20秒減ります（単語は全範囲）。挑まれた国は24時間以内に受けて立たないと不戦敗です。</p>
   </section>
 
   <!-- WAR -->
@@ -1469,7 +1469,7 @@ body.has-tabs #tabs { display: flex; }
       <li><b>🗺 天下取り</b>　正解100問ごとに10マス、貴族を初めて倒すと20マス（だんだん増えて30・40・50マス、最後の総復習の3人は300マス）の領地が増えます。領地は、位が下がっても減りません。</li>
       <li><b>⚠ 国の存続</b>　戦争に負けて領地が5マス未満になった国は、ほかの国の配下に入らなければなりません。</li>
       <li><b>🤝 同盟</b>　名前で誘って承諾されると、同じ国になって領地が合流します（8人まで）。</li>
-      <li><b>🛡 戦争</b>　リアルタイム戦は早押し。非同期戦は60秒で何問正解できるかの勝負（間違えると20秒減る）。勝つと相手の領地の30%がもらえます（相手の国に城があると、相手が失うのは10%だけ）。挑まれたら24時間以内に受けないと不戦敗です。</li>
+      <li><b>🛡 戦争</b>　リアルタイム戦は早押し。非同期戦は60秒で何問正解できるかの勝負（間違えると20秒減る）。勝つと相手の領地の30%がもらえます（相手の国に城があると相手が失うのは10%、鉄柵があると1%だけ）。挑まれたら24時間以内に受けないと不戦敗です。</li>
       <li><b>🏹 狩り</b>　下線部の助動詞の意味と訳を選んで動物を狩り、資金を得ます。動物は助動詞の活用形ごと（未然兎・連用鹿・終止猪・連体象・已然虎・命令龍・？？？）。</li>
       <li><b>👑 ランキング</b>　個人は領地・位・総正解数・習得率・？？？の正解数で、国は領地で競います。</li>
     </ul>
@@ -4070,6 +4070,28 @@ body.has-tabs #tabs { display: flex; }
   $("hpBack").addEventListener("click", function () { renderHunt(); show("hunt"); });
   /* ---------- ショップ：城（戦争で最初から1点）・船場（5分ごとに船が出て1両） ---------- */
   var BLD_ART = {
+  fence: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">'
+  + '<ellipse cx="60" cy="112" rx="54" ry="5" fill="#000" opacity=".22"/>'
+  // stone footing
+  + '<path d="M6 110 L10 98 L110 98 L114 110 Z" fill="#9a907f" stroke="#2b2620" stroke-width="2.5" stroke-linejoin="round"/>'
+  + '<g stroke="#5c5448" stroke-width="1.3" stroke-linecap="round"><path d="M9 104 H111"/><path d="M26 98 V104 M46 98 V104 M66 98 V104 M86 98 V104 M36 104 V110 M56 104 V110 M76 104 V110 M96 104 V110 M18 104 V110"/></g>'
+  // posts at both ends
+  + '<rect x="10" y="34" width="12" height="64" rx="2" fill="#3a3f4a" stroke="#14161c" stroke-width="2.5"/>'
+  + '<rect x="98" y="34" width="12" height="64" rx="2" fill="#3a3f4a" stroke="#14161c" stroke-width="2.5"/>'
+  + '<circle cx="16" cy="29" r="6.5" fill="#e0b335" stroke="#14161c" stroke-width="2.5"/><circle cx="104" cy="29" r="6.5" fill="#e0b335" stroke="#14161c" stroke-width="2.5"/>'
+  + '<path d="M13 40 H19 M101 40 H107" stroke="#6b7280" stroke-width="2" stroke-linecap="round"/>'
+  // bars with spear tips
+  + '<g fill="#2b2f38" stroke="#14161c" stroke-width="2" stroke-linejoin="round">'
+  + '<path d="M29 96 V42 L32.5 33 L36 42 V96 Z"/><path d="M42 96 V42 L45.5 33 L49 42 V96 Z"/><path d="M55 96 V38 L58.5 28 L62 38 V96 Z"/>'
+  + '<path d="M68 96 V42 L71.5 33 L75 42 V96 Z"/><path d="M81 96 V42 L84.5 33 L88 42 V96 Z"/></g>'
+  + '<g fill="#e0b335" stroke="#14161c" stroke-width="1.6"><path d="M32.5 30 l2.6 4 h-5.2 Z"/><path d="M45.5 30 l2.6 4 h-5.2 Z"/><path d="M58.5 25 l2.8 4.4 h-5.6 Z"/><path d="M71.5 30 l2.6 4 h-5.2 Z"/><path d="M84.5 30 l2.6 4 h-5.2 Z"/></g>'
+  // rails
+  + '<rect x="20" y="50" width="80" height="7" rx="1.5" fill="#4b5160" stroke="#14161c" stroke-width="2"/>'
+  + '<rect x="20" y="80" width="80" height="7" rx="1.5" fill="#4b5160" stroke="#14161c" stroke-width="2"/>'
+  // scrollwork between rails
+  + '<g fill="none" stroke="#e0b335" stroke-width="2" stroke-linecap="round"><path d="M36 68 q3.2 -6 6 0 q2.8 6 6 0"/><path d="M62 68 q3.2 -6 6 0 q2.8 6 6 0"/></g>'
+  + '<path d="M23 52 H97" stroke="#8b93a5" stroke-width="1.4" opacity=".8"/><path d="M23 82 H97" stroke="#8b93a5" stroke-width="1.4" opacity=".8"/>'
+  + '</svg>',
   castle: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">'
   + '<ellipse cx="60" cy="112" rx="50" ry="5" fill="#000" opacity=".22"/>'
   // stone base (ishigaki) with curved slopes
@@ -4209,12 +4231,13 @@ body.has-tabs #tabs { display: flex; }
     { kind: "port", ic: "⚓", name: "船場", cost: 600, desc: "5分おきに船が出港し、島のまわりを一周して帰ってくる。帰ってくるたびに1両。海に面した国にしか置けない（国が海から離れると、気球のりばに変わる）。" },
     { kind: "balloon", art: "balloonport", name: "気球のりば", cost: 600, desc: "5分おきに気球が空へ飛び立ち、国の上空をめぐって帰ってくる。帰ってくるたびに1両。海に面していない国にしか置けない（国が海に面すると、船場に変わる）。" },
     { kind: "pioneer", name: "開拓使", cost: 1200, desc: "10分おきに、領地が1マス広がる。" },
+    { kind: "fence", name: "鉄柵", cost: 1200, desc: "国に鉄柵があると、戦争に負けても失う領域は1%だけ（勝った相手は30%を得る）。城（10%）より強い守りで、両方あれば1%。国に1つまで。" },
     { kind: "rail", name: "海上鉄道", cost: 1200, desc: "海に新しい島が現れ、自分の国と線路でつながって汽車が走る。島は自分の国だけの新しい土地で、領地が広がると、まず島から埋まっていく（島は全部で8つ）。" }
   ];
   var ISLE_MAX = 12;
   // 船場と気球のりばは同じ建物：国が海に面していれば船場、面していなければ気球のりばとして表す
   function transKind(kind, coastal) { return kind === "port" || kind === "balloon" ? (coastal ? "port" : "balloonport") : kind; }
-  var KIND_NAME = { castle: "城", port: "船場", balloonport: "気球のりば", pioneer: "開拓使", rail: "海上鉄道" };
+  var KIND_NAME = { castle: "城", port: "船場", balloonport: "気球のりば", pioneer: "開拓使", rail: "海上鉄道", fence: "鉄柵" };
   var shopBack = "hunt", shopBusy = false;
   /* いま使える資金：ログイン中はサーバーの計算（狩りの累計＋船の稼ぎ−使った分）に、まだ保存していない狩りの分を足す */
   function goldNow() {
@@ -4256,6 +4279,7 @@ body.has-tabs #tabs { display: flex; }
       var why = !player ? "ログインが必要" : !sh ? "" : owned.length >= cap ? "置ける数がいっぱい（領地をあと " + ((cap + 1) * 200 - sh.cells) + " マス広げると、もう1つ置ける）"
         : goldNow() < it.cost ? "資金が足りない（あと " + (it.cost - goldNow()) + " 両）" : it.kind === "port" && world && !coast ? "あなたの国は海に面していない"
         : it.kind === "balloon" && world && coast ? "あなたの国は海に面している（船場を選んでください）"
+        : it.kind === "fence" && world && myNationId() && (world.bld || []).some(function (b) { return b[0] === myNationId() && b[2] === "fence"; }) ? "あなたの国にはもう鉄柵がある（国に1つまで）"
         : it.kind === "rail" && world && (world.bld || []).filter(function (b) { return b[2] === "rail"; }).length >= ISLE_MAX ? "海に島を置ける場所がもうない" : "";
       var b = btn("買って国に置く", "buy"); b.disabled = !!why || shopBusy || !sh;
       b.addEventListener("click", function () { buyBuilding(it); });
@@ -4269,6 +4293,7 @@ body.has-tabs #tabs { display: flex; }
       var age = b.age + (sh._t ? (Date.now() - sh._t) / 1000 : 0);
       var dk = transKind(b.kind, coast), t = KIND_NAME[dk] + "　";
       if (dk === "castle") t += "（戦争で最初から1点・負けても失う領域は10%）";
+      else if (dk === "fence") t += "（負けても失う領域は1%）";
       else if (dk === "port" || dk === "balloonport") t += "これまでの稼ぎ " + Math.floor(age / 300) + " 両　次の" + (dk === "port" ? "帰港" : "帰還") + "まで " + Math.ceil((300 - age % 300) / 60) + " 分";
       else if (dk === "pioneer") t += "これまでに広げた領地 " + Math.floor(age / 600) + " マス　次の1マスまで " + Math.ceil((600 - age % 600) / 60) + " 分";
       else if (dk === "rail") t += "島" + (b.slot ? "（" + b.slot + "番）" : "") + "とつながっている";
@@ -4288,7 +4313,7 @@ body.has-tabs #tabs { display: flex; }
         $("shopMsg").textContent = it.name + "を建てました！ 地図で見られます。";
         await Promise.all([loadMe(), loadWorld()]); stampShop();
       } else {
-        $("shopMsg").textContent = { cap: "置ける数がいっぱいです（領地200マスにつき1つ）。", gold: "資金が足りません。", sea: "海に島を置ける場所がもうありません。" }[r && r.err] || "買えませんでした。";
+        $("shopMsg").textContent = { cap: "置ける数がいっぱいです（領地200マスにつき1つ）。", gold: "資金が足りません。", sea: "海に島を置ける場所がもうありません。", dup: "鉄柵は国に1つまでです。" }[r && r.err] || "買えませんでした。";
         await loadMe(); stampShop();
       }
     } catch (e) { $("shopMsg").textContent = "通信できませんでした。（" + (e && e.message || e) + "）"; }
@@ -4457,12 +4482,13 @@ body.has-tabs #tabs { display: flex; }
     });
   }
   var bldHits = [], selBld = null;
-  var SELL_BACK = { castle: 500, port: 600, balloon: 600, pioneer: 1200 };
+  var SELL_BACK = { castle: 500, port: 600, balloon: 600, pioneer: 1200, fence: 1200 };
   function bldInfoText(p) {
     var age = p.age + (Date.now() - p.t0) / 1000;
     if (p.kind === "castle") return "国の戦争で、最初から1点を持って始まる。負けても、失う領域は10%だけ（相手は30%を得る）。";
     if (p.kind === "port") return "5分おきに船が島を一周して1両。これまでの稼ぎ " + Math.floor(age / 300) + " 両。";
     if (p.kind === "balloonport") return "5分おきに気球が空をめぐって1両。これまでの稼ぎ " + Math.floor(age / 300) + " 両。";
+    if (p.kind === "fence") return "国の守り。戦争に負けても、失う領域は1%だけ（相手は30%を得る）。";
     if (p.kind === "pioneer") return "10分おきに領地が1マス広がる。これまでに " + Math.floor(age / 600) + " マス。";
     if (p.kind === "rail") return "沖の島" + (p.slot ? "（" + p.slot + "番）" : "") + "と線路でつながっている。";
     return "";
@@ -4479,7 +4505,7 @@ body.has-tabs #tabs { display: flex; }
       var back = SELL_BACK[p.bkind] || 0, b = btn("売る（" + back + " 両が戻る）", "sell", { local: 1 }, "sub");
       b.addEventListener("click", function () { sellBuilding(p.id, KIND_NAME[p.kind], back, p.bkind); });
       box.appendChild(b);
-      box.appendChild(el("p", "acc-note", p.bkind === "pioneer" ? "売っても、これまでに広げた領地はそのまま残ります。" : p.bkind === "castle" ? "売ると、戦争の1点ボーナスと、負けたときの守り（10%）がなくなります（国にほかの城がなければ）。" : "売っても、これまでの稼ぎはそのまま残ります。"));
+      box.appendChild(el("p", "acc-note", p.bkind === "pioneer" ? "売っても、これまでに広げた領地はそのまま残ります。" : p.bkind === "castle" ? "売ると、戦争の1点ボーナスと、負けたときの守り（10%）がなくなります（国にほかの城がなければ）。" : p.bkind === "fence" ? "売ると、負けたときの守り（1%）がなくなります。" : "売っても、これまでの稼ぎはそのまま残ります。"));
     }
     var x = btn("国のようすを見る", "showNation", { local: 1 }, "sub"); x.addEventListener("click", function () { selBld = null; selNation = p.nid; renderMapInfo(); drawMap(); }); box.appendChild(x);
   }
@@ -4518,6 +4544,7 @@ body.has-tabs #tabs { display: flex; }
       else if (p.kind === "castle") put("castle", cx, cy - 18 * LZ, 64 * LZ, false, 0, p);
       else if (p.kind === "balloonport") put("balloonport", cx, cy - 14 * LZ, 56 * LZ, false, 0, p);
       else if (p.kind === "pioneer") put("pioneer", cx, cy - 16 * LZ, 58 * LZ, false, 0, p);
+      else if (p.kind === "fence") put("fence", cx, cy - 14 * LZ, 56 * LZ, false, 0, p);
       else if (p.kind === "rail") { bldHits.push({ p: p, x: cx, y: cy, r: 14 * LZ }); bldHits.push({ p: p, x: cellX(p.rb) * CELL + CELL / 2, y: cellY(p.rb) * CELL + CELL / 2, r: 14 * LZ }); }
       if (selBld === p.id) { g.save(); g.strokeStyle = "#F2B705"; g.lineWidth = 3 * LZ; g.setLineDash([6 * LZ, 4 * LZ]); g.beginPath(); g.arc(cx, cy - (p.kind === "rail" ? 0 : 14 * LZ), 32 * LZ, 0, 6.3); g.stroke(); g.restore(); }
     });
@@ -5821,7 +5848,7 @@ body.has-tabs #tabs { display: flex; }
       if (w.att_nation === my || w.def_nation === my) return;   // 自国の戦争は、お知らせ側に出ている
       var kind = w.mode === "live" ? "リアルタイム" : "非同期";
       var t = w.status === "done"
-        ? "⚔ 戦争の結果：" + w.att_name + " 対 " + w.def_name + "　" + (w.winner === "att" ? w.att_name + "の勝ち" : w.winner === "def" ? w.def_name + "の勝ち" : "引き分け") + (w.loot > 0 ? (w.lost != null && w.lost !== w.loot ? "（勝った国+" + w.loot + "マス・負けた国−" + w.lost + "マス（城））" : "（" + w.loot + "マス移動）") : "") + (w.pb < 0 ? "（不戦）" : "")
+        ? "⚔ 戦争の結果：" + w.att_name + " 対 " + w.def_name + "　" + (w.winner === "att" ? w.att_name + "の勝ち" : w.winner === "def" ? w.def_name + "の勝ち" : "引き分け") + (w.loot > 0 ? (w.lost != null && w.lost !== w.loot ? "（勝った国+" + w.loot + "マス・負けた国−" + w.lost + "マス（守り））" : "（" + w.loot + "マス移動）") : "") + (w.pb < 0 ? "（不戦）" : "")
         : "⚔ 「" + w.att_name + "」が「" + w.def_name + "」に宣戦した（" + kind + "）";
       items.push({ s: w.s, t: t, o: 1 });
     });
@@ -6050,7 +6077,7 @@ body.has-tabs #tabs { display: flex; }
     $("warScore").textContent = my + " − " + their;
     $("warEndT").textContent = w.winner === "draw" ? "引き分け" : won ? "勝利！" : "敗北…";
     $("warEndS").textContent = w.winner === "draw" ? "同点のため、領域は動きません。" :
-      (ff ? (won ? "相手が24時間以内に応じなかったため、不戦勝！　" : "24時間以内に応じなかったため、不戦敗…　") : "") + (won ? "「" + (att ? w.def_name : w.att_name) + "」の領域の30%（" + w.loot + "マス）を得ました。" : ((w.lost != null && w.lost !== w.loot) ? "城が守り、失った領域は10%（" + w.lost + "マス）で済みました。" : "領域の30%（" + w.loot + "マス）を奪われました。"));
+      (ff ? (won ? "相手が24時間以内に応じなかったため、不戦勝！　" : "24時間以内に応じなかったため、不戦敗…　") : "") + (won ? "「" + (att ? w.def_name : w.att_name) + "」の領域の30%（" + w.loot + "マス）を得ました。" : ((w.lost != null && w.lost !== w.loot) ? "守り（城・鉄柵）のおかげで、失った領域は " + w.lost + " マスで済みました。" : "領域の30%（" + w.loot + "マス）を奪われました。"));
     $("warEnd").hidden = false;
   }
   $("warBack").addEventListener("click", function () { warStop(); show("world"); renderWorld(); refreshWorld(); });
