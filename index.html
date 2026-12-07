@@ -5116,7 +5116,7 @@ body.has-tabs #tabs { display: flex; }
     if (world) {
       var sx = {}, sy = {}, cn = {};
       world.cells.forEach(function (c) { var n = c[1]; sx[n] = (sx[n] || 0) + c[0] % MAP_W; sy[n] = (sy[n] || 0) + ((c[0] / MAP_W) | 0); cn[n] = (cn[n] || 0) + 1; });
-      drawBuildings(g, LZ);
+      drawBuildings(g, LZ * Math.min(1, 0.62 + (V.z - 1) * 0.19));   // いちばん縮小したときは小さめ、拡大するにつれて元の大きさへ
       g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
       world.nations.forEach(function (n) {
         if (n.cap != null) {
