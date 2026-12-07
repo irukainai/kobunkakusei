@@ -723,7 +723,7 @@ body.has-tabs #tabs { display: flex; }
       <p class="count" id="worldCount"></p>
     </div>
     <h2 class="home-h">天下取り　<small>正解数と貴族の撃破で領土が広がる</small></h2>
-    <div class="ccard rankcard"><p class="rk-h">👑 国ランキング<small>領地の大きい順</small></p><ol class="nlist" id="nationList"></ol></div>
+    <div class="ccard rankcard"><p class="rk-h">👑 国ランキング<small>領地の大きい順（50マス以上）</small></p><ol class="nlist" id="nationList"></ol><button class="wbtn sub" id="nationAll" type="button" hidden></button></div>
     <div class="ccard">
       <canvas id="mapCv" width="760" height="504" role="img" aria-label="架空の大陸の地図"></canvas>
       <div class="mapinfo" id="mapInfo">地図の国をタップすると、くわしく見られます。</div>
@@ -1194,7 +1194,7 @@ body.has-tabs #tabs { display: flex; }
     { name: "のりかず", secret: true, ta: true, range: [0, 300], kind: "norikazu", who: "時間内の早解き（全300語）", temper: "怒らない", count: 300, limit: 180, hint: 3, penalty: 0, robe: "var(--ok)",
       ok: ["うん、正解。いいね。", "おっ、その調子。", "さすがだね。"], ng: ["あー、惜しい。気にしないで。", "大丈夫、次いこう。", "ドンマイ。"], late: ["時間だね。"], dead: "おつかれさま。" }
   ];
-  var TA_TOTAL = 180, TA_GAIN = 3, TA_LOSS = 60, TA_KEY = "kobun-ta-best";   // のりかず：3分・正解で+3秒・間違いで−60秒
+  var TA_TOTAL = 180, TA_GAIN = 1, TA_LOSS = 60, TA_KEY = "kobun-ta-best";   // のりかず：3分・正解で+3秒・間違いで−60秒
   var taLeft = 0, taOver = false, taBest = 0;
   try { taBest = Math.max(0, parseInt(localStorage.getItem(TA_KEY) || "0", 10) || 0); } catch (e) {}
 
@@ -3880,6 +3880,7 @@ body.has-tabs #tabs { display: flex; }
   $("openBook").addEventListener("click", function () { renderBook(); show("book"); });
   $("openStages").addEventListener("click", function () { renderHome(); show("stages"); });
   $("stagesBack").addEventListener("click", function () { renderHome(); show("home"); });
+  $("nationAll").addEventListener("click", function () { showAllNations = !showAllNations; renderNationList(); });
   $("exBack").addEventListener("click", function () { renderHome(); show("stages"); });
   $("exAgain").addEventListener("click", function () { openExercise(exStage); });
   $("bookBack").addEventListener("click", function () { renderHome(); show("home"); });
@@ -4389,11 +4390,18 @@ body.has-tabs #tabs { display: flex; }
     box.appendChild(c4);
   }
 
+  var showAllNations = false;
   function renderNationList() {
     var ol = $("nationList"); ol.innerHTML = "";
     var ns = world ? world.nations.slice().sort(function (a, b) { return b.cells - a.cells || a.id - b.id; }) : [];
     if (!ns.length) ol.appendChild(el("li", "", "まだ国がありません。ログインして単語を解くと、最初の国ができます。"));
+    // ふだんは50マス以上の国だけ。自分の国は小さくても出す。「国をすべて見る」で全部
+    var big = ns.filter(function (n) { return n.cells >= 50; }).length;
+    var allBtn = $("nationAll");
+    allBtn.hidden = big >= ns.length;
+    allBtn.textContent = showAllNations ? "50マス以上の国だけ表示する" : "国をすべて見る（全" + ns.length + "か国）";
     ns.forEach(function (n, k) {
+      if (!showAllNations && n.cells < 50 && n.id !== myNationId()) return;
       var li = el("li", "nk" + (k < 3 ? " top" + (k + 1) : "") + (n.id === myNationId() ? " mine" : ""));
       li.style.borderLeftColor = nationColor(n.id);
       var medal = el("span", "medal", k === 0 ? "🥇" : k === 1 ? "🥈" : k === 2 ? "🥉" : String(k + 1));
@@ -4406,6 +4414,7 @@ body.has-tabs #tabs { display: flex; }
       li.addEventListener("click", function () { selNation = n.id; tapMem = null; renderMapInfo(); drawMap(); $("mapCv").scrollIntoView({ behavior: "smooth", block: "center" }); });
       ol.appendChild(li);
     });
+    if (ns.length && !ol.children.length) ol.appendChild(el("li", "", "50マス以上の国はまだありません。"));
   }
 
   function renderWorld() {
