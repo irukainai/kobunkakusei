@@ -780,7 +780,7 @@ body.has-tabs #tabs { display: flex; }
       <div class="map-wrap"><canvas id="mapCv" width="760" height="504" role="img" aria-label="架空の大陸の地図"></canvas>
         <div class="map-zoom"><button type="button" id="mapZoomIn" aria-label="拡大">＋</button><button type="button" id="mapZoomOut" aria-label="縮小" disabled>−</button><button type="button" id="mapZoomReset" class="wide" hidden>全体</button></div></div>
       <p class="acc-note map-hint">＋−ボタン・ピンチ・ホイールで拡大、ドラッグで移動できます。</p>
-      <div class="shop-top" style="margin:8px 0 0"><button class="wbtn sub" id="worldShop" type="button">🏪 ショップ（城・船場を建てる）</button><span class="acc-note" id="bldLegend" style="margin:0"></span></div>
+      <div class="shop-top" style="margin:8px 0 0"><button class="wbtn sub" id="worldShop" type="button">🏪 ショップ（建物を建てる）</button><span class="acc-note" id="bldLegend" style="margin:0"></span></div>
       <div class="mapinfo" id="mapInfo">地図の国をタップすると、くわしく見られます。</div>
     </div>
     <p class="acc-msg" id="worldMsg" role="status"></p>
@@ -3920,7 +3920,13 @@ body.has-tabs #tabs { display: flex; }
   + '<path d="M112 61 L118 55" stroke="#2a1a0e" stroke-width="2.4" stroke-linecap="round"/>'
   // water at hull
   + '<path d="M4 98 Q20 92 36 98 T68 98 T100 98 T118 97" stroke="#e8f6ff" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
-  + '</svg>'
+  + '</svg>',
+  balloon: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" width=\"120\" height=\"120\"><path d=\"M60 8 C30 8 14 30 18 52 C22 70 44 82 50 90 L53.8 90 C50.08 82 36.44 70 33.96 52 C31.48 30 41.4 8 60 8 Z\" fill=\"#c8312f\"/><path d=\"M60 8 C41.4 8 31.48 30 33.96 52 C36.44 70 50.08 82 53.8 90 L57.8 90 C56.48 82 51.64 70 50.76 52 C49.88 30 53.4 8 60 8 Z\" fill=\"#f6efe0\"/><path d=\"M60 8 C53.4 8 49.88 30 50.76 52 C51.64 70 56.48 82 57.8 90 L62.2 90 C63.52 82 68.36 70 69.24 52 C70.12 30 66.6 8 60 8 Z\" fill=\"#23447a\"/><path d=\"M60 8 C66.6 8 70.12 30 69.24 52 C68.36 70 63.52 82 62.2 90 L66.2 90 C69.92 82 83.56 70 86.04 52 C88.52 30 78.6 8 60 8 Z\" fill=\"#f6efe0\"/><path d=\"M60 8 C78.6 8 88.52 30 86.04 52 C83.56 70 69.92 82 66.2 90 L70 90 C76 82 98 70 102 52 C106 30 90 8 60 8 Z\" fill=\"#c8312f\"/><path d=\"M60 8 C90 8 106 30 102 52 C98 70 76 82 70 90 L50 90 C44 82 22 70 18 52 C14 30 30 8 60 8 Z\" fill=\"none\" stroke=\"#1f1a33\" stroke-width=\"2.4\" stroke-linejoin=\"round\"/><path d=\"M21 56 Q60 66 99 56\" stroke=\"#f2c230\" stroke-width=\"4\" fill=\"none\"/><path d=\"M21 56 Q60 66 99 56\" stroke=\"#1f1a33\" stroke-width=\"1\" fill=\"none\" opacity=\".5\"/><g fill=\"#f2c230\" stroke=\"#1f1a33\" stroke-width=\".8\"><circle cx=\"34\" cy=\"59.5\" r=\"2.2\"/><circle cx=\"47\" cy=\"62\" r=\"2.2\"/><circle cx=\"60\" cy=\"62.8\" r=\"2.2\"/><circle cx=\"73\" cy=\"62\" r=\"2.2\"/><circle cx=\"86\" cy=\"59.5\" r=\"2.2\"/></g><ellipse cx=\"42\" cy=\"26\" rx=\"7\" ry=\"12\" fill=\"#fff\" opacity=\".28\" transform=\"rotate(-20 42 26)\"/><path d=\"M50 90 L52 101 M70 90 L68 101 M56 90 L56 101 M64 90 L64 101\" stroke=\"#3b2a1a\" stroke-width=\"1.4\"/><path d=\"M57 95 Q60 87 63 95 Q60 99 57 95 Z\" fill=\"#ffb02e\" stroke=\"#c0571b\" stroke-width=\".8\"/><path d=\"M50 101 H70 L68 114 H52 Z\" fill=\"#b5844f\" stroke=\"#2a1a0e\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path d=\"M51 105 H69 M51.5 109 H68.5 M56 101 V114 M60 101 V114 M64 101 V114\" stroke=\"#7a5430\" stroke-width=\"1\"/><rect x=\"49\" y=\"100\" width=\"22\" height=\"3\" rx=\"1.5\" fill=\"#7a5430\" stroke=\"#2a1a0e\" stroke-width=\"1\"/></svg>",
+  balloonport: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" width=\"120\" height=\"120\"><ellipse cx=\"60\" cy=\"110\" rx=\"50\" ry=\"6\" fill=\"#000\" opacity=\".2\"/><path d=\"M8 108 Q60 92 112 108 Z\" fill=\"#7cb35b\" stroke=\"#2f5a22\" stroke-width=\"2\"/><g fill=\"#6b4526\" stroke=\"#2a1a0e\" stroke-width=\"1.5\"><rect x=\"34\" y=\"80\" width=\"5\" height=\"22\"/><rect x=\"58\" y=\"82\" width=\"5\" height=\"22\"/><rect x=\"81\" y=\"80\" width=\"5\" height=\"22\"/></g><path d=\"M38 90 L60 98 L84 90 M38 98 L60 90 L84 98\" stroke=\"#6b4526\" stroke-width=\"1.8\"/><ellipse cx=\"60\" cy=\"80\" rx=\"34\" ry=\"9\" fill=\"#c79358\" stroke=\"#2a1a0e\" stroke-width=\"2\"/><ellipse cx=\"60\" cy=\"78\" rx=\"34\" ry=\"9\" fill=\"#d9a86c\" stroke=\"#2a1a0e\" stroke-width=\"2\"/><g stroke=\"#a8753f\" stroke-width=\"1\"><path d=\"M38 72 L36 85 M50 70 L49 87 M62 69.5 L62 87.5 M74 70 L75 87 M85 72 L87 85\"/></g><ellipse cx=\"60\" cy=\"78\" rx=\"15\" ry=\"4\" fill=\"none\" stroke=\"#c8312f\" stroke-width=\"2\"/><path d=\"M86 80 L104 104 L110 104 L92 80 Z\" fill=\"#b5844f\" stroke=\"#2a1a0e\" stroke-width=\"1.5\"/><path d=\"M90 85 h6 M94 90 h6 M98 95 h6 M102 100 h6\" stroke=\"#2a1a0e\" stroke-width=\"1.2\"/><rect x=\"14\" y=\"62\" width=\"20\" height=\"18\" fill=\"#fbf7ec\" stroke=\"#2b2620\" stroke-width=\"2\"/><rect x=\"18\" y=\"66\" width=\"12\" height=\"7\" fill=\"#2f2c35\"/><path d=\"M10 63 L24 52 L38 63 Z\" fill=\"#c8312f\" stroke=\"#2b2620\" stroke-width=\"2\" stroke-linejoin=\"round\"/><rect x=\"16\" y=\"54\" width=\"16\" height=\"0\" /><g fill=\"#d8c08a\" stroke=\"#5c4a24\" stroke-width=\"1.2\"><ellipse cx=\"48\" cy=\"76\" rx=\"4.5\" ry=\"3\"/><ellipse cx=\"56\" cy=\"74\" rx=\"4.5\" ry=\"3\"/><ellipse cx=\"52\" cy=\"72\" rx=\"4.5\" ry=\"3\"/></g><path d=\"M72 76 Q78 60 70 46\" stroke=\"#8a6a3a\" stroke-width=\"1.4\" fill=\"none\" stroke-dasharray=\"3 2\"/><path d=\"M100 82 V30\" stroke=\"#2b2620\" stroke-width=\"2.2\"/><path d=\"M100 32 L118 35 L117 42 L100 44 Z\" fill=\"#f6efe0\" stroke=\"#2b2620\" stroke-width=\"1.2\"/><path d=\"M106 33 L106 43.2 M112 34 L112 42.6\" stroke=\"#c8312f\" stroke-width=\"4\"/><circle cx=\"100\" cy=\"29\" r=\"2\" fill=\"#f2c230\" stroke=\"#2b2620\"/></svg>",
+  pioneer: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" width=\"120\" height=\"120\"><ellipse cx=\"60\" cy=\"110\" rx=\"52\" ry=\"6\" fill=\"#000\" opacity=\".2\"/><path d=\"M6 110 Q60 96 114 110 Z\" fill=\"#7cb35b\" stroke=\"#2f5a22\" stroke-width=\"2\"/><g fill=\"#e9e6f0\" stroke=\"#9b97a8\" stroke-width=\"1\"><circle cx=\"80\" cy=\"22\" r=\"5\"/><circle cx=\"86\" cy=\"14\" r=\"6.5\"/><circle cx=\"95\" cy=\"8\" r=\"5\"/></g><rect x=\"72\" y=\"28\" width=\"9\" height=\"20\" fill=\"#8a7f72\" stroke=\"#2b2620\" stroke-width=\"1.8\"/><path d=\"M22 60 H88 V102 H22 Z\" fill=\"#9b6436\" stroke=\"#2a1a0e\" stroke-width=\"2\"/><g stroke=\"#5f3a1e\" stroke-width=\"1.6\"><path d=\"M22 66 H88\"/><path d=\"M22 72 H88\"/><path d=\"M22 78 H88\"/><path d=\"M22 84 H88\"/><path d=\"M22 90 H88\"/><path d=\"M22 96 H88\"/></g><g fill=\"#c18752\" stroke=\"#2a1a0e\" stroke-width=\"1.2\"><circle cx=\"20\" cy=\"63\" r=\"3\"/><circle cx=\"90\" cy=\"63\" r=\"3\"/><circle cx=\"20\" cy=\"69\" r=\"3\"/><circle cx=\"90\" cy=\"69\" r=\"3\"/><circle cx=\"20\" cy=\"75\" r=\"3\"/><circle cx=\"90\" cy=\"75\" r=\"3\"/><circle cx=\"20\" cy=\"81\" r=\"3\"/><circle cx=\"90\" cy=\"81\" r=\"3\"/><circle cx=\"20\" cy=\"87\" r=\"3\"/><circle cx=\"90\" cy=\"87\" r=\"3\"/><circle cx=\"20\" cy=\"93\" r=\"3\"/><circle cx=\"90\" cy=\"93\" r=\"3\"/><circle cx=\"20\" cy=\"99\" r=\"3\"/><circle cx=\"90\" cy=\"99\" r=\"3\"/></g><path d=\"M12 62 L55 30 L98 62 Z\" fill=\"#4a3b52\" stroke=\"#1d1622\" stroke-width=\"2.2\" stroke-linejoin=\"round\"/><path d=\"M24 56 L55 33 L86 56\" stroke=\"#6d5a78\" stroke-width=\"1.4\" fill=\"none\"/><path d=\"M36 61 L55 47 L74 61 Z\" fill=\"#9b6436\" stroke=\"#2a1a0e\" stroke-width=\"1.5\"/><circle cx=\"55\" cy=\"55\" r=\"3\" fill=\"#ffe27a\" stroke=\"#2a1a0e\" stroke-width=\"1\"/><rect x=\"48\" y=\"78\" width=\"15\" height=\"24\" fill=\"#5f3a1e\" stroke=\"#2a1a0e\" stroke-width=\"1.8\"/><circle cx=\"60\" cy=\"91\" r=\"1.3\" fill=\"#f2c230\"/><rect x=\"28\" y=\"72\" width=\"13\" height=\"12\" fill=\"#ffe27a\" stroke=\"#2a1a0e\" stroke-width=\"1.8\"/><path d=\"M34.5 72 V84 M28 78 H41\" stroke=\"#2a1a0e\" stroke-width=\"1.2\"/><rect x=\"70\" y=\"72\" width=\"13\" height=\"12\" fill=\"#ffe27a\" stroke=\"#2a1a0e\" stroke-width=\"1.8\"/><path d=\"M76.5 72 V84 M70 78 H83\" stroke=\"#2a1a0e\" stroke-width=\"1.2\"/><path d=\"M104 106 V34\" stroke=\"#2b2620\" stroke-width=\"2.2\"/><rect x=\"104\" y=\"35\" width=\"15\" height=\"11\" fill=\"#23447a\" stroke=\"#2b2620\" stroke-width=\"1.1\"/><path d=\"M111.5 36.6 L112.7 39.6 L115.9 39.7 L113.4 41.6 L114.3 44.6 L111.5 42.9 L108.7 44.6 L109.6 41.6 L107.1 39.7 L110.3 39.6 Z\" fill=\"#c8312f\" stroke=\"#fff\" stroke-width=\".6\"/><path d=\"M2 104 L4 94 H16 L18 104 Z\" fill=\"#8a5631\" stroke=\"#2a1a0e\" stroke-width=\"1.5\"/><ellipse cx=\"10\" cy=\"94\" rx=\"6\" ry=\"2\" fill=\"#d9b07a\" stroke=\"#2a1a0e\" stroke-width=\"1.2\"/><path d=\"M10 94 L15 80\" stroke=\"#6b4526\" stroke-width=\"2\"/><path d=\"M12 80 L19 78 L18 85 Z\" fill=\"#9aa3ad\" stroke=\"#2b2620\" stroke-width=\"1\"/></svg>",
+  train: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" width=\"120\" height=\"120\"><g transform=\"translate(0 12)\"><g><g fill=\"#efeef5\" stroke=\"#9b97a8\" stroke-width=\"1\"><circle cx=\"94\" cy=\"22\" r=\"6\"/><circle cx=\"84\" cy=\"14\" r=\"7.5\"/><circle cx=\"70\" cy=\"10\" r=\"6\"/></g><rect x=\"4\" y=\"46\" width=\"40\" height=\"30\" rx=\"3\" fill=\"#7a2a2a\" stroke=\"#1f1a33\" stroke-width=\"2\"/><path d=\"M2 47 Q24 38 46 47\" fill=\"#3b3b48\" stroke=\"#1f1a33\" stroke-width=\"2\"/><g fill=\"#ffe27a\" stroke=\"#1f1a33\" stroke-width=\"1.2\"><rect x=\"9\" y=\"52\" width=\"8\" height=\"9\"/><rect x=\"20\" y=\"52\" width=\"8\" height=\"9\"/><rect x=\"31\" y=\"52\" width=\"8\" height=\"9\"/></g><path d=\"M4 68 H44\" stroke=\"#f2c230\" stroke-width=\"1.6\"/><rect x=\"44\" y=\"68\" width=\"6\" height=\"3\" fill=\"#1f1a33\"/><rect x=\"50\" y=\"40\" width=\"20\" height=\"36\" fill=\"#2b2b33\" stroke=\"#111\" stroke-width=\"2\"/><rect x=\"54\" y=\"45\" width=\"12\" height=\"11\" fill=\"#ffe27a\" stroke=\"#111\" stroke-width=\"1.3\"/><path d=\"M47 41 H73\" stroke=\"#c8312f\" stroke-width=\"4\" stroke-linecap=\"round\"/><rect x=\"70\" y=\"52\" width=\"34\" height=\"22\" rx=\"4\" fill=\"#2b2b33\" stroke=\"#111\" stroke-width=\"2\"/><path d=\"M80 52 V74 M92 52 V74\" stroke=\"#d6a22a\" stroke-width=\"2\"/><circle cx=\"104\" cy=\"63\" r=\"6\" fill=\"#3d3d48\" stroke=\"#111\" stroke-width=\"1.8\"/><circle cx=\"104\" cy=\"63\" r=\"2.6\" fill=\"#ffe27a\"/><path d=\"M90 52 V38 H86 L84 32 H100 L98 38 H94 V52 Z\" fill=\"#2b2b33\" stroke=\"#111\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M76 52 Q80 44 84 52 Z\" fill=\"#d6a22a\" stroke=\"#111\" stroke-width=\"1.2\"/><path d=\"M104 74 L114 82 H100 Z\" fill=\"#c8312f\" stroke=\"#111\" stroke-width=\"1.5\"/><rect x=\"48\" y=\"74\" width=\"58\" height=\"5\" fill=\"#c8312f\" stroke=\"#111\" stroke-width=\"1.2\"/><circle cx=\"12\" cy=\"80\" r=\"5\" fill=\"#c8312f\" stroke=\"#111\" stroke-width=\"1.8\"/><circle cx=\"12\" cy=\"80\" r=\"2\" fill=\"#111\"/><circle cx=\"36\" cy=\"80\" r=\"5\" fill=\"#c8312f\" stroke=\"#111\" stroke-width=\"1.8\"/><circle cx=\"36\" cy=\"80\" r=\"2\" fill=\"#111\"/><circle cx=\"60\" cy=\"80\" r=\"7.5\" fill=\"#c8312f\" stroke=\"#111\" stroke-width=\"1.8\"/><circle cx=\"60\" cy=\"80\" r=\"2\" fill=\"#111\"/><circle cx=\"80\" cy=\"80\" r=\"7.5\" fill=\"#c8312f\" stroke=\"#111\" stroke-width=\"1.8\"/><circle cx=\"80\" cy=\"80\" r=\"2\" fill=\"#111\"/><circle cx=\"98\" cy=\"81\" r=\"5\" fill=\"#c8312f\" stroke=\"#111\" stroke-width=\"1.8\"/><circle cx=\"98\" cy=\"81\" r=\"2\" fill=\"#111\"/><path d=\"M60 80 L80 80\" stroke=\"#d9d9e0\" stroke-width=\"2.4\" stroke-linecap=\"round\"/></g></g></svg>",
+  rail: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" width=\"120\" height=\"120\"><path d=\"M0 104 Q15 98 30 104 T60 104 T90 104 T120 104 V120 H0 Z\" fill=\"#4f9bd0\"/><g stroke=\"#e8f6ff\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M10 112 q5 -4 10 0 M70 114 q5 -4 10 0\"/></g><g fill=\"#9a907f\" stroke=\"#2b2620\" stroke-width=\"1.8\"><rect x=\"14\" y=\"92\" width=\"8\" height=\"26\"/><rect x=\"56\" y=\"92\" width=\"8\" height=\"26\"/><rect x=\"98\" y=\"92\" width=\"8\" height=\"26\"/></g><path d=\"M0 92 H120 V97 H0 Z\" fill=\"#7c7466\" stroke=\"#2b2620\" stroke-width=\"1.8\"/><path d=\"M22 97 Q39 112 56 97 M64 97 Q81 112 98 97\" stroke=\"#2b2620\" stroke-width=\"1.8\" fill=\"none\"/><path d=\"M0 90 H120\" stroke=\"#5c5c66\" stroke-width=\"2.5\"/><g transform=\"translate(0 6) scale(1 .98)\"><g><g fill=\"#efeef5\" stroke=\"#9b97a8\" stroke-width=\"1\"><circle cx=\"94\" cy=\"22\" r=\"6\"/><circle cx=\"84\" cy=\"14\" r=\"7.5\"/><circle cx=\"70\" cy=\"10\" r=\"6\"/></g><rect x=\"4\" y=\"46\" width=\"40\" height=\"30\" rx=\"3\" fill=\"#7a2a2a\" stroke=\"#1f1a33\" stroke-width=\"2\"/><path d=\"M2 47 Q24 38 46 47\" fill=\"#3b3b48\" stroke=\"#1f1a33\" stroke-width=\"2\"/><g fill=\"#ffe27a\" stroke=\"#1f1a33\" stroke-width=\"1.2\"><rect x=\"9\" y=\"52\" width=\"8\" height=\"9\"/><rect x=\"20\" y=\"52\" width=\"8\" height=\"9\"/><rect x=\"31\" y=\"52\" width=\"8\" height=\"9\"/></g><path d=\"M4 68 H44\" stroke=\"#f2c230\" stroke-width=\"1.6\"/><rect x=\"44\" y=\"68\" width=\"6\" height=\"3\" fill=\"#1f1a33\"/><rect x=\"50\" y=\"40\" width=\"20\" height=\"36\" fill=\"#2b2b33\" stroke=\"#111\" stroke-width=\"2\"/><rect x=\"54\" y=\"45\" width=\"12\" height=\"11\" fill=\"#ffe27a\" stroke=\"#111\" stroke-width=\"1.3\"/><path d=\"M47 41 H73\" stroke=\"#c8312f\" stroke-width=\"4\" stroke-linecap=\"round\"/><rect x=\"70\" y=\"52\" width=\"34\" height=\"22\" rx=\"4\" fill=\"#2b2b33\" stroke=\"#111\" stroke-width=\"2\"/><path d=\"M80 52 V74 M92 52 V74\" stroke=\"#d6a22a\" stroke-width=\"2\"/><circle cx=\"104\" cy=\"63\" r=\"6\" fill=\"#3d3d48\" stroke=\"#111\" stroke-width=\"1.8\"/><circle cx=\"104\" cy=\"63\" r=\"2.6\" fill=\"#ffe27a\"/><path d=\"M90 52 V38 H86 L84 32 H100 L98 38 H94 V52 Z\" fill=\"#2b2b33\" stroke=\"#111\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M76 52 Q80 44 84 52 Z\" fill=\"#d6a22a\" stroke=\"#111\" stroke-width=\"1.2\"/><path d=\"M104 74 L114 82 H100 Z\" fill=\"#c8312f\" stroke=\"#111\" stroke-width=\"1.5\"/><rect x=\"48\" y=\"74\" width=\"58\" height=\"5\" fill=\"#c8312f\" stroke=\"#111\" stroke-width=\"1.2\"/><circle cx=\"12\" cy=\"80\" r=\"5\" fill=\"#c8312f\" stroke=\"#111\" stroke-width=\"1.8\"/><circle cx=\"12\" cy=\"80\" r=\"2\" fill=\"#111\"/><circle cx=\"36\" cy=\"80\" r=\"5\" fill=\"#c8312f\" stroke=\"#111\" stroke-width=\"1.8\"/><circle cx=\"36\" cy=\"80\" r=\"2\" fill=\"#111\"/><circle cx=\"60\" cy=\"80\" r=\"7.5\" fill=\"#c8312f\" stroke=\"#111\" stroke-width=\"1.8\"/><circle cx=\"60\" cy=\"80\" r=\"2\" fill=\"#111\"/><circle cx=\"80\" cy=\"80\" r=\"7.5\" fill=\"#c8312f\" stroke=\"#111\" stroke-width=\"1.8\"/><circle cx=\"80\" cy=\"80\" r=\"2\" fill=\"#111\"/><circle cx=\"98\" cy=\"81\" r=\"5\" fill=\"#c8312f\" stroke=\"#111\" stroke-width=\"1.8\"/><circle cx=\"98\" cy=\"81\" r=\"2\" fill=\"#111\"/><path d=\"M60 80 L80 80\" stroke=\"#d9d9e0\" stroke-width=\"2.4\" stroke-linecap=\"round\"/></g></g></svg>",
+  palm: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 60 60\" width=\"60\" height=\"60\"><path d=\"M28 56 Q26 36 32 18\" stroke=\"#8a5631\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><g fill=\"#3f9a4a\" stroke=\"#1d4d24\" stroke-width=\"1.2\"><path d=\"M32 18 Q20 8 6 16 Q20 14 32 20 Z\"/><path d=\"M32 18 Q44 6 56 14 Q44 13 32 20 Z\"/><path d=\"M32 18 Q24 22 16 34 Q28 24 33 20 Z\"/><path d=\"M32 18 Q42 22 48 32 Q38 24 31 20 Z\"/><path d=\"M32 18 Q30 6 36 2 Q34 10 33 19 Z\"/></g><circle cx=\"31\" cy=\"21\" r=\"2.2\" fill=\"#6b4526\"/><circle cx=\"34\" cy=\"21\" r=\"2.2\" fill=\"#6b4526\"/></svg>"
   };
   var BLD_IMG = {};
   function bldSrc(k) { return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(BLD_ART[k]); }
@@ -3930,8 +3936,15 @@ body.has-tabs #tabs { display: flex; }
   function bldIcon(k, cls) { var im = document.createElement("img"); im.src = bldSrc(k); im.alt = ""; im.className = cls || "bld-ic"; return im; }
   var SHOP = [
     { kind: "castle", ic: "🏯", name: "城", cost: 500, desc: "国に城があると、戦争（リアルタイム・非同期とも）で最初から1点を持って始まる。国に何個あっても1点。" },
-    { kind: "port", ic: "⚓", name: "船場", cost: 600, desc: "5分おきに船が出港し、島のまわりを一周して帰ってくる。帰ってくるたびに1両。海に面した領地にしか置けない。" }
+    { kind: "port", ic: "⚓", name: "船場", cost: 600, desc: "5分おきに船が出港し、島のまわりを一周して帰ってくる。帰ってくるたびに1両。海に面した国にしか置けない（国が海から離れると、気球のりばに変わる）。" },
+    { kind: "balloon", art: "balloonport", name: "気球のりば", cost: 600, desc: "5分おきに気球が空へ飛び立ち、国の上空をめぐって帰ってくる。帰ってくるたびに1両。海に面していない国にしか置けない（国が海に面すると、船場に変わる）。" },
+    { kind: "pioneer", name: "開拓使", cost: 1200, desc: "10分おきに、領地が1マス広がる。" },
+    { kind: "rail", name: "海上鉄道", cost: 1200, desc: "海に新しい島が現れ、自分の国と線路でつながって汽車が走る。島は自分の国だけの新しい土地で、領地が広がると、まず島から埋まっていく（島は全部で12）。" }
   ];
+  var ISLE_MAX = 12;
+  // 船場と気球のりばは同じ建物：国が海に面していれば船場、面していなければ気球のりばとして表す
+  function transKind(kind, coastal) { return kind === "port" || kind === "balloon" ? (coastal ? "port" : "balloonport") : kind; }
+  var KIND_NAME = { castle: "城", port: "船場", balloonport: "気球のりば", pioneer: "開拓使", rail: "海上鉄道" };
   var shopBack = "hunt", shopBusy = false;
   /* いま使える資金：ログイン中はサーバーの計算（狩りの累計＋船の稼ぎ−使った分）に、まだ保存していない狩りの分を足す */
   function goldNow() {
@@ -3943,7 +3956,7 @@ body.has-tabs #tabs { display: flex; }
   }
   function portIncomeSince(sh) {
     var dt = (Date.now() - sh._t) / 1000, n = 0;
-    (sh.blds || []).forEach(function (b) { if (b.kind === "port") n += Math.floor((b.age + dt) / 300) - Math.floor(b.age / 300); });
+    (sh.blds || []).forEach(function (b) { if (b.kind === "port" || b.kind === "balloon") n += Math.floor((b.age + dt) / 300) - Math.floor(b.age / 300); });
     return n;
   }
   function coastOf(cells) {
@@ -3967,11 +3980,13 @@ body.has-tabs #tabs { display: flex; }
     var box = $("shopList"); box.innerHTML = "";
     SHOP.forEach(function (it) {
       var d = el("div", "shop-item");
-      var icw = el("span", "ic"); icw.appendChild(bldIcon(it.kind, "bld-big")); d.appendChild(icw);
+      var icw = el("span", "ic"); icw.appendChild(bldIcon(it.art || it.kind, "bld-big")); d.appendChild(icw);
       var body = el("div"); var nm = el("p", "nm", it.name); nm.appendChild(el("span", "pr", it.cost + " 両")); body.appendChild(nm);
       body.appendChild(el("p", "ds", it.desc));
       var why = !player ? "ログインが必要" : !sh ? "" : owned.length >= cap ? "置ける数がいっぱい（領地をあと " + ((cap + 1) * 200 - sh.cells) + " マス広げると、もう1つ置ける）"
-        : goldNow() < it.cost ? "資金が足りない（あと " + (it.cost - goldNow()) + " 両）" : it.kind === "port" && world && !coast ? "あなたの国は海に面していない" : "";
+        : goldNow() < it.cost ? "資金が足りない（あと " + (it.cost - goldNow()) + " 両）" : it.kind === "port" && world && !coast ? "あなたの国は海に面していない"
+        : it.kind === "balloon" && world && coast ? "あなたの国は海に面している（船場を選んでください）"
+        : it.kind === "rail" && world && (world.bld || []).filter(function (b) { return b[2] === "rail"; }).length >= ISLE_MAX ? "海に島を置ける場所がもうない" : "";
       var b = btn("買って国に置く", "buy"); b.disabled = !!why || shopBusy || !sh;
       b.addEventListener("click", function () { buyBuilding(it); });
       body.appendChild(b);
@@ -3982,8 +3997,12 @@ body.has-tabs #tabs { display: flex; }
     $("shopOwnBox").hidden = !owned.length;
     owned.forEach(function (b) {
       var age = b.age + (sh._t ? (Date.now() - sh._t) / 1000 : 0);
-      var t = b.kind === "castle" ? "城　（国の戦争で最初から1点）" : "船場　これまでの稼ぎ " + Math.floor(age / 300) + " 両　次の帰港まで " + Math.ceil((300 - age % 300) / 60) + " 分";
-      var li = el("li", "", ""); li.appendChild(bldIcon(b.kind)); li.appendChild(document.createTextNode(t)); ul.appendChild(li);
+      var dk = transKind(b.kind, coast), t = KIND_NAME[dk] + "　";
+      if (dk === "castle") t += "（国の戦争で最初から1点）";
+      else if (dk === "port" || dk === "balloonport") t += "これまでの稼ぎ " + Math.floor(age / 300) + " 両　次の" + (dk === "port" ? "帰港" : "帰還") + "まで " + Math.ceil((300 - age % 300) / 60) + " 分";
+      else if (dk === "pioneer") t += "これまでに広げた領地 " + Math.floor(age / 600) + " マス　次の1マスまで " + Math.ceil((600 - age % 600) / 60) + " 分";
+      else if (dk === "rail") t += "島" + (b.slot ? "（" + b.slot + "番）" : "") + "とつながっている";
+      var li = el("li", "", ""); li.appendChild(bldIcon(dk)); li.appendChild(document.createTextNode(t)); ul.appendChild(li);
     });
   }
   async function buyBuilding(it) {
@@ -3997,7 +4016,7 @@ body.has-tabs #tabs { display: flex; }
         $("shopMsg").textContent = it.name + "を建てました！ 地図で見られます。";
         await Promise.all([loadMe(), loadWorld()]); stampShop();
       } else {
-        $("shopMsg").textContent = { cap: "置ける数がいっぱいです（領地200マスにつき1つ）。", gold: "資金が足りません。" }[r && r.err] || "買えませんでした。";
+        $("shopMsg").textContent = { cap: "置ける数がいっぱいです（領地200マスにつき1つ）。", gold: "資金が足りません。", sea: "海に島を置ける場所がもうありません。" }[r && r.err] || "買えませんでした。";
         await loadMe(); stampShop();
       }
     } catch (e) { $("shopMsg").textContent = "通信できませんでした。（" + (e && e.message || e) + "）"; }
@@ -4013,7 +4032,8 @@ body.has-tabs #tabs { display: flex; }
   function bldPlaces() {
     if (!world || !world.bld || !landMask) return [];
     if (world._bp) return world._bp;
-    var rg = regions(), byN = {}, used = {}, out = [];
+    var rg = regions(), byN = {}, used = {}, out = [], coastN = {}, isleSet = {};
+    (world.isle || []).forEach(function (i) { isleSet[i] = 1; });
     world.cells.forEach(function (c) { (byN[c[1]] = byN[c[1]] || []).push(c[0]); });
     function land(j) { return j >= 0 && j < MAP_W * MAP_H && landMask.charAt(j) === "1"; }
     world.bld.forEach(function (b) {
@@ -4021,7 +4041,19 @@ body.has-tabs #tabs { display: flex; }
       var L = rg && rg.list[nid], k = L ? L.names.indexOf(b[1]) : -1;
       var mineC = k >= 0 ? cl.filter(function (i) { return rg.arr[i] === k; }) : [];
       var cand = mineC.length ? mineC : cl;
-      if (b[2] === "port") { var co = coastOf(cand); if (!co.length) co = coastOf(cl); if (!co.length) return; cand = co; }
+      if (coastN[nid] == null) coastN[nid] = coastOf(cl).length > 0;
+      var kind = transKind(b[2], coastN[nid]);
+      if (kind === "rail") {
+        if (b[5] == null || b[6] == null) return;
+        var rp = { i: b[5], rb: b[6], kind: "rail", age: b[3], id: b[4], t0: world._t || Date.now(), dx: 0, dy: 0 };
+        // 島のマス（線路の着くマスからつながる島のマス）の中心にヤシの木
+        var seen = {}, qq = [b[6]], px = 0, py = 0, pc = 0; seen[b[6]] = 1;
+        while (qq.length) { var c0 = qq.pop(); px += c0 % MAP_W; py += (c0 / MAP_W) | 0; pc++;
+          [1, -1, MAP_W, -MAP_W].forEach(function (d) { var c1 = c0 + d; if (!seen[c1] && isleSet[c1] && (d === MAP_W || d === -MAP_W || ((c1 / MAP_W) | 0) === ((c0 / MAP_W) | 0))) { seen[c1] = 1; qq.push(c1); } }); }
+        if (pc) rp.palm = [px / pc, py / pc];
+        out.push(rp); return;
+      }
+      if (kind === "port") { var co = coastOf(cand); if (!co.length) co = coastOf(cl); if (!co.length) return; cand = co; }
       var sx = 0, sy = 0; cand.forEach(function (i) { sx += i % MAP_W; sy += (i / MAP_W) | 0; }); sx /= cand.length; sy /= cand.length;
       var best = -1, bd = 1e9;
       cand.forEach(function (i) {
@@ -4031,8 +4063,8 @@ body.has-tabs #tabs { display: flex; }
       });
       if (best < 0) return;
       used[best] = 1;
-      var p = { i: best, kind: b[2], age: b[3], id: b[4], t0: world._t || Date.now(), dx: 0, dy: 0 };
-      if (b[2] === "port") {
+      var p = { i: best, kind: kind, age: b[3], id: b[4], t0: world._t || Date.now(), dx: 0, dy: 0 };
+      if (kind === "port") {
         var bx = best % MAP_W, by = (best / MAP_W) | 0, bestRun = -1;
         for (var a = 0; a < 16; a++) {
           var ux = Math.cos(a * Math.PI / 8), uy = Math.sin(a * Math.PI / 8), run = 0;
@@ -4053,9 +4085,11 @@ body.has-tabs #tabs { display: flex; }
   var seaRt = null, seaRtMask = null;
   function seaRoute() {
     if (!landMask) return null;
-    if (seaRtMask === landMask) return seaRt;
+    var isl = (world && world.isle) || [], rk = landMask.length + ":" + isl.length + ":" + landN;
+    if (seaRtMask === rk) return seaRt;
+    var isle = {}; isl.forEach(function (i) { isle[i] = 1; });
     var W = MAP_W, H = MAP_H, N = W * H, dL = new Int16Array(N).fill(-1), q = new Int32Array(N), qh = 0, qt = 0, i, sx = 0, sy = 0, sc = 0;
-    for (i = 0; i < N; i++) if (landMask.charAt(i) === "1") { dL[i] = 0; q[qt++] = i; sx += i % W; sy += (i / W) | 0; sc++; }
+    for (i = 0; i < N; i++) if (landMask.charAt(i) === "1") { dL[i] = 0; q[qt++] = i; if (!isle[i]) { sx += i % W; sy += (i / W) | 0; sc++; } }
     if (!sc) return null;
     while (qh < qt) {
       var j = q[qh++], x = j % W, y = (j / W) | 0, d = dL[j] + 1;
@@ -4070,10 +4104,11 @@ body.has-tabs #tabs { display: flex; }
       for (var t = 0; ; t += 0.5) {
         var px = cx + ux * t, py = cy + uy * t, ix = Math.round(px), iy = Math.round(py);
         if (ix < 0 || iy < 0 || ix >= W || iy >= H) break;
-        steps.push([px, py, ix, iy]); if (dL[iy * W + ix] === 0) lastLand = steps.length;
+        steps.push([px, py, ix, iy]); if (dL[iy * W + ix] === 0 && !isle[iy * W + ix]) lastLand = steps.length;
       }
       var best = null, bs = -1, fb = null, fs = -1;
       for (k = lastLand; k < steps.length; k++) {
+        if (isle[steps[k][3] * W + steps[k][2]]) break;   // 海上鉄道の島の手前まで
         var st = steps[k], dd = dL[st[3] * W + st[2]], de = Math.min(st[2], st[3], W - 1 - st[2], H - 1 - st[3]);
         if (de >= MG && dd > bs) { bs = dd; best = st; }
         var f = Math.min(dd, de); if (f > fs) { fs = f; fb = st; }
@@ -4085,7 +4120,7 @@ body.has-tabs #tabs { display: flex; }
     });
     var P = pts.map(function (p) { return [p[0] * CELL + CELL / 2, p[1] * CELL + CELL / 2]; }), L = [0];
     for (k = 1; k <= K; k++) { var A = P[k - 1], B = P[k % K]; L.push(L[k - 1] + Math.hypot(B[0] - A[0], B[1] - A[1])); }
-    seaRt = { P: P, L: L, len: L[K] }; seaRtMask = landMask; return seaRt;
+    seaRt = { P: P, L: L, len: L[K], cx: cx, cy: cy }; seaRtMask = rk; return seaRt;
   }
   function routeAt(R, s) {
     s = ((s % R.len) + R.len) % R.len;
@@ -4106,27 +4141,91 @@ body.has-tabs #tabs { display: flex; }
     if (ph >= 0.9) { var e2 = ease((ph - 0.9) / 0.1); return [J[0] + (hx - J[0]) * e2, J[1] + (hy - J[1]) * e2, hx - J[0]]; }
     return routeAt(R, s0 + (ph - 0.1) / 0.8 * R.len);
   }
+  // 気球：のりばから飛び立ち、国から大陸の中ほどへ向かう大きな楕円を一周して戻る（5分）
+  function balloonPos(p, age) {
+    var R = seaRoute(), bx = (p.i % MAP_W) * CELL + CELL / 2, by = ((p.i / MAP_W) | 0) * CELL + CELL / 2;
+    var cx = R ? R.cx * CELL + CELL / 2 : MAP_W * CELL / 2, cy = R ? R.cy * CELL + CELL / 2 : MAP_H * CELL / 2;
+    var ux = cx - bx, uy = cy - by, d = Math.hypot(ux, uy);
+    if (d < 1) { ux = 1; uy = 0; d = 1; }
+    ux /= d; uy /= d;
+    var A = Math.max(90, Math.min(220, d * 0.6)), Bm = A * 0.55, ph = (age % 300) / 300, h, th;
+    if (ph < 0.08) { th = 0; h = ph / 0.08; } else if (ph > 0.92) { th = 0; h = (1 - ph) / 0.08; } else { th = (ph - 0.08) / 0.84 * Math.PI * 2; h = 1; }
+    var mx = bx + ux * A, my = by + uy * A, ex = -Math.cos(th) * A, ey = Math.sin(th) * Bm;
+    var x = mx + ux * ex - uy * ey, y = my + uy * ex + ux * ey;
+    return [x, y, h, ux * Math.sin(th) * A + uy * Math.cos(th) * Bm];
+  }
+  function trainPos(p, age) {
+    var ax = (p.i % MAP_W) * CELL + CELL / 2, ay = ((p.i / MAP_W) | 0) * CELL + CELL / 2, bx = (p.rb % MAP_W) * CELL + CELL / 2, by = ((p.rb / MAP_W) | 0) * CELL + CELL / 2;
+    var T = 90, ph = (age % T) / T, f, dir;
+    function ease(t) { return t * t * (3 - 2 * t); }
+    if (ph < 0.1) { f = 0; dir = 1; } else if (ph < 0.5) { f = ease((ph - 0.1) / 0.4); dir = 1; } else if (ph < 0.6) { f = 1; dir = -1; } else { f = 1 - ease((ph - 0.6) / 0.4); dir = -1; }
+    return [ax + (bx - ax) * f, ay + (by - ay) * f, Math.atan2(by - ay, bx - ax), dir];
+  }
+  function drawRails(g, ps) {
+    function land(j) { return landMask.charAt(j) === "1"; }
+    ps.forEach(function (p) { if (p.kind !== "rail") return;
+      var ax = (p.i % MAP_W) * CELL + CELL / 2, ay = ((p.i / MAP_W) | 0) * CELL + CELL / 2, bx = (p.rb % MAP_W) * CELL + CELL / 2, by = ((p.rb / MAP_W) | 0) * CELL + CELL / 2;
+      var len = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / len, ny = (bx - ax) / len, n = Math.ceil(len / 2);
+      // 海の上は橋（橋脚つき）
+      g.lineCap = "butt";
+      for (var k = 0; k < n; k++) {
+        var t0 = k / n, t1 = (k + 1) / n, mx = ax + (bx - ax) * (t0 + t1) / 2, my = ay + (by - ay) * (t0 + t1) / 2;
+        var j = Math.floor(my / CELL) * MAP_W + Math.floor(mx / CELL);
+        if (!land(j)) {
+          g.strokeStyle = "#7c7466"; g.lineWidth = 8; g.beginPath(); g.moveTo(ax + (bx - ax) * t0, ay + (by - ay) * t0); g.lineTo(ax + (bx - ax) * t1, ay + (by - ay) * t1); g.stroke();
+          if (k % 4 === 0) { g.fillStyle = "#5c5448"; g.fillRect(mx - 1.5 + nx * 3, my - 1.5 + ny * 3, 3, 3); g.fillRect(mx - 1.5 - nx * 3, my - 1.5 - ny * 3, 3, 3); }
+        }
+      }
+      g.strokeStyle = "#6b4526"; g.lineWidth = 5.5; g.setLineDash([1.3, 1.7]);
+      g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = "#3a3a44"; g.lineWidth = .8;
+      [-1.6, 1.6].forEach(function (o) { g.beginPath(); g.moveTo(ax + nx * o, ay + ny * o); g.lineTo(bx + nx * o, by + ny * o); g.stroke(); });
+      [[ax, ay], [bx, by]].forEach(function (e) { g.fillStyle = "#c8312f"; g.strokeStyle = "#1f1a33"; g.lineWidth = .8; g.beginPath(); g.arc(e[0], e[1], 2.6, 0, 6.3); g.fill(); g.stroke(); });
+    });
+  }
   function drawBuildings(g, LZ) {
     var ps = bldPlaces(); if (!ps.length) return;
     LZ = LZ || 1;
-    function put(k, x, y, w, flip) {
+    function put(k, x, y, w, flip, rot) {
       var im = BLD_IMG[k]; if (!im || !im.complete || !im.naturalWidth) return;
-      g.save(); g.translate(x, y); if (flip) g.scale(-1, 1); g.drawImage(im, -w / 2, -w / 2, w, w); g.restore();
+      g.save(); g.translate(x, y); if (rot) g.rotate(rot); if (flip) g.scale(-1, 1); g.drawImage(im, -w / 2, -w / 2, w, w); g.restore();
     }
-    var now = Date.now();
+    var now = Date.now(), W = MAP_W * CELL, H = MAP_H * CELL;
+    drawRails(g, ps);
+    ps.forEach(function (p) {
+      if (p.kind === "rail" && p.palm) put("palm", p.palm[0] * CELL + CELL / 2, p.palm[1] * CELL - 4 * LZ, 30 * LZ, p.id % 2 === 1);
+    });
     ps.forEach(function (p) {
       var cx = (p.i % MAP_W) * CELL + CELL / 2, cy = ((p.i / MAP_W) | 0) * CELL + CELL / 2;
       if (p.kind === "port") put("port", cx, cy - 10 * LZ, 54 * LZ, p.dx < 0);
-      else put("castle", cx, cy - 18 * LZ, 64 * LZ, false);
+      else if (p.kind === "castle") put("castle", cx, cy - 18 * LZ, 64 * LZ, false);
+      else if (p.kind === "balloonport") put("balloonport", cx, cy - 14 * LZ, 56 * LZ, false);
+      else if (p.kind === "pioneer") put("pioneer", cx, cy - 16 * LZ, 58 * LZ, false);
     });
-    ps.forEach(function (p) { if (p.kind === "port") {
-      var sp = shipPos(p, p.age + (now - p.t0) / 1000), bob = Math.sin(now / 420 + p.i) * 1.6 * LZ, W = MAP_W * CELL, H = MAP_H * CELL;
-      var sx = Math.max(24 * LZ, Math.min(W - 24 * LZ, sp[0])), sy = Math.max(26 * LZ, Math.min(H - 22 * LZ, sp[1] - 8 * LZ + bob));
-      put("ship", sx, sy, 50 * LZ, sp[2] < 0);
-    } });
+    ps.forEach(function (p) {
+      var age = p.age + (now - p.t0) / 1000;
+      if (p.kind === "rail") {
+        var tp = trainPos(p, age), ang = tp[2], left = Math.cos(ang) * tp[3] < 0;
+        // 進む向きに合わせて回し、左向きのときは上下が逆さにならないように反転
+        var rot = left ? ang + (tp[3] > 0 ? Math.PI : 0) : ang + (tp[3] < 0 ? Math.PI : 0);
+        g.save(); g.translate(tp[0], tp[1]); g.rotate(rot); if (left) g.scale(-1, 1);
+        var im = BLD_IMG.train; if (im && im.complete && im.naturalWidth) { var w = 46 * LZ; g.drawImage(im, -w / 2, -w * 0.62, w, w); }
+        g.restore();
+      } else if (p.kind === "port") {
+        var sp = shipPos(p, age), bob = Math.sin(now / 420 + p.i) * 1.6 * LZ;
+        var sx = Math.max(24 * LZ, Math.min(W - 24 * LZ, sp[0])), sy = Math.max(26 * LZ, Math.min(H - 22 * LZ, sp[1] - 8 * LZ + bob));
+        put("ship", sx, sy, 50 * LZ, sp[2] < 0);
+      } else if (p.kind === "balloonport") {
+        var bp = balloonPos(p, age), alt = (10 + 34 * bp[2]) * LZ, sway = Math.sin(now / 900 + p.i) * 2 * LZ;
+        var gx = Math.max(10, Math.min(W - 10, bp[0])), gy = Math.max(10, Math.min(H - 10, bp[1]));
+        g.fillStyle = "rgba(0,0,0," + (0.12 + 0.1 * (1 - bp[2])) + ")"; g.beginPath(); g.ellipse(gx, gy, 9 * LZ, 3.2 * LZ, 0, 0, 6.3); g.fill();
+        var yy = Math.max(26 * LZ, gy - 12 * LZ - alt + sway);
+        put("balloon", gx, yy, 52 * LZ, false);
+      }
+    });
   }
-  setInterval(function () { if (!$("world").hidden && world && (world.bld || []).some(function (b) { return b[2] === "port"; })) drawMap(); }, 120);
-  (function () { var lg = $("bldLegend"); [["castle", "城"], ["port", "船場"], ["ship", "航海中の船"]].forEach(function (x) { var sp = el("span", "bld-legend", ""); sp.appendChild(bldIcon(x[0])); sp.appendChild(document.createTextNode(x[1])); lg.appendChild(sp); }); })();
+  setInterval(function () { if (!$("world").hidden && world && (world.bld || []).some(function (b) { return b[2] === "port" || b[2] === "balloon" || b[2] === "rail"; })) drawMap(); }, 120);
+  (function () { var lg = $("bldLegend"); [["castle", "城"], ["port", "船場"], ["ship", "船"], ["balloonport", "気球のりば"], ["balloon", "気球"], ["pioneer", "開拓使"], ["rail", "海上鉄道"]].forEach(function (x) { var sp = el("span", "bld-legend", ""); sp.appendChild(bldIcon(x[0])); sp.appendChild(document.createTextNode(x[1])); lg.appendChild(sp); }); })();
   $("openHunt").addEventListener("click", function () { renderHunt(); show("hunt"); });
   $("huntBack").addEventListener("click", function () { renderHome(); show("home"); });
   $("openJodo").addEventListener("click", function () { renderJodoMenu(); show("jodo"); });
@@ -4894,7 +4993,7 @@ body.has-tabs #tabs { display: flex; }
 
   /* ---------- 天下取り：地図・同盟・戦争 ---------- */
   var MAP_W = 190, MAP_H = 126, CELL = 4, WAR_NQ = 10, WAR_MS = 12000, TA_MS = 60000, TA_PEN = 20000;
-  var tapMem = null, landMask = null, world = null, meInfo = null, selNation = null, ownArr = [], warCtx = null, worldMsgT = 0;
+  var landN = 0, tapMem = null, landMask = null, world = null, meInfo = null, selNation = null, ownArr = [], warCtx = null, worldMsgT = 0;
   function hueOf(id) { return (id * 137) % 360; }
   function nationColor(id, l) { return "hsl(" + hueOf(id) + ",65%," + (l || 56) + "%)"; }
   function myNationId() { return meInfo && meInfo.nation ? meInfo.nation.id : null; }
@@ -4927,7 +5026,11 @@ body.has-tabs #tabs { display: flex; }
     }
   }
   async function loadWorld() {
-    try { if (!landMask) landMask = await rpc("kb_land_mask", {}); world = await rpc("kb_world", {}); world._t = Date.now(); nameNations(); return true; }
+    try {
+      var w = await rpc("kb_world", {});
+      if (!landMask || (w.lm && w.lm !== landN)) { landMask = await rpc("kb_land_mask", {}); landN = (landMask.match(/1/g) || []).length; }
+      world = w; world._t = Date.now(); nameNations(); return true;
+    }
     catch (e) { return false; }
   }
   var meErr = "";
