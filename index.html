@@ -163,20 +163,14 @@ h1 span { color: var(--purple); }
 .jd-groups button:disabled { opacity: .45; cursor: default; box-shadow: none; }
 .jd-card { width: 100%; margin-bottom: 12px; }
 .hunt-gold { font-weight: 900; font-size: 1.05rem; margin: 0 0 12px; }
-.hunt-list { display: grid; gap: 10px; }
-.hunt-list button { display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: center; font: inherit; text-align: left; padding: 10px 12px; border: 3px solid var(--ink); background: var(--bg); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); cursor: pointer; }
-.hunt-list .em { font-size: 2.4rem; line-height: 1; text-align: center; }
-.hunt-list b { font-size: 1.05rem; }
-.hunt-list small { display: block; font-size: .8rem; opacity: .85; }
-.hd-head { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: center; border: 3px solid var(--ink); padding: 8px 12px; margin-bottom: 12px; background: var(--bg); }
-.hd-head .em { font-size: 3rem; line-height: 1; text-align: center; }
-.hd-head.hit .em { animation: shake .4s ease-out; }
-.hd-head .nm, .hd-head .hd-bar, .hd-head .hd-life { display: block; }
-.hd-head .nm { font-weight: 900; }
-.hd-bar { height: 12px; border: 2px solid var(--ink); margin: 4px 0; background: var(--paper); }
-.hd-bar i { display: block; height: 100%; background: var(--ng); transition: width .3s; }
-.hd-life { font-size: .9rem; }
-@media (prefers-reduced-motion: reduce) { .hd-head.hit .em { animation: none; } }
+.hunt-list { display: grid; gap: 14px; }
+.hp-sent { margin: 12px 0 0; padding-top: 10px; border-top: 3px dashed var(--ink); font-size: 1.12rem; font-weight: 700; line-height: 1.8; overflow-wrap: anywhere; }
+.hp-sent u { text-decoration: none; border-bottom: 3px solid var(--ng); font-weight: 900; padding: 0 1px; }
+.hp-sent .src { display: block; text-align: right; font-size: .76rem; font-weight: 400; opacity: .75; }
+.hp-say { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: clamp(1rem, 4.4vw, 1.2rem); line-height: 1.5; }
+.hp-life { margin: 4px 0 0; font-size: .9rem; font-weight: 900; min-height: 1.2em; }
+.hp-step { display: inline-block; margin-right: 8px; padding: 0 8px; background: var(--ink); color: var(--bg); font-size: .75rem; letter-spacing: .08em; }
+.hp-res .meaning { font-size: 1rem; }
 #jdExp { color: var(--ink); font-weight: 400; line-height: 1.8; border: 3px solid var(--ink); padding: 10px 12px; margin-bottom: 12px; }
 #jdExp b { font-weight: 900; }
 #jdExp b.ok { color: var(--ok); } #jdExp b.ng { color: var(--ng); }
@@ -647,13 +641,13 @@ body.has-tabs #tabs { display: flex; }
         <span class="big">貴族戦へ</span>
         <span class="sub" id="battleSub"></span>
       </button>
+      <button class="mode battle" id="openHunt" type="button">
+        <span class="big">狩りへ</span>
+        <span class="sub" id="huntSub">助動詞で動物を狩って資金を得る</span>
+      </button>
       <button class="mode battle" id="openWorld" type="button">
         <span class="big">天下取りへ</span>
         <span class="sub" id="worldSub"></span>
-      </button>
-      <button class="mode battle" id="openHunt" type="button">
-        <span class="big">🏹 狩りへ</span>
-        <span class="sub" id="huntSub">助動詞で動物を狩って資金を得る</span>
       </button>
     </div>
 
@@ -1148,6 +1142,168 @@ body.has-tabs #tabs { display: flex; }
     <div class="hunt-list" id="huntList"></div>
   </section>
 
+  <!-- HUNT PLAY（貴族戦と同じ配置） -->
+  <section id="huntplay" hidden>
+    <div class="topbar">
+      <button class="back" id="hpBack" type="button">← 狩り場</button>
+      <p class="count" id="hpCount"></p>
+    </div>
+    <p class="stageline" id="hpLine"></p>
+    <div class="progress" id="hpProg" aria-hidden="true"></div>
+    <div class="moodbox">
+      <div class="moodlabel"><span>獲物の体力</span><span id="hpNum"></span></div>
+      <div class="gauge low" id="hpGauge" role="meter" aria-label="獲物の体力"><i id="hpFill"></i></div>
+      <p class="hp-life" id="hpLife"></p>
+    </div>
+    <div class="stage">
+      <div class="noble" id="hpFig" data-mood="n"><span id="hpArt"></span><span class="nameplate" id="hpPlate"></span></div>
+      <div class="bubble" aria-live="polite">
+        <p class="hp-say" id="hpSay"></p>
+        <p class="hp-sent" id="hpSent"></p>
+      </div>
+    </div>
+    <p class="prompt" id="hpPrompt"></p>
+    <div class="choices" id="hpChoices"></div>
+    <div class="panel hp-res" id="hpPanel" hidden>
+      <p class="verdict" id="hpVerdict"></p>
+      <p class="delta" id="hpDelta"></p>
+      <p class="meaning" id="hpMeaning"></p>
+      <p class="note" id="hpNote"></p>
+      <div class="panel-row"><button class="next" id="hpNext" type="button"></button></div>
+      <div class="panel-row" id="hpEndRow" hidden><button class="next" id="hpAgain" type="button"></button><button class="next" id="hpToList" type="button">狩り場に戻る</button></div>
+    </div>
+  </section>
+
+  <div id="animalArt" hidden>
+    <svg data-k="未然兎" viewBox="0 0 130 150" role="img" aria-label="長い耳の白い兎">
+      <ellipse cx="65" cy="130" rx="36" ry="26" fill="#FFFFFF" stroke="var(--ink)" stroke-width="5"/>
+      <ellipse cx="65" cy="136" rx="18" ry="13" fill="#F6EEF8"/>
+      <ellipse cx="46" cy="32" rx="11" ry="28" transform="rotate(-12 46 32)" fill="#FFFFFF" stroke="var(--ink)" stroke-width="5"/>
+      <ellipse cx="46" cy="34" rx="5" ry="18" transform="rotate(-12 46 34)" fill="#F4A6B8"/>
+      <ellipse cx="84" cy="32" rx="11" ry="28" transform="rotate(12 84 32)" fill="#FFFFFF" stroke="var(--ink)" stroke-width="5"/>
+      <ellipse cx="84" cy="34" rx="5" ry="18" transform="rotate(12 84 34)" fill="#F4A6B8"/>
+      <ellipse cx="65" cy="80" rx="34" ry="30" fill="#FFFFFF" stroke="var(--ink)" stroke-width="5"/>
+      <ellipse cx="43" cy="90" rx="6" ry="4" fill="#F4A6B8"/><ellipse cx="87" cy="90" rx="6" ry="4" fill="#F4A6B8"/>
+      <circle cx="52" cy="78" r="4.4" fill="var(--eye)"/><circle cx="78" cy="78" r="4.4" fill="var(--eye)"/>
+      <circle cx="53.5" cy="76.5" r="1.4" fill="#fff"/><circle cx="79.5" cy="76.5" r="1.4" fill="#fff"/>
+      <path d="M61 87 L69 87 L65 92 Z" fill="#E86F8E" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>
+      <g class="b-w" stroke="var(--eye)" stroke-width="3" stroke-linecap="round"><path d="M46 72 L56 69"/><path d="M84 72 L74 69"/></g>
+      <path class="m-n" d="M57 96 Q61 100 65 95 Q69 100 73 96" fill="none" stroke="var(--eye)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="m-h" d="M57 95 Q65 108 73 95 Z" fill="var(--ng)" stroke="var(--eye)" stroke-width="3" stroke-linejoin="round"/>
+      <path class="m-w" d="M57 101 Q65 94 73 101" fill="none" stroke="var(--eye)" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="50" cy="114" rx="8" ry="6" fill="#FFFFFF" stroke="var(--ink)" stroke-width="4"/>
+      <ellipse cx="80" cy="114" rx="8" ry="6" fill="#FFFFFF" stroke="var(--ink)" stroke-width="4"/>
+    </svg>
+    <svg data-k="連用鹿" viewBox="0 0 130 150" role="img" aria-label="角の立派な鹿">
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M50 50 L42 22 M45 34 L30 28 M43 26 L36 10 M82 50 L90 22 M87 34 L102 28 M89 26 L96 10" stroke="var(--ink)" stroke-width="11"/>
+        <path d="M50 50 L42 22 M45 34 L30 28 M43 26 L36 10 M82 50 L90 22 M87 34 L102 28 M89 26 L96 10" stroke="#8A5A2B" stroke-width="5"/>
+      </g>
+      <path d="M28 150 Q32 108 65 104 Q98 108 102 150 Z" fill="#C8864A" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+      <g fill="#FFF3DF"><circle cx="44" cy="128" r="4"/><circle cx="56" cy="140" r="3.5"/><circle cx="84" cy="126" r="4"/><circle cx="76" cy="141" r="3.5"/><circle cx="92" cy="140" r="3"/></g>
+      <ellipse cx="32" cy="62" rx="15" ry="8" transform="rotate(-22 32 62)" fill="#C8864A" stroke="var(--ink)" stroke-width="5"/>
+      <ellipse cx="33" cy="62" rx="8" ry="3.5" transform="rotate(-22 33 62)" fill="#F3C9A8"/>
+      <ellipse cx="98" cy="62" rx="15" ry="8" transform="rotate(22 98 62)" fill="#C8864A" stroke="var(--ink)" stroke-width="5"/>
+      <ellipse cx="97" cy="62" rx="8" ry="3.5" transform="rotate(22 97 62)" fill="#F3C9A8"/>
+      <ellipse cx="65" cy="74" rx="29" ry="31" fill="#D4935A" stroke="var(--ink)" stroke-width="5"/>
+      <ellipse cx="65" cy="94" rx="17" ry="13" fill="#F6E2C6" stroke="var(--ink)" stroke-width="3"/>
+      <ellipse cx="65" cy="88" rx="6.5" ry="4.5" fill="var(--eye)"/>
+      <circle cx="52" cy="70" r="4.4" fill="var(--eye)"/><circle cx="78" cy="70" r="4.4" fill="var(--eye)"/>
+      <circle cx="53.5" cy="68.5" r="1.4" fill="#fff"/><circle cx="79.5" cy="68.5" r="1.4" fill="#fff"/>
+      <path d="M46 62 Q52 58 57 61 M84 62 Q78 58 73 61" fill="none" stroke="var(--eye)" stroke-width="2.5" stroke-linecap="round"/>
+      <g class="b-w" stroke="var(--eye)" stroke-width="3" stroke-linecap="round"><path d="M45 60 L57 57"/><path d="M85 60 L73 57"/></g>
+      <path class="m-n" d="M59 99 Q65 103 71 99" fill="none" stroke="var(--eye)" stroke-width="3" stroke-linecap="round"/>
+      <path class="m-h" d="M57 97 Q65 108 73 97 Z" fill="var(--ng)" stroke="var(--eye)" stroke-width="3" stroke-linejoin="round"/>
+      <path class="m-w" d="M58 102 Q65 96 72 102" fill="none" stroke="var(--eye)" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <svg data-k="終止猪" viewBox="0 0 130 150" role="img" aria-label="牙のある猪">
+      <path d="M16 150 Q20 102 65 98 Q110 102 114 150 Z" fill="#6E4A30" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M30 150 L34 126 M48 150 L50 122 M82 150 L80 122 M100 150 L96 126" stroke="#4E3220" stroke-width="3" stroke-linecap="round"/>
+      <path d="M36 52 L28 28 L50 42 Z M94 52 L102 28 L80 42 Z" fill="#8A5A3A" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+      <ellipse cx="65" cy="74" rx="37" ry="33" fill="#8A5A3A" stroke="var(--ink)" stroke-width="5"/>
+      <path d="M42 46 L47 34 L53 44 L59 30 L65 42 L71 30 L77 44 L83 34 L88 46 Q65 38 42 46 Z" fill="#4E3220" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M40 58 L55 64 M90 58 L75 64" stroke="var(--eye)" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="51" cy="69" r="4.2" fill="var(--eye)"/><circle cx="79" cy="69" r="4.2" fill="var(--eye)"/>
+      <circle cx="52.4" cy="67.6" r="1.3" fill="#fff"/><circle cx="80.4" cy="67.6" r="1.3" fill="#fff"/>
+      <g class="b-w" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M44 78 L48 82 M48 78 L44 82"/><path d="M82 78 L86 82 M86 78 L82 82"/></g>
+      <ellipse cx="65" cy="91" rx="19" ry="13" fill="#D69C7E" stroke="var(--ink)" stroke-width="4"/>
+      <ellipse cx="58.5" cy="91" rx="3.2" ry="4.4" fill="var(--eye)"/><ellipse cx="71.5" cy="91" rx="3.2" ry="4.4" fill="var(--eye)"/>
+      <path d="M45 103 Q37 96 40 84 L48 96 Z M85 103 Q93 96 90 84 L82 96 Z" fill="#FFFDF5" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+      <path class="m-n" d="M57 108 H73" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+      <path class="m-h" d="M55 106 Q65 118 75 106 Z" fill="var(--ng)" stroke="var(--eye)" stroke-width="3" stroke-linejoin="round"/>
+      <path class="m-w" d="M57 111 Q65 104 73 111" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+    </svg>
+    <svg data-k="連体象" viewBox="0 0 130 150" role="img" aria-label="大きな耳と長い鼻の象">
+      <path d="M22 150 Q26 116 50 110 L80 110 Q104 116 108 150 Z" fill="#9AA6B8" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+      <ellipse cx="25" cy="72" rx="22" ry="31" fill="#AEB9CA" stroke="var(--ink)" stroke-width="5"/>
+      <ellipse cx="27" cy="72" rx="12" ry="20" fill="#E8B9C3"/>
+      <ellipse cx="105" cy="72" rx="22" ry="31" fill="#AEB9CA" stroke="var(--ink)" stroke-width="5"/>
+      <ellipse cx="103" cy="72" rx="12" ry="20" fill="#E8B9C3"/>
+      <ellipse cx="65" cy="66" rx="33" ry="31" fill="#9AA6B8" stroke="var(--ink)" stroke-width="5"/>
+      <path d="M47 95 Q42 110 51 114 L54 100 Z M83 95 Q88 110 79 114 L76 100 Z" fill="#FFFDF5" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M56 80 Q53 112 61 128 Q66 138 75 133 Q81 128 75 123 Q69 126 67 118 Q66 100 74 80 Z" fill="#9AA6B8" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M58 94 H68 M59 104 H68 M61 113 H68" stroke="#6F7A8C" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="51" cy="62" r="4.2" fill="var(--eye)"/><circle cx="79" cy="62" r="4.2" fill="var(--eye)"/>
+      <circle cx="52.4" cy="60.6" r="1.3" fill="#fff"/><circle cx="80.4" cy="60.6" r="1.3" fill="#fff"/>
+      <g class="b-w" stroke="var(--eye)" stroke-width="3" stroke-linecap="round"><path d="M44 54 L56 51"/><path d="M86 54 L74 51"/></g>
+      <path class="m-n" d="M80 100 Q86 104 91 99" fill="none" stroke="var(--eye)" stroke-width="3" stroke-linecap="round"/>
+      <path class="m-h" d="M79 97 Q86 110 94 97 Z" fill="var(--ng)" stroke="var(--eye)" stroke-width="3" stroke-linejoin="round"/>
+      <path class="m-w" d="M80 103 Q86 97 92 103" fill="none" stroke="var(--eye)" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <svg data-k="已然虎" viewBox="0 0 130 150" role="img" aria-label="縞模様の虎">
+      <path d="M18 150 Q22 104 65 100 Q108 104 112 150 Z" fill="#F08A24" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M46 150 Q48 120 65 116 Q82 120 84 150 Z" fill="#FFF3E0"/>
+      <path d="M26 126 L38 130 M24 140 L36 142 M104 126 L92 130 M106 140 L94 142" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="36" cy="46" r="12" fill="#F08A24" stroke="var(--ink)" stroke-width="5"/><circle cx="36" cy="47" r="5.5" fill="#FFF3E0"/>
+      <circle cx="94" cy="46" r="12" fill="#F08A24" stroke="var(--ink)" stroke-width="5"/><circle cx="94" cy="47" r="5.5" fill="#FFF3E0"/>
+      <ellipse cx="65" cy="74" rx="37" ry="33" fill="#F49A3A" stroke="var(--ink)" stroke-width="5"/>
+      <path d="M57 44 L60 56 M65 42 V57 M73 44 L70 56 M29 70 L42 73 M30 80 L42 80 M101 70 L88 73 M100 80 L88 80" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>
+      <ellipse cx="55" cy="90" rx="12" ry="10" fill="#FFF3E0" stroke="var(--ink)" stroke-width="3"/>
+      <ellipse cx="75" cy="90" rx="12" ry="10" fill="#FFF3E0" stroke="var(--ink)" stroke-width="3"/>
+      <path d="M59 81 L71 81 L65 88 Z" fill="#E86F8E" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>
+      <ellipse cx="51" cy="68" rx="6" ry="4.6" fill="var(--gold)" stroke="var(--ink)" stroke-width="2.5"/><ellipse cx="51" cy="68" rx="1.8" ry="4" fill="var(--eye)"/>
+      <ellipse cx="79" cy="68" rx="6" ry="4.6" fill="var(--gold)" stroke="var(--ink)" stroke-width="2.5"/><ellipse cx="79" cy="68" rx="1.8" ry="4" fill="var(--eye)"/>
+      <g class="b-w" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"><path d="M43 58 L56 62"/><path d="M87 58 L74 62"/></g>
+      <path class="m-n" d="M58 101 Q65 105 72 101" fill="none" stroke="var(--eye)" stroke-width="3" stroke-linecap="round"/>
+      <g class="m-h"><path d="M55 98 Q65 114 75 98 Z" fill="var(--ng)" stroke="var(--eye)" stroke-width="3" stroke-linejoin="round"/><path d="M58 99 L60 104 L62 99 Z M68 99 L70 104 L72 99 Z" fill="#fff"/></g>
+      <path class="m-w" d="M58 105 Q65 98 72 105" fill="none" stroke="var(--eye)" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <svg data-k="命令龍" viewBox="0 0 130 150" role="img" aria-label="角とひげのある龍">
+      <path d="M20 72 L6 58 L24 52 L14 36 L34 38 L34 20 L50 30 L58 12 L66 28 L76 12 L82 30 L96 20 L96 38 L116 36 L106 52 L124 58 L110 72 Z" fill="var(--ng)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M24 150 Q28 110 65 106 Q102 110 106 150 Z" fill="#2E9E6A" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M40 132 Q46 126 52 132 M58 128 Q64 122 70 128 M76 132 Q82 126 88 132 M48 144 Q54 138 60 144 M68 144 Q74 138 80 144" fill="none" stroke="#1E6E48" stroke-width="3" stroke-linecap="round"/>
+      <path d="M46 42 Q38 22 26 12 Q44 16 54 36 Z M84 42 Q92 22 104 12 Q86 16 76 36 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>
+      <ellipse cx="65" cy="70" rx="33" ry="29" fill="#36B579" stroke="var(--ink)" stroke-width="5"/>
+      <ellipse cx="65" cy="91" rx="23" ry="15" fill="#64CF99" stroke="var(--ink)" stroke-width="4"/>
+      <circle cx="57" cy="86" r="2.6" fill="var(--eye)"/><circle cx="73" cy="86" r="2.6" fill="var(--eye)"/>
+      <path d="M44 92 Q24 96 10 114 M86 92 Q106 96 120 114" fill="none" stroke="var(--gold)" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M39 54 L56 60 M91 54 L74 60" stroke="var(--ink)" stroke-width="4.5" stroke-linecap="round"/>
+      <ellipse cx="50" cy="66" rx="6.5" ry="5" fill="var(--gold)" stroke="var(--ink)" stroke-width="2.5"/><ellipse cx="50" cy="66" rx="1.8" ry="4.2" fill="var(--eye)"/>
+      <ellipse cx="80" cy="66" rx="6.5" ry="5" fill="var(--gold)" stroke="var(--ink)" stroke-width="2.5"/><ellipse cx="80" cy="66" rx="1.8" ry="4.2" fill="var(--eye)"/>
+      <g class="b-w" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M44 76 L48 80 M48 76 L44 80"/><path d="M82 76 L86 80 M86 76 L82 80"/></g>
+      <path class="m-n" d="M52 99 Q65 104 78 99" fill="none" stroke="var(--eye)" stroke-width="3" stroke-linecap="round"/>
+      <g class="m-h"><path d="M50 97 Q65 116 80 97 Z" fill="var(--ng)" stroke="var(--eye)" stroke-width="3" stroke-linejoin="round"/><path d="M54 98 L56 104 L58 98 Z M72 98 L74 104 L76 98 Z" fill="#fff"/></g>
+      <path class="m-w" d="M53 104 Q65 96 77 104" fill="none" stroke="var(--eye)" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <svg data-k="総復習モアイ" viewBox="0 0 130 150" role="img" aria-label="石でできたモアイ像">
+      <path d="M22 150 Q26 124 46 118 H84 Q104 124 108 150 Z" fill="#8F8A84" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M30 52 Q22 58 25 92 L35 90 Z M100 52 Q108 58 105 92 L95 90 Z" fill="#86817B" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M36 30 H94 L98 104 Q98 120 82 122 H48 Q32 120 32 104 Z" fill="#9B968F" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+      <rect x="38" y="8" width="54" height="24" rx="9" fill="#A65A34" stroke="var(--ink)" stroke-width="5"/>
+      <path d="M44 14 H60" stroke="#C47A50" stroke-width="3" stroke-linecap="round"/>
+      <rect x="36" y="46" width="58" height="10" rx="3" fill="#7D7872" stroke="var(--ink)" stroke-width="3"/>
+      <ellipse cx="51" cy="64" rx="9" ry="5.5" fill="#5E5A55"/><ellipse cx="79" cy="64" rx="9" ry="5.5" fill="#5E5A55"/>
+      <circle cx="51" cy="64" r="2.6" fill="var(--eye)"/><circle cx="79" cy="64" r="2.6" fill="var(--eye)"/>
+      <path d="M60 56 L56 92 Q65 99 74 92 L70 56 Z" fill="#A8A39C" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M40 80 L46 86 L42 92 M90 104 L86 110" fill="none" stroke="#6E6A65" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <g fill="#6FA35A"><circle cx="88" cy="36" r="3"/><circle cx="92" cy="40" r="2.2"/><circle cx="40" cy="112" r="2.6"/></g>
+      <g class="b-w" fill="none" stroke="var(--eye)" stroke-width="2.5" stroke-linecap="round"><path d="M44 72 L56 76 L48 82"/></g>
+      <path class="m-n" d="M52 106 H78" fill="none" stroke="var(--eye)" stroke-width="4.5" stroke-linecap="round"/>
+      <path class="m-h" d="M52 103 Q65 115 78 103 Z" fill="#5E5A55" stroke="var(--eye)" stroke-width="3.5" stroke-linejoin="round"/>
+      <path class="m-w" d="M52 110 Q65 101 78 110" fill="none" stroke="var(--eye)" stroke-width="4.5" stroke-linecap="round"/>
+    </svg>
+  </div>
+
   <!-- JODOSHI -->
   <section id="jodo" hidden>
     <div class="topbar"><button class="back" id="jdBack" type="button">← じいと特訓</button><p class="count" id="jdCount"></p></div>
@@ -1157,7 +1313,6 @@ body.has-tabs #tabs { display: flex; }
       <div class="jd-groups" id="jdGroups"></div>
     </div>
     <div id="jdPlay" hidden>
-      <div class="hd-head" id="hdHead" hidden><span class="em" id="hdEm"></span><span><span class="nm" id="hdName"></span><span class="hd-bar"><i id="hdBar"></i></span><span class="hd-life" id="hdLife"></span></span></div>
       <div class="jd-sent" id="jdSent"></div>
       <div class="exq" id="jdQ1"></div>
       <div class="exq" id="jdQ2" hidden></div>
@@ -3325,9 +3480,9 @@ body.has-tabs #tabs { display: flex; }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function show(id) {
-    ["home", "stages", "ranking", "practice", "jodo", "hunt", "book", "curve", "world", "war", "quiz", "exercise", "result", "account"].forEach(function (s) { $(s).hidden = (s !== id); });
+    ["home", "stages", "ranking", "practice", "jodo", "hunt", "huntplay", "book", "curve", "world", "war", "quiz", "exercise", "result", "account"].forEach(function (s) { $(s).hidden = (s !== id); });
     $("badge").hidden = id === "home";
-    var tabOf = { home: "battle", stages: "battle", exercise: "battle", world: "battle", practice: "practice", jodo: huntOn ? "battle" : "practice", hunt: "battle", curve: "curve", book: "book", account: "account", ranking: "account" };
+    var tabOf = { home: "battle", stages: "battle", exercise: "battle", world: "battle", practice: "practice", jodo: "practice", hunt: "battle", huntplay: "battle", curve: "curve", book: "book", account: "account", ranking: "account" };
     document.body.classList.toggle("has-tabs", !!tabOf[id]);
     document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.tab === tabOf[id]); });
     if (id === "home" || id === "account") renderStatus();
@@ -3393,11 +3548,17 @@ body.has-tabs #tabs { display: flex; }
   var jdSet = [], jdPos = 0, jdScore = 0, jdPick = null, jdOrd1 = [], jdOrd2 = [], jdAns1 = -1;
   function jdShuffle(a) { a = a.slice(); for (var k = a.length - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)), t = a[k]; a[k] = a[j]; a[j] = t; } return a; }
   function jdIdx(g) { var o = []; JD.forEach(function (q, i) { if (g === "*" || (g === "miss" ? jd.miss.indexOf(i) !== -1 : q.g === g)) o.push(i); }); return o; }
+  function jdRecord(id, ok) {
+    if (ok) {
+      jd.n++;
+      if (jd.ok.indexOf(id) === -1) jd.ok.push(id);
+      var mi = jd.miss.indexOf(id); if (mi !== -1) jd.miss.splice(mi, 1);
+    } else if (jd.miss.indexOf(id) === -1) jd.miss.push(id);
+    saveJd();
+  }
   function jdView(v) { $("jdMenu").hidden = v !== "menu"; $("jdPlay").hidden = v !== "play"; $("jdEnd").hidden = v !== "end"; }
   function renderJodoMenu() {
-    if (huntOn) { huntOn = false; renderHunt(); show("hunt"); return; }
-    $("jdBack").textContent = "← じいと特訓";
-    jdView("menu"); $("jdCount").textContent = ""; $("jdAgain").textContent = "同じ範囲でもう一度"; $("jdToMenu").textContent = "範囲を選びなおす";
+    jdView("menu"); $("jdCount").textContent = ""; 
     $("jdStat").textContent = "全" + JD.length + "問中、正解したことのある問題 " + jd.ok.length + "問。特訓での正解は総正解数にも数えます。";
     var box = $("jdGroups"); box.innerHTML = "";
     [["*", "すべての助動詞から"]].concat(JD_GROUPS.map(function (g) { return [g, g]; })).concat([["miss", "間違えた問題だけ"]]).forEach(function (g) {
@@ -3411,16 +3572,14 @@ body.has-tabs #tabs { display: flex; }
     $("jdSub").textContent = "例文の下線部の助動詞について、意味と訳を選ぶ（正解したことあり " + jd.ok.length + " / " + JD.length + "問）";
   }
   function jdStart(g) {
-    if (huntOn && g === null) { huntStart(HUNT.indexOf(huntCur)); return; }
-    huntOn = false; jdPick = g; jdSet = jdShuffle(jdIdx(g)).slice(0, 10); jdPos = 0; jdScore = 0;
+    jdPick = g; jdSet = jdShuffle(jdIdx(g)).slice(0, 10); jdPos = 0; jdScore = 0;
     if (!jdSet.length) { renderJodoMenu(); return; }
     jdShow();
   }
   function jdShow() {
     jdView("play");
     var q = JD[jdSet[jdPos]];
-    $("jdCount").textContent = huntOn ? "" : "第" + (jdPos + 1) + "問 / " + jdSet.length + "　正解 " + jdScore;
-    huntPaint(false);
+    $("jdCount").textContent = "第" + (jdPos + 1) + "問 / " + jdSet.length + "　正解 " + jdScore;
     $("jdSent").innerHTML = esc(q.s).replace(/\[([^\]]+)\]/, "<u>$1</u>") + '<span class="src">' + esc(q.src === "作例" ? "（作例）" : "『" + q.src + "』より") + '</span>';
     jdOrd1 = jdShuffle([0, 1, 2, 3]); jdOrd2 = jdShuffle([0, 1, 2, 3]); jdAns1 = -1;
     jdChoices($("jdQ1"), "① 下線部の助動詞の意味は？", q.m, jdOrd1, function (o) { jdAns1 = o; jdStep2(); });
@@ -3448,17 +3607,11 @@ body.has-tabs #tabs { display: flex; }
   }
   function jdFinish(ok2) {
     var id = jdSet[jdPos], q = JD[id], ok = jdAns1 === 0 && ok2;
-    if (ok) {
-      jdScore++; jd.n++;
-      if (jd.ok.indexOf(id) === -1) jd.ok.push(id);
-      var mi = jd.miss.indexOf(id); if (mi !== -1) jd.miss.splice(mi, 1);
-    } else if (jd.miss.indexOf(id) === -1) jd.miss.push(id);
-    saveJd();
-    if (huntOn) { if (ok) huntHp--; else huntLife--; huntPaint(ok); }
-    else $("jdCount").textContent = "第" + (jdPos + 1) + "問 / " + jdSet.length + "　正解 " + jdScore;
+    if (ok) jdScore++;
+    jdRecord(id, ok);
+    $("jdCount").textContent = "第" + (jdPos + 1) + "問 / " + jdSet.length + "　正解 " + jdScore;
     $("jdExp").innerHTML = (ok ? '<b class="ok">◯ 正解！</b><br>' : '<b class="ng">✕ ' + (jdAns1 === 0 ? "意味は合っていたが、訳が違う。" : ok2 ? "訳は合っていたが、意味が違う。" : "意味も訳も違う。") + '</b><br>正しい意味は<b>「' + esc(q.m[0]) + '」</b>。<br>') + esc(q.e);
-    var over = huntOn ? (huntHp <= 0 || huntLife <= 0) : jdPos + 1 >= jdSet.length;
-    $("jdNext").textContent = over ? "結果を見る" : huntOn ? "次の一撃へ" : "次の問題へ";
+    $("jdNext").textContent = jdPos + 1 >= jdSet.length ? "結果を見る" : "次の問題へ";
     $("jdNext").hidden = false;
   }
   function jdEnd() {
@@ -3470,13 +3623,34 @@ body.has-tabs #tabs { display: flex; }
   }
   /* 狩り：下線部の助動詞の活用形ごとに動物がいる。正解で1撃、体力0で資金。3回ミスで逃げられる */
   var HUNT = [
-    { k: "未然兎", e: "🐇", f: "未然", hp: 3, gold: 10 },
-    { k: "連用鹿", e: "🦌", f: "連用", hp: 4, gold: 20 },
-    { k: "終止猪", e: "🐗", f: "終止", hp: 5, gold: 30 },
-    { k: "連体象", e: "🐘", f: "連体", hp: 6, gold: 50 },
-    { k: "已然虎", e: "🐅", f: "已然", hp: 6, gold: 80 },
-    { k: "命令龍", e: "🐉", f: "命令", hp: 6, gold: 150 },
-    { k: "総復習モアイ", e: "🗿", f: "*", hp: 10, gold: 300 }
+    { k: "未然兎", f: "未然", hp: 3, gold: 10,
+      start: "ぴょん！ 未然形の助動詞で、わたしを捕まえられるかな？",
+      ok: ["いたたっ、ぴょん！", "耳がじんじんするぴょん…", "やるぴょんね！"], ng: ["はずれだぴょーん！", "ぴょんぴょん、こっちだよ！", "まだまだだぴょん！"],
+      dead: "参りましたぴょん…", flee: "ぴょーん、さよなら！" },
+    { k: "連用鹿", f: "連用", hp: 4, gold: 20,
+      start: "シカと見よ、わが角を！ 連用形の助動詞で来い。",
+      ok: ["シカたない、今のは見事だ…", "角に響いた…！", "うぬ、シカと効いた…"], ng: ["シカと考えよ！ はずれだ！", "わが角にはかすりもせぬ！", "もう一度シカと読むがよい！"],
+      dead: "シカたない、降参だ…", flee: "では、森へ帰るとしよう！" },
+    { k: "終止猪", f: "終止", hp: 5, gold: 30,
+      start: "ブヒッ！ 終止形の助動詞で、まっすぐ突っ込むぞ！",
+      ok: ["ブギャッ！ 効いた！", "まっすぐ来たな、ブヒ…", "鼻が痛いブヒ！"], ng: ["ブヒヒ！ 外れだ！", "猪突猛進、止まらんぞ！", "ブヒッ、甘い甘い！"],
+      dead: "ブヒ…まいった…", flee: "猪突猛進、さらばだブヒ！" },
+    { k: "連体象", f: "連体", hp: 6, gold: 50,
+      start: "パオーン。連体形の助動詞じゃ。わしの体力はでかいぞ。",
+      ok: ["パオッ！ 鼻に響いた…", "なかなかやるのう、パオン。", "ぐらりときたわい…"], ng: ["パオーン！ 外れじゃ！", "わしは忘れんぞ、その間違い。", "鼻で笑ってやろう、パオン。"],
+      dead: "パオ…見事じゃ…", flee: "パオーン、ではさらば。" },
+    { k: "已然虎", f: "已然", hp: 6, gold: 80,
+      start: "ガルル…已然形の助動詞を見抜けるか？",
+      ok: ["ガウッ！ やるな…", "ぐるる…効いたぞ。", "この縞に傷をつけるとは…"], ng: ["ガオー！ 甘いわ！", "その程度か、ガルル！", "牙を研いで出直せ！"],
+      dead: "ガル…見事だ…", flee: "ガオー！ 出直してこい！" },
+    { k: "命令龍", f: "命令", hp: 6, gold: 150,
+      start: "我は命令龍。命令形の助動詞を見極めよ。",
+      ok: ["グオォッ！ 鱗が…！", "人の子にしては、やる…", "我が逆鱗に触れたな…！"], ng: ["ハハハ、愚かなり！", "命じる。出直してまいれ！", "その程度では、我は倒せぬ。"],
+      dead: "見事なり…汝を認めよう…", flee: "去れ、人の子よ！" },
+    { k: "総復習モアイ", f: "*", hp: 10, gold: 300,
+      start: "……モアイ。すべての活用形で、来い。",
+      ok: ["……ピシッ（ひびが入った）", "……モ、モアイ……", "……効いたモアイ。"], ng: ["……ハズレモアイ。", "……じーっ（見ている）", "……まだまだモアイ。"],
+      dead: "……ゴゴゴ……（崩れ落ちた）", flee: "……モアイ（いつの間にか消えていた）" }
   ];
   var HUNT_LIVES = 3, HUNT_KEY = "kobun-hunt", hunt = { gold: 0, kills: {} };
   try { var _hu = JSON.parse(localStorage.getItem(HUNT_KEY) || "null"); if (_hu && typeof _hu === "object") hunt = { gold: Math.max(0, _hu.gold | 0), kills: _hu.kills && typeof _hu.kills === "object" ? _hu.kills : {} }; } catch (e) {}
@@ -3487,53 +3661,110 @@ body.has-tabs #tabs { display: flex; }
     if (x.kills && typeof x.kills === "object") HUNT.forEach(function (h) { hunt.kills[h.k] = Math.max(hunt.kills[h.k] | 0, x.kills[h.k] | 0); });
     try { localStorage.setItem(HUNT_KEY, JSON.stringify(hunt)); } catch (e) {}
   }
-  var huntOn = false, huntCur = null, huntHp = 0, huntLife = 0;
+  function animalSvg(k) { var sv = document.querySelector('#animalArt svg[data-k="' + k + '"]'); return sv ? sv.cloneNode(true) : document.createElement("span"); }
   function huntPool(h) { var o = []; JD.forEach(function (q, i) { if (h.f === "*" || q.f === h.f) o.push(i); }); return o; }
   function renderHunt() {
     $("huntGold").textContent = "💰 所持資金 " + hunt.gold + " 両";
     var box = $("huntList"); box.innerHTML = "";
     HUNT.forEach(function (h, i) {
-      var b = document.createElement("button"); b.type = "button";
-      b.innerHTML = '<span class="em" aria-hidden="true">' + h.e + '</span><span><b>' + esc(h.k) + '</b><small>' + (h.f === "*" ? "すべての活用形の助動詞" : "下線部が" + h.f + "形の助動詞") + "（" + huntPool(h).length + "問）</small><small>体力 " + h.hp + "　報酬 " + h.gold + " 両" + (hunt.kills[h.k] ? "　狩った数 " + hunt.kills[h.k] : "") + '</small></span>';
+      var b = document.createElement("button"); b.type = "button"; b.className = "mode";
+      b.innerHTML = '<span class="sc-row"><span class="sc-pic"></span><span class="sc-body">' +
+        '<span class="big">第' + (i + 1) + 'の獲物　' + esc(h.k) + '</span>' +
+        '<span class="sub">' + (h.f === "*" ? "すべての活用形の助動詞" : "下線部が" + h.f + "形の助動詞") + "（" + huntPool(h).length + "問）　体力 " + h.hp + "　3回ミスで逃げられる</span>" +
+        '<span class="state">' + (hunt.kills[h.k] ? "狩った数 " + hunt.kills[h.k] + "（何度でも狩れます）" : "まだ狩っていない") + '</span>' +
+        '<span class="gain">狩ると資金 +' + h.gold + ' 両</span></span></span>';
+      var fig = document.createElement("span"); fig.className = "noble"; fig.setAttribute("data-mood", hunt.kills[h.k] ? "w" : "n"); fig.style.animation = "none";
+      fig.appendChild(animalSvg(h.k)); b.querySelector(".sc-pic").appendChild(fig);
       b.addEventListener("click", function () { huntStart(i); });
       box.appendChild(b);
     });
     $("huntSub").textContent = "助動詞で動物を狩って資金を得る（所持 " + hunt.gold + " 両）";
   }
+  var huntCur = null, huntHp = 0, huntLife = 0, hpSet = [], hpPos = 0, hpStep = 0, hpAns1 = -1, hpHist = [];
   function huntStart(i) {
     var h = HUNT[i], pool = huntPool(h), need = h.hp + HUNT_LIVES - 1, set = [];
     while (set.length < need) set = set.concat(jdShuffle(pool));
-    huntOn = true; huntCur = h; huntHp = h.hp; huntLife = HUNT_LIVES; $("jdBack").textContent = "← 狩り場";
-    jdPick = null; jdSet = set.slice(0, need); jdPos = 0; jdScore = 0;
-    show("jodo"); jdShow();
+    huntCur = h; huntHp = h.hp; huntLife = HUNT_LIVES; hpSet = set.slice(0, need); hpPos = 0; hpHist = [];
+    $("hpArt").innerHTML = ""; $("hpArt").appendChild(animalSvg(h.k));
+    $("hpPlate").textContent = h.k;
+    $("hpLine").textContent = "狩り　第" + (i + 1) + "の獲物　" + h.k + "　（" + (h.f === "*" ? "すべての活用形" : "下線部が" + h.f + "形") + "の助動詞）";
+    show("huntplay"); hpShow(h.start);
   }
-  function huntPaint(hit) {
-    $("hdHead").hidden = !huntOn;
-    if (!huntOn) return;
-    $("hdEm").textContent = huntCur.e; $("hdName").textContent = huntCur.k + "　体力 " + huntHp + " / " + huntCur.hp;
-    $("hdBar").style.width = (huntHp / huntCur.hp * 100) + "%";
-    $("hdLife").textContent = "あと " + huntLife + " 回ミスで逃げられる　" + "❤".repeat(huntLife) + "🤍".repeat(HUNT_LIVES - huntLife);
-    var hd = $("hdHead"); hd.classList.remove("hit"); if (hit) { void hd.offsetWidth; hd.classList.add("hit"); }
+  function hpMood(m) { var f = $("hpFig"); f.setAttribute("data-mood", "n"); void f.offsetWidth; f.setAttribute("data-mood", m); }
+  function hpHud() {
+    $("hpNum").textContent = huntHp + " / " + huntCur.hp;
+    $("hpFill").style.width = (huntHp / huntCur.hp * 100) + "%";
+    $("hpLife").textContent = "あなたの残り：" + "❤".repeat(huntLife) + "🤍".repeat(HUNT_LIVES - huntLife) + "（あと " + huntLife + " 回ミスで逃げられる）";
+    var pr = $("hpProg"); pr.innerHTML = "";
+    for (var k = 0; k < hpSet.length; k++) { var it = document.createElement("i"); if (k < hpHist.length) it.className = hpHist[k] ? "ok" : "ng"; else if (k === hpHist.length) it.className = "now"; pr.appendChild(it); }
+    $("hpCount").textContent = "第" + (hpPos + 1) + "撃";
   }
-  function huntEnd() {
+  function hpShow(say) {
+    var q = JD[hpSet[hpPos]];
+    hpStep = 1; hpAns1 = -1; hpMood("n"); hpHud();
+    $("hpSay").textContent = say || pick(["次はこれだ！", "この文はどうかな？", "さあ、読んでみよ。"]);
+    $("hpSent").innerHTML = esc(q.s).replace(/\[([^\]]+)\]/, "<u>$1</u>") + '<span class="src">' + esc(q.src === "作例" ? "（作例）" : "『" + q.src + "』より") + '</span>';
+    $("hpPanel").hidden = true; $("hpEndRow").hidden = true; $("hpNext").parentNode.hidden = false;
+    hpChoices();
+  }
+  function hpChoices() {
+    var q = JD[hpSet[hpPos]], arr = hpStep === 1 ? q.m : q.t, ord = jdShuffle([0, 1, 2, 3]);
+    $("hpPrompt").innerHTML = '<span class="hp-step">' + (hpStep === 1 ? "その一" : "その二") + '</span>' + (hpStep === 1 ? "下線部の助動詞の意味は？" : "この文の訳として正しいものは？");
+    var box = $("hpChoices"); box.innerHTML = "";
+    ord.forEach(function (o, n) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "choice";
+      b.innerHTML = '<span class="n">' + (n + 1) + '</span><span class="t">' + esc(arr[o]) + '</span>';
+      b.addEventListener("click", function () { hpPick(o, b); });
+      box.appendChild(b);
+    });
+  }
+  function hpPick(o, btn) {
+    var box = $("hpChoices");
+    box.querySelectorAll(".choice").forEach(function (x) { x.disabled = true; });
+    if (hpStep === 1) {
+      hpAns1 = o;
+      btn.classList.add(o === 0 ? "correct" : "wrong");
+      setTimeout(function () { hpStep = 2; hpChoices(); }, 450);
+      return;
+    }
+    var q = JD[hpSet[hpPos]], ok = hpAns1 === 0 && o === 0;
+    box.querySelectorAll(".choice").forEach(function (x, n) { var t = x.querySelector(".t").textContent; if (t === q.t[0]) x.classList.add("correct"); else if (x === btn) x.classList.add("wrong"); else x.classList.add("dim"); });
+    jdRecord(hpSet[hpPos], ok);
+    hpHist.push(ok);
+    if (ok) huntHp--; else huntLife--;
+    hpMood(ok ? "w" : "h");
+    var over = huntHp <= 0 || huntLife <= 0;
+    $("hpSay").textContent = over ? (huntHp <= 0 ? huntCur.dead : huntCur.flee) : pick(ok ? huntCur.ok : huntCur.ng);
+    hpHud(); $("hpCount").textContent = "第" + (hpPos + 1) + "撃";
+    $("hpVerdict").textContent = ok ? "命中！" : "外れ…";
+    $("hpDelta").textContent = ok ? "獲物の体力 −1" : (hpAns1 === 0 ? "意味は合っていたが、訳が違う。" : o === 0 ? "訳は合っていたが、意味が違う。" : "意味も訳も違う。") + "　残り " + huntLife + " 回ミスで逃げられる";
+    $("hpMeaning").textContent = "意味：" + q.m[0] + "　（下線部は" + q.f + "形）";
+    $("hpNote").textContent = q.e;
+    $("hpPanel").hidden = false;
+    if (over) hpOver(); else { $("hpNext").textContent = "次の一撃へ"; }
+    $("hpPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  function hpOver() {
     var won = huntHp <= 0;
-    jdView("end"); $("jdCount").textContent = "";
-    $("jdEndCard").className = "rank-card" + (won ? "" : " dead");
-    $("jdEndScore").textContent = won ? huntCur.e + " " + huntCur.k + "を狩った！" : huntCur.e + " " + huntCur.k + "に逃げられた";
     if (won) { hunt.gold += huntCur.gold; hunt.kills[huntCur.k] = (hunt.kills[huntCur.k] | 0) + 1; saveHunt(); }
-    $("jdEndMsg").textContent = won ? "資金 +" + huntCur.gold + " 両（所持 " + hunt.gold + " 両）" : "資金は手に入らなかった。間違えた問題は「助動詞の特訓」の「間違えた問題だけ」で復習できる。";
-    $("jdAgain").textContent = "もう一度" + huntCur.k + "を狩る";
-    $("jdToMenu").textContent = "狩り場に戻る";
+    $("hpVerdict").textContent = won ? "狩った！" : "逃げられた…";
+    $("hpDelta").textContent = won ? "資金 +" + huntCur.gold + " 両（所持 " + hunt.gold + " 両）" : "資金は手に入らなかった。間違えた問題は「助動詞の特訓」の「間違えた問題だけ」で復習できる。";
+    $("hpNext").parentNode.hidden = true; $("hpEndRow").hidden = false;
+    $("hpAgain").textContent = "もう一度狩る";
+    if (won) hpMood("w");
   }
+  $("hpNext").addEventListener("click", function () { hpPos++; hpShow(); });
+  $("hpAgain").addEventListener("click", function () { huntStart(HUNT.indexOf(huntCur)); });
+  $("hpToList").addEventListener("click", function () { renderHunt(); show("hunt"); });
+  $("hpBack").addEventListener("click", function () { renderHunt(); show("hunt"); });
   $("openHunt").addEventListener("click", function () { renderHunt(); show("hunt"); });
   $("huntBack").addEventListener("click", function () { renderHome(); show("home"); });
-  $("openJodo").addEventListener("click", function () { huntOn = false; renderJodoMenu(); show("jodo"); });
-  $("jdBack").addEventListener("click", function () { if (!huntOn && !$("jdMenu").hidden) { renderPractice(); show("practice"); } else renderJodoMenu(); });
+  $("openJodo").addEventListener("click", function () { renderJodoMenu(); show("jodo"); });
+  $("jdBack").addEventListener("click", function () { if (!$("jdMenu").hidden) { renderPractice(); show("practice"); } else renderJodoMenu(); });
   $("jdNext").addEventListener("click", function () {
-    if (huntOn) { if (huntHp <= 0 || huntLife <= 0) huntEnd(); else { jdPos++; jdShow(); } return; }
     jdPos++; if (jdPos < jdSet.length) jdShow(); else jdEnd();
   });
-  $("jdAgain").addEventListener("click", function () { if (huntOn) huntStart(HUNT.indexOf(huntCur)); else jdStart(jdPick); });
+  $("jdAgain").addEventListener("click", function () { jdStart(jdPick); });
   $("jdToMenu").addEventListener("click", renderJodoMenu);
   var EX_KEY = "kobun-exdone", exDone = [], exStage = -1, exAns = [], exOrder = [];
   try { var _ed = JSON.parse(localStorage.getItem(EX_KEY) || "[]"); exDone = Array.isArray(_ed) ? _ed.filter(function (n) { return typeof n === "number" && n >= 0 && n < 20; }) : []; } catch (e) {}
