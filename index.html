@@ -171,7 +171,10 @@ h1 span { color: var(--purple); }
 .shop-item .ic .bld-big { width: 96px; height: 96px; display: block; }
 .bld-ic { width: 28px; height: 28px; vertical-align: middle; margin-right: 4px; }
 .bld-legend { display: inline-flex; align-items: center; gap: 2px; margin-right: 8px; }
-.shop-own li { display: flex; align-items: center; gap: 4px; }
+.shop-own li { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.shop-own .mini { margin-left: auto; padding: 4px 12px; font-size: .82rem; }
+.bld-head { display: flex; align-items: center; gap: 10px; }
+.bld-ic.big { width: 56px; height: 56px; }
 .shop-item .nm { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 1.15rem; }
 .shop-item .pr { font-family: var(--f-body); font-weight: 900; font-size: .95rem; margin-left: 6px; }
 .shop-item .ds { margin: 4px 0 8px; font-size: .9rem; }
@@ -784,7 +787,7 @@ body.has-tabs #tabs { display: flex; }
         <div class="map-zoom"><button type="button" id="mapZoomIn" aria-label="拡大">＋</button><button type="button" id="mapZoomOut" aria-label="縮小" disabled>−</button><button type="button" id="mapZoomReset" class="wide" hidden>全体</button></div></div>
       <p class="acc-note map-hint">＋−ボタン・ピンチ・ホイールで拡大、ドラッグで移動できます。</p>
       <div class="shop-top" style="margin:8px 0 0"><button class="wbtn sub" id="worldShop" type="button">🏪 ショップ（建物を建てる）</button><span class="acc-note" id="bldLegend" style="margin:0"></span></div>
-      <div class="mapinfo" id="mapInfo">地図の国をタップすると、くわしく見られます。</div>
+      <div class="mapinfo" id="mapInfo">地図の国や建物をタップすると、くわしく見られます（自分の建物は売ることもできます）。</div>
     </div>
     <p class="acc-msg" id="worldMsg" role="status"></p>
     <div id="worldMe"></div>
@@ -4010,7 +4013,9 @@ body.has-tabs #tabs { display: flex; }
       else if (dk === "port" || dk === "balloonport") t += "これまでの稼ぎ " + Math.floor(age / 300) + " 両　次の" + (dk === "port" ? "帰港" : "帰還") + "まで " + Math.ceil((300 - age % 300) / 60) + " 分";
       else if (dk === "pioneer") t += "これまでに広げた領地 " + Math.floor(age / 600) + " マス　次の1マスまで " + Math.ceil((600 - age % 600) / 60) + " 分";
       else if (dk === "rail") t += "島" + (b.slot ? "（" + b.slot + "番）" : "") + "とつながっている";
-      var li = el("li", "", ""); li.appendChild(bldIcon(dk)); li.appendChild(document.createTextNode(t)); ul.appendChild(li);
+      var li = el("li", "", ""); li.appendChild(bldIcon(dk)); li.appendChild(document.createTextNode(t));
+      var sb = btn("売る", "sell", {}, "sub mini"); sb.addEventListener("click", function () { sellBuilding(b.id, KIND_NAME[dk], SELL_BACK[b.kind] || 0, b.kind); }); li.appendChild(sb);
+      ul.appendChild(li);
     });
   }
   async function buyBuilding(it) {
@@ -4054,7 +4059,7 @@ body.has-tabs #tabs { display: flex; }
       var kind = transKind(b[2], coastN[nid]);
       if (kind === "rail") {
         if (b[5] == null || b[6] == null) return;
-        var rp = { i: b[5], rb: b[6], kind: "rail", age: b[3], id: b[4], t0: world._t || Date.now(), dx: 0, dy: 0 };
+        var rp = { i: b[5], rb: b[6], kind: "rail", age: b[3], id: b[4], t0: world._t || Date.now(), dx: 0, dy: 0, owner: b[1], nid: b[0], bkind: b[2], slot: b[7] };
         // 島のマス（線路の着くマスからつながる島のマス）の中心にヤシの木
         var seen = {}, qq = [b[6]], px = 0, py = 0, pc = 0; seen[b[6]] = 1;
         while (qq.length) { var c0 = qq.pop(); px += cellX(c0); py += cellY(c0); pc++;
@@ -4072,7 +4077,7 @@ body.has-tabs #tabs { display: flex; }
       });
       if (best < 0) return;
       used[best] = 1;
-      var p = { i: best, kind: kind, age: b[3], id: b[4], t0: world._t || Date.now(), dx: 0, dy: 0 };
+      var p = { i: best, kind: kind, age: b[3], id: b[4], t0: world._t || Date.now(), dx: 0, dy: 0, owner: b[1], nid: b[0], bkind: b[2] };
       if (kind === "port") {
         var bx = cellX(best), by = cellY(best), bestRun = -1;
         for (var a = 0; a < 16; a++) {
@@ -4192,10 +4197,51 @@ body.has-tabs #tabs { display: flex; }
       [[ax, ay], [bx, by]].forEach(function (e) { g.fillStyle = "#c8312f"; g.strokeStyle = "#1f1a33"; g.lineWidth = .8; g.beginPath(); g.arc(e[0], e[1], 2.6, 0, 6.3); g.fill(); g.stroke(); });
     });
   }
+  var bldHits = [], selBld = null;
+  var SELL_BACK = { castle: 250, port: 300, balloon: 300, pioneer: 600, rail: 600 };
+  function bldInfoText(p) {
+    var age = p.age + (Date.now() - p.t0) / 1000;
+    if (p.kind === "castle") return "国の戦争で、最初から1点を持って始まる。";
+    if (p.kind === "port") return "5分おきに船が島を一周して1両。これまでの稼ぎ " + Math.floor(age / 300) + " 両。";
+    if (p.kind === "balloonport") return "5分おきに気球が空をめぐって1両。これまでの稼ぎ " + Math.floor(age / 300) + " 両。";
+    if (p.kind === "pioneer") return "10分おきに領地が1マス広がる。これまでに " + Math.floor(age / 600) + " マス。";
+    if (p.kind === "rail") return "沖の島" + (p.slot ? "（" + p.slot + "番）" : "") + "と線路でつながっている。";
+    return "";
+  }
+  function renderBldInfo(p) {
+    var box = $("mapInfo"); box.innerHTML = "";
+    var n = nationById(p.nid), mine = !!(player && p.owner === player.name);
+    var head = el("div", "bld-head"); head.appendChild(bldIcon(p.kind, "bld-ic big"));
+    var t = el("div"); t.appendChild(el("b", "nn", KIND_NAME[p.kind] || "建物"));
+    t.appendChild(el("div", "sub", "持ち主：" + p.owner + (n ? "（" + n.name + "）" : ""))); head.appendChild(t); box.appendChild(head);
+    box.appendChild(el("p", "sub", bldInfoText(p)));
+    if (mine) {
+      var back = SELL_BACK[p.bkind] || 0, b = btn("売る（" + back + " 両が戻る）", "sell", { local: 1 }, "sub");
+      b.addEventListener("click", function () { sellBuilding(p.id, KIND_NAME[p.kind], back, p.bkind); });
+      box.appendChild(b);
+      box.appendChild(el("p", "acc-note", p.bkind === "rail" ? "売ると、線路と島はなくなります（島の領地は本土に戻ります）。" : p.bkind === "pioneer" ? "売っても、これまでに広げた領地はそのまま残ります。" : p.bkind === "castle" ? "売ると、戦争の1点ボーナスがなくなります（国にほかの城がなければ）。" : "売っても、これまでの稼ぎはそのまま残ります。"));
+    }
+    var x = btn("国のようすを見る", "showNation", { local: 1 }, "sub"); x.addEventListener("click", function () { selBld = null; selNation = p.nid; renderMapInfo(); drawMap(); }); box.appendChild(x);
+  }
+  async function sellBuilding(id, name, back, bkind) {
+    if (!player || !dbApi) return;
+    if (!confirm(name + "を売りますか？（" + back + " 両が戻ります）" + (bkind === "rail" ? "\n線路と島はなくなります。" : ""))) return;
+    try {
+      var r = await rpc("kb_sell", auth({ p_bid: id }));
+      if (r && r.ok) {
+        selBld = null; showToast(name + "を売りました（" + r.back + " 両）");
+        await Promise.all([loadMe(), loadWorld()]); stampShop();
+        if (!$("world").hidden) { renderWorld(); drawMap(); }
+        if (!$("shop").hidden) renderShop();
+      } else showToast("売れませんでした。");
+    } catch (e) { showToast("通信できませんでした。"); }
+  }
   function drawBuildings(g, LZ) {
     var ps = bldPlaces(); if (!ps.length) return;
     LZ = LZ || 1;
-    function put(k, x, y, w, flip, rot) {
+    bldHits = [];
+    function put(k, x, y, w, flip, rot, p) {
+      if (p) bldHits.push({ p: p, x: x, y: y, r: w * 0.42 });
       var im = BLD_IMG[k]; if (!im || !im.complete || !im.naturalWidth) return;
       g.save(); g.translate(x, y); if (rot) g.rotate(rot); if (flip) g.scale(-1, 1); g.drawImage(im, -w / 2, -w / 2, w, w); g.restore();
     }
@@ -4203,15 +4249,17 @@ body.has-tabs #tabs { display: flex; }
     drawRails(g, ps);
     ps.forEach(function (p) {
       if (p.kind === "rail" && p.palm) [[0, 0, 1], [-14, 6, .8], [12, 9, .9], [5, -10, .75]].forEach(function (o, q) {
-        put("palm", (p.palm[0] + o[0]) * CELL + CELL / 2, (p.palm[1] + o[1]) * CELL - 4 * LZ, 34 * LZ * o[2], (p.id + q) % 2 === 1);
+        put("palm", (p.palm[0] + o[0]) * CELL + CELL / 2, (p.palm[1] + o[1]) * CELL - 4 * LZ, 34 * LZ * o[2], (p.id + q) % 2 === 1, 0, p);
       });
     });
     ps.forEach(function (p) {
       var cx = cellX(p.i) * CELL + CELL / 2, cy = cellY(p.i) * CELL + CELL / 2;
-      if (p.kind === "port") put("port", cx, cy - 10 * LZ, 54 * LZ, p.dx < 0);
-      else if (p.kind === "castle") put("castle", cx, cy - 18 * LZ, 64 * LZ, false);
-      else if (p.kind === "balloonport") put("balloonport", cx, cy - 14 * LZ, 56 * LZ, false);
-      else if (p.kind === "pioneer") put("pioneer", cx, cy - 16 * LZ, 58 * LZ, false);
+      if (p.kind === "port") put("port", cx, cy - 10 * LZ, 54 * LZ, p.dx < 0, 0, p);
+      else if (p.kind === "castle") put("castle", cx, cy - 18 * LZ, 64 * LZ, false, 0, p);
+      else if (p.kind === "balloonport") put("balloonport", cx, cy - 14 * LZ, 56 * LZ, false, 0, p);
+      else if (p.kind === "pioneer") put("pioneer", cx, cy - 16 * LZ, 58 * LZ, false, 0, p);
+      else if (p.kind === "rail") { bldHits.push({ p: p, x: cx, y: cy, r: 14 * LZ }); bldHits.push({ p: p, x: cellX(p.rb) * CELL + CELL / 2, y: cellY(p.rb) * CELL + CELL / 2, r: 14 * LZ }); }
+      if (selBld === p.id) { g.save(); g.strokeStyle = "#F2B705"; g.lineWidth = 3 * LZ; g.setLineDash([6 * LZ, 4 * LZ]); g.beginPath(); g.arc(cx, cy - (p.kind === "rail" ? 0 : 14 * LZ), 32 * LZ, 0, 6.3); g.stroke(); g.restore(); }
     });
     ps.forEach(function (p) {
       var age = p.age + (now - p.t0) / 1000;
@@ -4221,17 +4269,18 @@ body.has-tabs #tabs { display: flex; }
         var rot = left ? ang + (tp[3] > 0 ? Math.PI : 0) : ang + (tp[3] < 0 ? Math.PI : 0);
         g.save(); g.translate(tp[0], tp[1]); g.rotate(rot); if (left) g.scale(-1, 1);
         var im = BLD_IMG.train; if (im && im.complete && im.naturalWidth) { var w = 46 * LZ; g.drawImage(im, -w / 2, -w * 0.62, w, w); }
+        bldHits.push({ p: p, x: tp[0], y: tp[1], r: 20 * LZ });
         g.restore();
       } else if (p.kind === "port") {
         var sp = shipPos(p, age), bob = Math.sin(now / 420 + p.i) * 1.6 * LZ;
         var sx = Math.max(X0 + 24 * LZ, Math.min(W - 24 * LZ, sp[0])), sy = Math.max(Y0 + 26 * LZ, Math.min(H - 22 * LZ, sp[1] - 8 * LZ + bob));
-        put("ship", sx, sy, 50 * LZ, sp[2] < 0);
+        put("ship", sx, sy, 50 * LZ, sp[2] < 0, 0, p);
       } else if (p.kind === "balloonport") {
         var bp = balloonPos(p, age), alt = (10 + 34 * bp[2]) * LZ, sway = Math.sin(now / 900 + p.i) * 2 * LZ;
         var gx = Math.max(X0 + 10, Math.min(W - 10, bp[0])), gy = Math.max(Y0 + 10, Math.min(H - 10, bp[1]));
         g.fillStyle = "rgba(0,0,0," + (0.12 + 0.1 * (1 - bp[2])) + ")"; g.beginPath(); g.ellipse(gx, gy, 9 * LZ, 3.2 * LZ, 0, 0, 6.3); g.fill();
         var yy = Math.max(Y0 + 26 * LZ, gy - 12 * LZ - alt + sway);
-        put("balloon", gx, yy, 52 * LZ, false);
+        put("balloon", gx, yy, 52 * LZ, false, 0, p);
       }
     });
   }
@@ -5344,8 +5393,9 @@ body.has-tabs #tabs { display: flex; }
   function renderMapInfo() {
     var box = $("mapInfo");
     box.innerHTML = "";
+    if (selBld != null) { var bp = bldPlaces().filter(function (q) { return q.id === selBld; })[0]; if (bp) { renderBldInfo(bp); return; } selBld = null; }
     var n = selNation ? nationById(selNation) : null;
-    if (!n) { box.textContent = "地図の国をタップすると、くわしく見られます。"; return; }
+    if (!n) { box.textContent = "地図の国や建物をタップすると、くわしく見られます（自分の建物は売ることもできます）。"; return; }
     var t = el("div"); var b = el("b", "nn", n.name); t.appendChild(b);
     t.appendChild(document.createTextNode("　" + n.cells + "マス・正解 " + n.solved + "問"));
     box.appendChild(t);
@@ -5550,7 +5600,16 @@ body.has-tabs #tabs { display: flex; }
     if (!landMask) return;
     var r = $("mapCv").getBoundingClientRect(), V = mapView, S = mapScale();
     var x = Math.floor((V.x + (e.clientX - r.left) / r.width * MAP_CW / S) / CELL), y = Math.floor((V.y + (e.clientY - r.top) / r.height * MAP_CH / S) / CELL);
-    var ci = cellAt(x, y); if (ci < 0) return;
+    var wx = V.x + (e.clientX - r.left) / r.width * MAP_CW / S, wy = V.y + (e.clientY - r.top) / r.height * MAP_CH / S;
+    // 建物をタップ：小さく表示されていても指で押せるよう、画面で14pxは当たりにする。いちばん近い建物を選ぶ
+    var minR = 14 / (S * r.width / MAP_CW), hitB = null, hitD = 1e18;
+    bldHits.forEach(function (bh) {
+      var d = (bh.x - wx) * (bh.x - wx) + (bh.y - wy) * (bh.y - wy), rr = Math.max(bh.r, minR);
+      if (d <= rr * rr && d < hitD) { hitD = d; hitB = bh; }
+    });
+    if (hitB) { selBld = hitB.p.id; selNation = null; tapMem = null; renderBldInfo(hitB.p); drawMap(); return; }
+    selBld = null;
+    var ci = cellAt(x, y); if (ci < 0) { renderMapInfo(); drawMap(); return; }
     var o = ownArr[ci] || 0, rg = regions(), q = rg ? rg.arr[ci] : -1;
     selNation = o || null; tapMem = o && q >= 0 ? { nid: o, k: q } : null; renderMapInfo(); drawMap();
   });
@@ -5598,7 +5657,7 @@ body.has-tabs #tabs { display: flex; }
   }
   $("world").addEventListener("click", function (e) {
     var b = e.target.closest("[data-act]");
-    if (b && !b.disabled) worldAct(b.dataset.act, b.dataset);
+    if (b && !b.disabled && !b.dataset.local) worldAct(b.dataset.act, b.dataset);
   });
 
   /* ----- 戦争：問題（両者で同じになるよう seed から作る） ----- */

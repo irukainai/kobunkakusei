@@ -108,6 +108,8 @@ create table if not exists public.kb_log (          -- お知らせの履歴（k
 alter table public.kb_players add column if not exists spent int not null default 0;   -- ショップで使った資金
 alter table public.kb_players add column if not exists gift int not null default 0;    -- 特別に贈られた領土（マス）
 alter table public.kb_players add column if not exists gift_gold int not null default 0; -- 特別に贈られた資金（両）
+alter table public.kb_players add column if not exists bank int not null default 0;  -- 売った船場・気球のりばが、それまでに稼いだ資金
+alter table public.kb_players add column if not exists pio int not null default 0;   -- 売った開拓使が、それまでに広げたマス
 create table if not exists public.kb_buildings (
   id bigserial primary key, owner text not null references public.kb_players(id) on delete cascade,
   kind text not null, built_at timestamptz not null default now()
@@ -126,16 +128,18 @@ alter table public.kb_land add column if not exists isle bigint;   -- 海上鉄�
 
 -- ---------- 内部の道具（外からは呼べない） ----------
 -- そのプレイヤーが持つ領地（マス）：正解100問ごとに10マス＋貴族を退けた分＋問題演習1つにつき5マス
+-- 開拓使が広げたマス（いまある開拓使の分＋売った開拓使の分）
+create or replace function public._kb_pio(p public.kb_players) returns int
+language sql stable as $$ select p.pio + coalesce((select sum(floor(extract(epoch from now() - b.built_at) / 600))::int from kb_buildings b where b.owner = p.id and b.kind = 'pioneer'), 0); $$;
 create or replace function public._kb_ce(p public.kb_players) returns int
-language sql stable as $$ select 10 + p.solved / 10 + _kb_bonus(p.best_rank) + p.ex * 5 + p.gift
-  + coalesce((select sum(floor(extract(epoch from now() - b.built_at) / 600))::int from kb_buildings b where b.owner = p.id and b.kind = 'pioneer'), 0); $$;   -- 開拓使：10分ごとに1マス
+language sql stable as $$ select 10 + p.solved / 10 + _kb_bonus(p.best_rank) + p.ex * 5 + p.gift + _kb_pio(p); $$;
 
 -- いま使える資金：狩りで得た資金（端末から届く累計）＋船場の稼ぎ（5分ごとに1両）−ショップで使った分
 create or replace function public._kb_gold(p public.kb_players) returns int
 language sql stable as $$
   select greatest(0, case when p.data->'hunt'->>'gold' ~ '^[0-9]{1,9}$' then (p.data->'hunt'->>'gold')::int else 0 end
        + coalesce((select sum(floor(extract(epoch from now() - b.built_at) / 300))::int from kb_buildings b where b.owner = p.id and b.kind in ('port', 'balloon')), 0)
-       + p.gift_gold - p.spent);
+       + p.gift_gold + p.bank - p.spent);
 $$;
 
 -- 国に城があれば、戦争で最初から1点（何個あっても1点）
@@ -411,7 +415,7 @@ begin
   select jsonb_build_object(
     'nation', (select jsonb_build_object('id', n.id, 'name', n.name, 'delta', n.delta,
         'cells', (select count(*) from kb_cells c where c.nation_id = n.id),
-        'members', (select jsonb_agg(jsonb_build_object('name', q.name, 'solved', q.solved, 'best', q.best_rank, 'cells', _kb_ce(q), 'ex', q.ex, 'gift', q.gift, 'a', extract(epoch from now() - q.last_seen)::int) order by q.name)
+        'members', (select jsonb_agg(jsonb_build_object('name', q.name, 'solved', q.solved, 'best', q.best_rank, 'cells', _kb_ce(q), 'ex', q.ex, 'gift', q.gift, 'pio', _kb_pio(q), 'a', extract(epoch from now() - q.last_seen)::int) order by q.name)
                       from kb_players q where q.nation_id = n.id)) from kb_nations n where n.id = nid),
     'invites', coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'nation', n.name, 'from', v.from_pname) order by v.id)
                 from kb_invites v join kb_nations n on n.id = v.from_nation
@@ -629,6 +633,31 @@ begin
   perform _kb_lg(null, null, p.id, 'l', case p_kind when 'castle' then '城' when 'port' then '船場' when 'balloon' then '気球のりば' when 'pioneer' then '開拓使' else '海上鉄道' end || 'を建てた（' || cost || '両）');
   if p_kind = 'rail' then perform _kb_rebalance(nid); end if;
   return jsonb_build_object('ok', true, 'gold', _kb_gold((select q from kb_players q where q.id = p.id)));
+end $$;
+
+-- ---------- 建物を売る（半額が戻る）。船場・気球のりばのこれまでの稼ぎと、開拓使が広げたマスはそのまま残る ----------
+create or replace function public.kb_sell(p_id text, p_ph text, p_bid bigint) returns jsonb
+language plpgsql as $$
+declare p kb_players; b kb_buildings; cost int; age int; back int;
+begin
+  p := _kb_auth(p_id, p_ph);
+  select * into p from kb_players where id = p.id for update;
+  select * into b from kb_buildings where id = p_bid and owner = p.id for update;
+  if not found then return '{"err":"none"}'; end if;
+  cost := case b.kind when 'castle' then 500 when 'port' then 600 when 'balloon' then 600 when 'pioneer' then 1200 when 'rail' then 1200 else 0 end;
+  back := cost / 2;
+  age := extract(epoch from now() - b.built_at)::int;
+  if b.kind in ('port', 'balloon') then update kb_players set bank = bank + age / 300 where id = p.id; end if;
+  if b.kind = 'pioneer' then update kb_players set pio = pio + age / 600 where id = p.id; end if;
+  if b.kind = 'rail' then
+    delete from kb_cells where i in (select i from kb_land where isle = b.id);
+    delete from kb_land where isle = b.id;
+  end if;
+  delete from kb_buildings where id = b.id;
+  update kb_players set spent = spent - back where id = p.id;
+  perform _kb_lg(null, null, p.id, 'l', case b.kind when 'castle' then '城' when 'port' then '船場' when 'balloon' then '気球のりば' when 'pioneer' then '開拓使' else '海上鉄道' end || 'を売った（' || back || '両）');
+  if p.nation_id is not null then perform _kb_rebalance(p.nation_id); end if;
+  return jsonb_build_object('ok', true, 'back', back, 'gold', _kb_gold((select q from kb_players q where q.id = p.id)));
 end $$;
 
 -- ---------- 政経アプリとの連携：復習が必要な単語数・攻められている戦争・新しいお知らせを返す（last_seen は更新しない） ----------
