@@ -103,6 +103,7 @@ create table if not exists public.kb_log (          -- お知らせの履歴（k
   id bigserial primary key, to_id text not null references public.kb_players(id) on delete cascade,
   k text not null, txt text not null, created_at timestamptz not null default now()
 );
+create table if not exists public.kb_act (player text not null references public.kb_players(id) on delete cascade, day date not null, cat text not null, sec int not null default 0, primary key (player, day, cat));   -- プレイヤーごと・日ごとの、アプリで過ごした時間（問題・復習・戦闘・待機・その他）
 create table if not exists public.kb_msgs (id bigserial primary key, to_id text not null references public.kb_players(id) on delete cascade, title text not null, body text not null, created_at timestamptz not null default now());   -- 運営からの個別のメッセージ（消えない）
 
 -- ショップで買った建物（城・船場）。持ち主の国に置かれる
@@ -785,6 +786,42 @@ select jsonb_build_object('name', r.name,
   'log', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 't', x.txt) order by x.id desc) from (select * from kb_log where to_id = p_id and k = 't' order by id desc limit 5) x), '[]'::jsonb))
 from kb_players r where r.id = p_id and r.ph = p_ph;
 $$;
+
+-- アプリで過ごした時間を記録する（端末が1分ごとにまとめて送る。1回に送れるのは各10分まで）
+create or replace function public.kb_act(p_id text, p_ph text, p_s jsonb) returns void
+language plpgsql as $$
+declare p kb_players; c text; v int;
+begin
+  p := _kb_auth(p_id, p_ph);
+  foreach c in array array['solve', 'review', 'war', 'wait', 'other'] loop
+    v := case when p_s->>c ~ '^[0-9]{1,6}$' then least((p_s->>c)::int, 600) else 0 end;
+    if v > 0 then
+      insert into kb_act(player, day, cat, sec) values (p.id, (now() at time zone 'Asia/Tokyo')::date, c, v)
+        on conflict (player, day, cat) do update set sec = kb_act.sec + excluded.sec;
+    end if;
+  end loop;
+end $$;
+
+-- プレイヤーごとの過ごした時間の一覧（歯学部の王だけが見られる）。p_days 日前から（0なら全期間）
+create or replace function public.kb_act_view(p_id text, p_ph text, p_days int) returns jsonb
+language plpgsql as $$
+declare p kb_players;
+begin
+  p := _kb_auth(p_id, p_ph);
+  if p.name <> '歯学部の王' then return '{"err":"deny"}'; end if;
+  return jsonb_build_object('rows', coalesce((
+    select jsonb_agg(x order by x.tot desc, x.name) from (
+      select q.name, extract(epoch from now() - q.last_seen)::int as ago,
+             coalesce(sum(a.sec) filter (where a.cat = 'solve'), 0) as solve,
+             coalesce(sum(a.sec) filter (where a.cat = 'review'), 0) as review,
+             coalesce(sum(a.sec) filter (where a.cat = 'war'), 0) as war,
+             coalesce(sum(a.sec) filter (where a.cat = 'wait'), 0) as wait,
+             coalesce(sum(a.sec) filter (where a.cat = 'other'), 0) as other,
+             sum(a.sec) as tot
+        from kb_act a join kb_players q on q.id = a.player
+       where p_days <= 0 or a.day > (now() at time zone 'Asia/Tokyo')::date - p_days
+       group by q.id, q.name, q.last_seen) x), '[]'::jsonb));
+end $$;
 
 -- ---------- 関数の設定：すべて security definer・search_path 固定。kb_ で始まる関数だけ公開、_kb_ で始まる内部の道具は非公開 ----------
 do $$ declare r regprocedure; t text;
