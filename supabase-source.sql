@@ -126,6 +126,7 @@ alter table public.kb_isles add column if not exists ox int;
 alter table public.kb_isles add column if not exists oy int;
 alter table public.kb_isles enable row level security;
 alter table public.kb_wars add column if not exists lost int;   -- 負けた国が失ったマス（城があると10%。null なら loot と同じ）
+alter table public.kb_nations add column if not exists ex int[] not null default '{}';   -- 飛び地の起点（まわりを囲まれて広がれないときにできる）
 alter table public.kb_land add column if not exists isle bigint;   -- 海上鉄道で現れた島なら、その鉄道（建物）の番号
 
 -- ---------- 内部の道具（外からは呼べない） ----------
@@ -159,11 +160,15 @@ language sql stable as $$
   select case when exists (select 1 from kb_buildings b join kb_players q on q.id = b.owner where q.nation_id = n and b.kind = 'castle') then 1 else 0 end;
 $$;
 
--- 首都 b からマス a までの「ゆがんだ距離」。方角によって伸び縮みさせ、国が角張らず・丸くもならず、自然な形に広がるようにする
+-- 首都 b からマス a までの「ゆがんだ距離」。座標そのものをなめらかにゆがめ（ドメインワープ）、方角でも伸び縮みさせて、
+-- 国境がまっすぐにならず、穴もあかない自然な形に広がるようにする（マスごとのばらつきは入れない）
 create or replace function public._kb_d2(a int, b int) returns float
 language sql immutable as $$
-  select (dx^2 + dy^2) / power(1 + 0.3*sin(3*atan2(dy,dx) + b%89*0.1) + 0.18*sin(5*atan2(dy,dx) + b%53*0.2) + 0.05*sin(a%190*1.9)*cos(a/190*2.3), 2)
-    from (select a/190 - b/190 as dy, a%190 - b%190 as dx) t;
+  select (dx^2 + dy^2) / power(1 + 0.25*sin(3*atan2(dy,dx) + b%89*0.1) + 0.12*sin(5*atan2(dy,dx) + b%53*0.2), 2)
+    from (select y0 + f * (3.6*sin(x*0.12 + y*0.05 + b%41*0.37) + 1.2*sin((x-y)*0.27 + b%19*0.6)) as dy,
+                 x0 + f * (3.6*sin(y*0.13 - x*0.04 + b%37*0.41) + 1.2*sin((x+y)*0.29 + b%23*0.5)) as dx
+            from (select y, x, y - b/190 as y0, x - b%190 as x0, least(1.0, sqrt((y - b/190)^2 + (x - b%190)^2) / 14) as f
+                    from (select (a/190)::float as y, (a%190)::float as x) p) q) t;
 $$;
 
 -- 貴族を退けた数 r に対する領土ボーナス：最終3人（21〜23人目）は300マスずつ、ほかは50マスずつ
@@ -192,10 +197,73 @@ begin
   return r;
 end $$;
 
+-- 国を lim マスまで広げる。①海上鉄道の島 ②首都に近い本土 ③飛び地のまわり の順。
+-- まわりを他国に囲まれてどこにも広がれないときは、空いた陸地（ほかの国からいちばん離れたところ）に飛び地をつくる
+create or replace function public._kb_grow(n bigint, lim int) returns int
+language plpgsql as $$
+declare k int; v_cap int; v_ex int[]; v_c int;
+begin
+  select cap, ex into v_cap, v_ex from kb_nations where id = n;
+  for pass in 1..3 loop
+    -- となりの空いたマスのうち、近いほうから4分の1ずつ（全部を一度に広げると、ひし形に角張る）
+    with cand as (
+      select t.i, case when rl.rb is not null then _kb_d2(t.i, rl.rb) else least(z.dc, z.de) end as cost
+        from (select distinct m.i + o.d as i from kb_cells m cross join (values (-190), (190), (-1), (1)) o(d)
+               where m.nation_id = n and (o.d in (-190, 190) or (m.i + o.d) / 190 = m.i / 190)
+              union select b.rb from kb_buildings b join kb_players q on q.id = b.owner where q.nation_id = n and b.kind = 'rail' and b.rb is not null) t
+        join kb_land l on l.i = t.i
+        left join kb_buildings rl on rl.id = l.isle
+        cross join lateral (select _kb_d2(t.i, v_cap) as dc, coalesce((select min(_kb_d2(t.i, e)) from unnest(v_ex) e), 1e18) as de) z
+       where not exists (select 1 from kb_cells c where c.i = t.i)
+         and case pass when 1 then rl.rb is not null when 2 then rl.rb is null and z.dc <= z.de else rl.rb is null and z.dc > z.de end)
+    insert into kb_cells(i, nation_id)
+    select i, n from cand order by cost, i limit (select greatest(1, least(lim, count(*) / 4)) from cand);
+    get diagnostics k = row_count;
+    if k > 0 then return k; end if;
+  end loop;
+  select f.i into v_c from (select l.i from kb_land l where l.i >= 0 and l.i < 23940 and l.isle is null
+                             and not exists (select 1 from kb_cells z where z.i = l.i) order by random() limit 150) f
+   order by (select min((f.i / 190 - z.i / 190)^2 + (f.i % 190 - z.i % 190)^2) from kb_cells z where z.i < 23940 and z.nation_id <> n) desc nulls first limit 1;
+  if v_c is null then return 0; end if;
+  insert into kb_cells(i, nation_id) values (v_c, n);
+  update kb_nations set ex = array_append(ex, v_c) where id = n;
+  perform _kb_lg(n, null, null, 't', '🏝 ' || coalesce((select name from kb_nations where id = n), '国') || 'は、まわりを囲まれて広がれないため、離れた空き地に飛び地ができました');
+  return 1;
+end $$;
+
+-- 国の中の空いた穴（海にも、ほかの国にも接していない空き地）を埋め、同じ数だけ首都から遠いマスをけずる
+create or replace function public._kb_fill(n bigint) returns int
+language plpgsql as $$
+declare k int; v_cap int;
+begin
+  select cap into v_cap from kb_nations where id = n;
+  with recursive o(i) as (
+    select l.i from kb_land l where l.i >= 0 and l.i < 23940 and not exists (select 1 from kb_cells c where c.i = l.i)
+       and exists (select 1 from (values (-190), (190), (-1), (1)) d(d)
+                     left join kb_land q on q.i = l.i + d.d and q.i < 23940
+                     left join kb_cells c on c.i = l.i + d.d
+                    where not (d.d in (-190, 190) or (l.i + d.d) / 190 = l.i / 190) or q.i is null or c.nation_id <> n)
+    union
+    select l.i from o cross join (values (-190), (190), (-1), (1)) d(d)
+      join kb_land l on l.i = o.i + d.d
+     where (d.d in (-190, 190) or (o.i + d.d) / 190 = o.i / 190) and l.i < 23940
+       and not exists (select 1 from kb_cells c where c.i = l.i))
+  -- 外とつながらない空き地は、まわりがすべてこの国なので、穴として埋める
+  insert into kb_cells(i, nation_id)
+  select l.i, n from kb_land l where l.i >= 0 and l.i < 23940 and not exists (select 1 from kb_cells c where c.i = l.i)
+     and not exists (select 1 from o where o.i = l.i);
+  get diagnostics k = row_count;
+  if k > 0 then
+    delete from kb_cells where i in (
+      select i from kb_cells where nation_id = n and i <> v_cap and i < 23940 order by _kb_d2(i, v_cap) desc, i desc limit k);
+  end if;
+  return k;
+end $$;
+
 -- 国の面積を目標に合わせる（目標 = 仲間ごとの「正解100問につき1マス + 貴族撃破ボーナス」の合計 + 戦果）
 create or replace function public._kb_rebalance(n bigint) returns void
 language plpgsql as $$
-declare v_cap int; v_delta int; w int; tgt int; cur int; k int; nxt int; v_isl boolean := true;
+declare v_cap int; v_delta int; w int; tgt int; cur int; k int;
 begin
   select cap, delta into v_cap, v_delta from kb_nations where id = n for update;
   if not found then return; end if;
@@ -205,23 +273,18 @@ begin
   select coalesce(sum(_kb_ce(kb_players)),0) into w from kb_players where nation_id = n;
   tgt := greatest(1, w + v_delta);
   select count(*) into cur from kb_cells where nation_id = n;
+  if cur <> tgt then
+    -- 国の中の空いた穴を埋める（埋めた分は外側からけずって、面積は変えない）
+    perform _kb_fill(n);
+    select count(*) into cur from kb_cells where nation_id = n;
+  end if;
   if cur > tgt then
     delete from kb_cells where i in (
       select i from kb_cells where nation_id = n and i <> v_cap order by _kb_d2(i, v_cap) desc, i desc limit cur - tgt);
+    update kb_nations set ex = array(select e from unnest(ex) e where exists (select 1 from kb_cells c where c.i = e and c.nation_id = n)) where id = n and ex <> '{}';
   else
     while cur < tgt loop
-      -- 自国のマスのとなり（上下左右）の空いた陸地から、首都に近い順に少しずつ広げる（一気に広げると角張る）
-      insert into kb_cells(i, nation_id)
-      -- 海上鉄道の島は、線路の着くマスから広げ、本土より先に島を埋める
-      select t.i, n from (select distinct m.i + o.d as i from kb_cells m cross join (values (-190), (190), (-1), (1)) o(d)
-                           where m.nation_id = n and (o.d in (-190, 190) or (m.i + o.d) / 190 = m.i / 190)
-                          union select b.rb from kb_buildings b join kb_players q on q.id = b.owner where q.nation_id = n and b.kind = 'rail' and b.rb is not null) t
-       join kb_land l on l.i = t.i
-       left join kb_buildings rl on rl.id = l.isle
-       where not exists (select 1 from kb_cells c where c.i = t.i) and (rl.rb is not null) = v_isl
-       order by case when rl.rb is not null then _kb_d2(t.i, rl.rb) else _kb_d2(t.i, v_cap) end, t.i limit least(tgt - cur, greatest(1, cur / 5));
-      get diagnostics k = row_count;
-      if k = 0 and v_isl then v_isl := false; continue; end if;
+      k := _kb_grow(n, least(tgt - cur, greatest(1, cur / 5)));
       exit when k = 0;
       cur := cur + k;
     end loop;
@@ -232,7 +295,7 @@ end $$;
 -- 国 n が広がって、となりの国を囲んでしまったら（空き地に接しておらず、陸のとなりが n だけ）、その国を空いた土地へ引っ越させる
 create or replace function public._kb_unswallow(n bigint) returns void
 language plpgsql as $$
-declare m bigint; c int; nm text;
+declare m bigint; c int; nm text; moved boolean := false;
 begin
   for m in
     select distinct o.nation_id from kb_cells a cross join (values (-190), (190), (-1), (1)) d(d)
@@ -255,8 +318,11 @@ begin
       update kb_nations set cap = c where id = m returning name into nm;
       perform _kb_lg(m, null, null, 't', '🏕 ' || coalesce(nm, '国') || 'は、まわりの国に囲まれたため、新しい土地へ移りました');
       perform _kb_rebalance(m);
+      moved := true;
     end if;
   end loop;
+  -- 引っ越した国のあとにできた穴を埋める
+  if moved then perform _kb_fill(n); end if;
 end $$;
 
 -- 新しい国を作る（首都は、ほかの首都から遠い空きマス）
@@ -863,5 +929,30 @@ begin
       insert into public.kb_log(to_id, k, txt) values (r.id, 't', '🎁 お詫びとして、領土1000マスと1200両が贈られました');
     end loop;
     insert into public.kb_meta values ('apology-1');
+  end if;
+end $$;
+
+-- ---------- 国境を自然な形に描き直す（一度だけ）：本土の領地をいったん首都だけにし、すべての国を少しずつ同時に広げ直す ----------
+do $$
+declare r record; more boolean; kk int; n bigint;
+begin
+  if not exists (select 1 from public.kb_meta where k = 'borders-1') then
+    update public.kb_nations set ex = '{}';
+    delete from public.kb_cells c using public.kb_nations q where c.nation_id = q.id and c.i <> q.cap and c.i < 23940;
+    create temp table _bt on commit drop as
+      select q.id, greatest(1, coalesce((select sum(public._kb_ce(p)) from public.kb_players p where p.nation_id = q.id), 0) + q.delta) as tgt
+        from public.kb_nations q where exists (select 1 from public.kb_players p where p.nation_id = q.id);
+    loop
+      more := false;
+      for r in select t.id, t.tgt, (select count(*) from public.kb_cells c where c.nation_id = t.id) as cur from _bt t order by t.id loop
+        if r.cur < r.tgt then
+          kk := public._kb_grow(r.id, least(r.tgt - r.cur, greatest(1, r.tgt / 40))::int);
+          if kk > 0 then more := true; end if;
+        end if;
+      end loop;
+      exit when not more;
+    end loop;
+    for n in select id from public.kb_nations order by id loop perform public._kb_fill(n); perform public._kb_rebalance(n); end loop;
+    insert into public.kb_meta values ('borders-1');
   end if;
 end $$;

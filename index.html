@@ -5589,6 +5589,26 @@ body.has-tabs #tabs { display: flex; }
   /* 国のなかの「誰の領域か」：各メンバーの持ち分（マス）に応じて、首都のまわりを扇形に分ける */
   /* 国のなかをメンバーごとに分ける：各メンバーの「種」から、少しずつ同時に広げる（取り分の少ない人から先に1マス）。
      距離にゆらぎを足すので、境界は県境のように曲がりくねり、直線にならない */
+  // 国の名前を置く位置：首都とつながった本土の部分の中心（飛び地や島に引っぱられないように）
+  function labelPos() {
+    if (world._lab) return world._lab;
+    var own = {}, out = {};
+    world.cells.forEach(function (c) { own[c[0]] = c[1]; });
+    world.nations.forEach(function (n) {
+      if (n.cap == null || own[n.cap] !== n.id) return;
+      var seen = {}, q = [n.cap], qi = 0, x = 0, y = 0; seen[n.cap] = 1;
+      while (qi < q.length) {
+        var i = q[qi++], r = Math.floor(i / MAP_W); x += cellX(i); y += cellY(i);
+        [i - MAP_W, i + MAP_W, i - 1, i + 1].forEach(function (j) {
+          if (seen[j] || own[j] !== n.id || j >= ISLE_BASE) return;
+          if ((j === i - 1 || j === i + 1) && Math.floor(j / MAP_W) !== r) return;
+          seen[j] = 1; q.push(j);
+        });
+      }
+      out[n.id] = [x / q.length, y / q.length];
+    });
+    return (world._lab = out);
+  }
   function splitNation(n, cl, fl) {
     var K = fl.length, own = {}, arr = {}, cnt = fl.map(function () { return 0; });
     cl.forEach(function (i) { own[i] = 1; });
@@ -5709,6 +5729,7 @@ body.has-tabs #tabs { display: flex; }
     if (world) {
       var sx = {}, sy = {}, cn = {};
       world.cells.forEach(function (c) { var n = c[1]; sx[n] = (sx[n] || 0) + cellX(c[0]); sy[n] = (sy[n] || 0) + cellY(c[0]); cn[n] = (cn[n] || 0) + 1; });
+      var LP = labelPos();
       drawBuildings(g, LZ * Math.min(1, 0.62 + (V.z - 1) * 0.19));   // いちばん縮小したときは小さめ、拡大するにつれて元の大きさへ
       g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
       world.nations.forEach(function (n) {
@@ -5717,7 +5738,8 @@ body.has-tabs #tabs { display: flex; }
           g.beginPath(); g.arc(cx, cy, 3.4 * LZ, 0, 6.3); g.fillStyle = "#fff"; g.fill(); g.strokeStyle = "#1B1030"; g.lineWidth = 1.2 * LZ; g.stroke();
         }
         if ((cn[n.id] || 0) >= 20) {
-          var lx = sx[n.id] / cn[n.id] * CELL + CELL / 2, ly = sy[n.id] / cn[n.id] * CELL + CELL / 2 + 8 * LZ;
+          var lp = LP[n.id] || [sx[n.id] / cn[n.id], sy[n.id] / cn[n.id]];
+          var lx = lp[0] * CELL + CELL / 2, ly = lp[1] * CELL + CELL / 2 + 8 * LZ;
           g.font = "bold " + ((cn[n.id] >= 300 ? 14 : 11) * LZ).toFixed(1) + "px sans-serif";
           var t = n.name.replace(/の国$/, "");
           g.lineWidth = 3 * LZ; g.strokeStyle = "rgba(255,255,255,.9)"; g.strokeText(t, lx, ly);
