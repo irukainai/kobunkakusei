@@ -995,6 +995,25 @@ body.has-tabs #tabs { display: flex; }
         </svg>
         <span class="nameplate">？？？</span>
       </div>
+      <div class="noble" id="norikazu" data-mood="n" hidden>
+        <svg viewBox="0 0 130 150" role="img" aria-label="眼鏡をかけた、穏やかな黒髪の男の人">
+          <path d="M14 150 L24 104 Q60 88 96 104 L108 150 Z" fill="var(--robe, var(--ok))" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M46 98 L60 118 L74 98" fill="var(--paper)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="29" cy="64" r="7" fill="var(--skin)" stroke="var(--ink)" stroke-width="3"/>
+          <circle cx="91" cy="64" r="7" fill="var(--skin)" stroke="var(--ink)" stroke-width="3"/>
+          <ellipse cx="60" cy="62" rx="31" ry="33" fill="var(--skin)" stroke="var(--ink)" stroke-width="5"/>
+          <path d="M28 60 Q24 26 60 24 Q96 26 92 60 Q88 42 76 40 Q66 48 50 42 Q36 42 28 60 Z" fill="var(--eye)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+          <g class="blush" fill="var(--ng)"><circle cx="40" cy="76" r="5"/><circle cx="80" cy="76" r="5"/></g>
+          <g fill="none" stroke="var(--ink)" stroke-width="3"><circle cx="47" cy="64" r="9"/><circle cx="73" cy="64" r="9"/><path d="M56 64 H64"/></g>
+          <path d="M44 65 Q47 61 50 65" fill="none" stroke="var(--eye)" stroke-width="3" stroke-linecap="round"/>
+          <path d="M70 65 Q73 61 76 65" fill="none" stroke="var(--eye)" stroke-width="3" stroke-linecap="round"/>
+          <g class="b-w" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"><path d="M40 50 L53 52"/><path d="M80 50 L67 52"/></g>
+          <path class="m-n" d="M52 82 Q60 88 68 82" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+          <path class="m-h" d="M50 80 Q60 92 70 80" fill="var(--paper)" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="m-w" d="M52 86 Q60 82 68 86" fill="none" stroke="var(--eye)" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+        <span class="nameplate">？？？</span>
+      </div>
       <div class="noble" id="jii" data-mood="n" hidden>
         <svg viewBox="0 0 130 150" role="img" aria-label="雑用のじいちゃん">
           <path d="M10 150 L20 98 Q60 80 100 98 L114 150 Z" fill="var(--ok)" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
@@ -1163,16 +1182,21 @@ body.has-tabs #tabs { display: flex; }
       ok: ["当然じゃ。次を言え。", "ふん、まずまずよ。", "ほう、少しは学んだか。"], ng: ["愚か者め！", "話にならぬ！", "それで御前に出たのか！"], late: ["遅いわ！御前を愚弄する気か！", "時間を無駄にするな！"], dead: "不敬じゃ！この者を牢へ引け！" },
     { name: "関白", kind: "man", who: "男の貴族", temper: "烈火のごとく", count: 15, limit: 7, hint: 2, penalty: 40, robe: "var(--ng)",
       ok: ["…よい。だが慢心するな。", "ふん、続けよ。", "ほう、見所はあるな。"], ng: ["朕の前で間違えるとは！", "無礼者め！", "戯けが！！"], late: ["遅い！！朕を待たせるとは！", "とく答えよ！！"], dead: "不遜なり！者ども、この者を打ち首にせよ！" },
-    { name: "覚醒じい", secret: true, range: [0, 100], kind: "awakened", who: "総復習（1〜100語目）", temper: "一撃必殺", count: 45, limit: 6, hint: 2, penalty: 45, robe: "var(--purple)",
+    { name: "覚醒じい", secret: true, range: [0, 100], kind: "awakened", who: "総復習（1〜100語目）", temper: "積年の怨み", noDemote: true, count: 45, limit: 6, hint: 2, penalty: 45, robe: "var(--purple)",
       ok: ["ほっほっほ…よう見破ったのう。", "その調子じゃ、若造！", "むむ…やるのう！"], ng: ["まだまだじゃのう！", "喝ッ！！修行が足りんわい！", "ほれ見たことか！"], late: ["遅いわい！！", "年寄りを待たせるでない！"], dead: "ほっほっほ…わしの勝ちじゃ。出直してこい！",
       win: "正体は、あの雑用のじいちゃんだった。" },
-    { name: "ひらやま", secret: true, range: [100, 200], kind: "hirayama", who: "総復習（101〜200語目）", temper: "一撃必殺", count: 45, limit: 6, hint: 2, penalty: 45, robe: "var(--hat)",
+    { name: "ひらやま", secret: true, range: [100, 200], kind: "hirayama", who: "総復習（101〜200語目）", temper: "積年の怨み", noDemote: true, count: 45, limit: 6, hint: 2, penalty: 45, robe: "var(--hat)",
       ok: ["ふっ、悪くない。", "見事だ。雅な答えだね。", "さすがだ、その調子で。"], ng: ["違うな。雅じゃない。", "惜しい。学び直そう。", "それは誤りだよ。"], late: ["遅いな。雅は待ってくれないよ。", "時間切れだ。"], dead: "ここまでだ。都の作法は厳しいのさ。",
       win: "平安の姿をしたひらやまに勝った。" },
-    { name: "工藤（なんぞー）", secret: true, range: [200, 300], kind: "kudo", who: "総復習（201〜300語目）", temper: "一撃必殺", count: 45, limit: 6, hint: 2, penalty: 45, robe: "var(--pale)",
+    { name: "工藤（なんぞー）", secret: true, range: [200, 300], kind: "kudo", who: "総復習（201〜300語目）", temper: "積年の怨み", noDemote: true, count: 45, limit: 6, hint: 2, penalty: 45, robe: "var(--pale)",
       ok: ["なんぞー！ やるじゃないか！", "なんぞー、よく覚えてるな！", "いいぞいいぞ！"], ng: ["なんぞー！？ それは違うぞ！", "なんぞーそれは！", "ちがうちがう！"], late: ["なんぞー、遅いぞ！", "早く答えなさい！"], dead: "なんぞー！ 出直してきなさい！",
-      win: "ついに工藤（なんぞー）に勝った。すべての総復習を制した！" }
+      win: "ついに工藤（なんぞー）に勝った。すべての総復習を制した！" },
+    { name: "のりかず", secret: true, ta: true, range: [0, 300], kind: "norikazu", who: "時間内の早解き（全300語）", temper: "怒らない", count: 300, limit: 180, hint: 3, penalty: 0, robe: "var(--ok)",
+      ok: ["うん、正解。いいね。", "おっ、その調子。", "さすがだね。"], ng: ["あー、惜しい。気にしないで。", "大丈夫、次いこう。", "ドンマイ。"], late: ["時間だね。"], dead: "おつかれさま。" }
   ];
+  var TA_TOTAL = 180, TA_GAIN = 3, TA_LOSS = 60, TA_KEY = "kobun-ta-best";   // のりかず：3分・正解で+3秒・間違いで−60秒
+  var taLeft = 0, taOver = false, taBest = 0;
+  try { taBest = Math.max(0, parseInt(localStorage.getItem(TA_KEY) || "0", 10) || 0); } catch (e) {}
 
   // 総復習の相手は、戦うまで名前を伏せる。
   function dispName(st, i) { return st.secret && rank <= i && (met || []).indexOf(i) === -1 ? "？？？" : st.name; }
@@ -3032,7 +3056,7 @@ body.has-tabs #tabs { display: flex; }
 
   var $ = function (id) { return document.getElementById(id); };
   var mode, stageIdx, cfg, order, idx, score, results, answered, current, mood, combo, dead, hinted, deadline, timerId, stars, rank, promoted, actor, variants, wordMode, lastPool, slots, met;
-  var CHARS = { man: $("noble"), woman: $("lady"), monk: $("monk"), warrior: $("warrior"), nun: $("nun"), onmyoji: $("onmyoji"), awakened: $("awk"), hirayama: $("hirayama"), kudo: $("kudo") };
+  var CHARS = { man: $("noble"), woman: $("lady"), monk: $("monk"), warrior: $("warrior"), nun: $("nun"), onmyoji: $("onmyoji"), awakened: $("awk"), hirayama: $("hirayama"), kudo: $("kudo"), norikazu: $("norikazu") };
 
   /* storage: per-viewer progress only; every access guarded */
   function loadStars() {
@@ -3047,7 +3071,7 @@ body.has-tabs #tabs { display: flex; }
   var BEST_KEY = "kobun-best", bestRank = 0;
   function loadBest() { try { var n = parseInt(localStorage.getItem(BEST_KEY) || "0", 10); return isNaN(n) ? 0 : Math.max(0, Math.min(LADDER.length - 1, n)); } catch (e) { return 0; } }
   // 貴族を退けたときの領土：最終3人は30マス、ほかは5マス（初めて退けたときだけ）
-  function nobleCells(i) { return i >= STAGES.length - 3 ? 300 : i < 7 ? 20 : i < 14 ? 30 : i < 17 ? 40 : 50; }
+  function nobleCells(i) { return STAGES[i] && STAGES[i].ta ? 0 : STAGES[i] && STAGES[i].range ? 300 : i < 7 ? 20 : i < 14 ? 30 : i < 17 ? 40 : 50; }
   function totalSolved() { var t = 0; Object.keys(mem).forEach(function (w) { t += mem[w][4]; }); return t; }
   function saveRank() {
     bestRank = Math.max(bestRank, rank);
@@ -3322,12 +3346,13 @@ body.has-tabs #tabs { display: flex; }
       b.type = "button";
       b.className = "mode";
       b.disabled = locked;
-      var state = locked ? "ロック中：要「" + LADDER[i] + "」（" + STAGES[i - 1].name + "を退ける）"
-        : (rank > i ? "撃破済み（再戦できます）" : "挑戦できます（全問正解で昇進）");
+      var state = locked ? "ロック中：要「" + LADDER[Math.min(i, LADDER.length - 1)] + "」（" + dispName(STAGES[i - 1], i - 1) + "を退ける）"
+        : (st.ta ? "挑戦できます（3分で何問正解できるか）" : rank > i ? "撃破済み（再戦できます）" : "挑戦できます（全問正解で昇進）");
       b.innerHTML = '<span class="sc-row"><span class="sc-pic"></span><span class="sc-body">' +
         '<span class="big">第' + (i + 1) + '戦　' + esc(dispName(st, i)) + '</span>' +
-        '<span class="sub">' + esc(st.who) + '　気質：' + esc(st.temper) + '　制限 ' + st.limit + '秒　1ミス −' + st.penalty + '　全' + st.count + '問</span>' +
-        '<span class="state">' + esc(state) + '</span>' + (bestRank > i ? '' : '<span class="gain">撃破で領土 +' + nobleCells(i) + 'マス</span>') + '</span></span>';
+        '<span class="sub">' + (st.ta ? esc(st.who) + '　気質：' + esc(st.temper) + '　制限 3分　正解で +' + TA_GAIN + '秒　1ミス −1分' + (taBest ? '　自己ベスト ' + taBest + '問' : '')
+          : esc(st.who) + '　気質：' + esc(st.temper) + '　制限 ' + st.limit + '秒　1ミス −' + st.penalty + '　全' + st.count + '問' + (st.noDemote ? '　負けても位は下がらない' : '')) + '</span>' +
+        '<span class="state">' + esc(state) + '</span>' + (bestRank > i || !nobleCells(i) ? '' : '<span class="gain">撃破で領土 +' + nobleCells(i) + 'マス</span>') + '</span></span>';
       var seen = rank > i || met.indexOf(i) !== -1;
       var pic = b.querySelector(".sc-pic");
       var fig = document.createElement("span");
@@ -3413,16 +3438,19 @@ body.has-tabs #tabs { display: flex; }
       return wordEligible(q) && Math.random() < WORD_RATE ? "word" : "mean";
     });
     idx = 0; score = 0; results = []; mood = MOOD_START; combo = 0; dead = false; promoted = false;
+    taOver = false; taLeft = TA_TOTAL * 1000;
     var battle = m === "battle";
-    $("moodbox").hidden = !battle;
+    $("moodbox").hidden = !battle || !!(cfg && cfg.ta);
+    $("progress").hidden = !!(battle && cfg.ta);
     $("back").hidden = battle;
     $("timer").hidden = !battle;
     actor = battle ? CHARS[cfg.kind] : $("jii");
-    ["noble", "lady", "monk", "warrior", "nun", "onmyoji", "awk", "hirayama", "kudo", "jii"].forEach(function (id) { $(id).hidden = $(id) !== actor; });
+    ["noble", "lady", "monk", "warrior", "nun", "onmyoji", "awk", "hirayama", "kudo", "norikazu", "jii"].forEach(function (id) { $(id).hidden = $(id) !== actor; });
     if (battle) {
       actor.querySelector(".nameplate").textContent = dispName(cfg, si);
       actor.style.setProperty("--robe", cfg.robe);
-      $("stageline").textContent = "対 " + dispName(cfg, si) + "（" + cfg.who + "・" + cfg.temper + "）　制限 " + cfg.limit + "秒　1ミス −" + cfg.penalty;
+      $("stageline").textContent = cfg.ta ? "対 " + dispName(cfg, si) + "（" + cfg.temper + "）　3分で何問正解できるか。正解で +" + TA_GAIN + "秒、間違えると −1分"
+        : "対 " + dispName(cfg, si) + "（" + cfg.who + "・" + cfg.temper + "）　制限 " + cfg.limit + "秒　1ミス −" + cfg.penalty;
     } else {
       $("stageline").textContent = "練習：雑用じいと復習（最大" + PRACTICE_MAX + "問）";
     }
@@ -3596,7 +3624,7 @@ body.has-tabs #tabs { display: flex; }
   function startTimer() {
     stopTimer();
     if (mode !== "battle") return;
-    deadline = Date.now() + cfg.limit * 1000;
+    deadline = Date.now() + (cfg.ta ? taLeft : cfg.limit * 1000);
     $("timer").className = "timer";
     tick();
     timerId = setInterval(tick, 100);
@@ -3610,18 +3638,18 @@ body.has-tabs #tabs { display: flex; }
       return;
     }
     $("tfill").style.width = Math.min(100, rem / (cfg.limit * 1000) * 100) + "%";
-    $("tnum").textContent = String(Math.ceil(rem / 1000));
-    $("timer").className = "timer" + (rem <= Math.min(5000, cfg.limit * 400) ? " low" : "");
+    $("tnum").textContent = cfg.ta ? Math.floor(Math.ceil(rem / 1000) / 60) + ":" + String(Math.ceil(rem / 1000) % 60).padStart(2, "0") : String(Math.ceil(rem / 1000));
+    $("timer").className = "timer" + (rem <= (cfg.ta ? 30000 : Math.min(5000, cfg.limit * 400)) ? " low" : "");
   }
 
   function render() {
     answered = false; hinted = false;
     var q = order[idx];
     current = q;
-    $("count").textContent = "第 " + (idx + 1) + " 問 / 全 " + order.length + " 問";
+    $("count").textContent = mode === "battle" && cfg.ta ? "第 " + (idx + 1) + " 問　正解 " + score + " 問" : "第 " + (idx + 1) + " 問 / 全 " + order.length + " 問";
     paintProgress();
     paintMood();
-    actor.setAttribute("data-mood", mood < MOOD_MAX * 0.35 && mode === "battle" ? "a" : "n");
+    actor.setAttribute("data-mood", mood < MOOD_MAX * 0.35 && mode === "battle" && !cfg.ta ? "a" : "n");
     var pv = mode === "practice" ? variants[idx] : "";
     wordMode = variants[idx] === "word";
     $("line").innerHTML = pv === "def"
@@ -3714,7 +3742,18 @@ body.has-tabs #tabs { display: flex; }
 
     var delta = "";
     if (good) score++;
-    if (mode === "battle") {
+    if (mode === "battle" && cfg.ta) {
+      // のりかず：怒らない。残り時間を止めて、正解なら少し増え、間違いなら1分減る
+      taLeft = Math.max(0, deadline - Date.now());
+      if (timedOut) taLeft = 0;
+      else if (good) taLeft += TA_GAIN * 1000;
+      else taLeft = Math.max(0, taLeft - TA_LOSS * 1000);
+      if (taLeft <= 0) taOver = true;
+      delta = timedOut ? "時間切れ！" : good ? "残り時間 +" + TA_GAIN + "秒" : "残り時間 −1分";
+      delta += "　（正解 " + score + " 問）";
+      $("tnum").textContent = Math.floor(Math.ceil(taLeft / 1000) / 60) + ":" + String(Math.ceil(taLeft / 1000) % 60).padStart(2, "0");
+      $("tfill").style.width = Math.min(100, taLeft / (cfg.limit * 1000) * 100) + "%";
+    } else if (mode === "battle") {
       if (good) {
         combo++;
         var gain = COMBO_BASE + Math.min(combo, COMBO_CAP);
@@ -3731,11 +3770,11 @@ body.has-tabs #tabs { display: flex; }
     paintProgress();
     paintMood();
 
-    var face = dead ? "a" : (good ? "h" : (mode === "battle" && mood < MOOD_MAX * 0.35 ? "a" : "w"));
+    var face = dead ? "a" : (good ? "h" : (mode === "battle" && !cfg.ta && mood < MOOD_MAX * 0.35 ? "a" : "w"));
     actor.setAttribute("data-mood", face);
     var line;
     if (mode === "practice") line = pick(good ? JII_OK : JII_NG);
-    else if (dead) line = cfg.dead;
+    else if (dead || taOver) line = cfg.dead;
     else line = pick(good ? cfg.ok : (timedOut ? cfg.late : cfg.ng));
     $("reaction").textContent = line;
     $("reaction").hidden = false;
@@ -3746,7 +3785,7 @@ body.has-tabs #tabs { display: flex; }
     $("meaning").innerHTML = '<span class="w">' + esc(q.w) + '</span>' + kanjiHtml(q.w) + '<br>' + esc(q.m);
     $("note").textContent = q.note;
     paintPanelStar();
-    var last = idx + 1 >= order.length;
+    var last = idx + 1 >= order.length || taOver;
     $("next").textContent = dead ? "沙汰を聞く" : (last ? "結果を見る" : "次の問いへ");
     var panel = $("panel");
     panel.hidden = false;
@@ -3755,7 +3794,7 @@ body.has-tabs #tabs { display: flex; }
   }
 
   function next() {
-    if (dead || idx + 1 >= order.length) showResult();
+    if (dead || taOver || idx + 1 >= order.length) showResult();
     else { idx++; render(); window.scrollTo(0, 0); }
   }
 
@@ -3763,7 +3802,21 @@ body.has-tabs #tabs { display: flex; }
     stopTimer();
     var total = order.length;
     var card = $("rankCard");
-    if (mode === "battle" && dead) {
+    if (mode === "battle" && cfg.ta) {
+      var newBest = score > taBest;
+      if (newBest) { taBest = score; try { localStorage.setItem(TA_KEY, String(taBest)); } catch (e) {} queueSync(); }
+      card.className = "rank-card";
+      $("rankLabel").textContent = dispName(cfg, stageIdx) + "との勝負";
+      $("rankName").textContent = score + " 問正解";
+      $("rankScore").textContent = "3分（＋正解ごとに" + TA_GAIN + "秒）で " + (idx + 1) + " 問に挑戦";
+      $("rankMsg").textContent = (newBest ? "自己ベスト更新！" : "自己ベストは " + taBest + " 問。") + "「" + pick(["おつかれさま。また遊ぼう。", "いい勝負だったね。", "次はもっといけるよ。"]) + "」";
+    } else if (mode === "battle" && dead && cfg.noDemote) {
+      card.className = "rank-card dead";
+      $("rankLabel").textContent = dispName(cfg, stageIdx) + "との戦い　沙汰";
+      $("rankName").textContent = "敗北";
+      $("rankScore").textContent = "第 " + (idx + 1) + " 問で機嫌が尽き、正解 " + score + " 問";
+      $("rankMsg").textContent = "「" + cfg.dead + "」積年の怨みを晴らす戦いなので、位は下がらない。";
+    } else if (mode === "battle" && dead) {
       card.className = "rank-card dead";
       $("rankLabel").textContent = dispName(cfg, stageIdx) + "との戦い　沙汰";
       $("rankName").textContent = "打ち首";
@@ -3793,7 +3846,7 @@ body.has-tabs #tabs { display: flex; }
     var box = $("reviewBox");
     box.innerHTML = "";
     var missed = [];
-    for (var i = 0; i < results.length; i++) if (!results[i]) missed.push(order[i]);
+    for (var i = 0; i < results.length; i++) if (!results[i]) missed.push(order[i]);   // 解いた分だけ
     if (!missed.length) {
       box.innerHTML = '<p class="perfect">間違えた語はなし。全問正解じゃ。</p>';
     } else {
@@ -4670,7 +4723,7 @@ body.has-tabs #tabs { display: flex; }
     try {
       var ok = await rpc("kb_save", {
         p_id: player.key, p_ph: player.ph, p_rank: rank, p_correct: player.correctTotal || 0, p_rank_at: player.rankAt,
-        p_data: { stars: stars.slice(), slot: slots[0], met: met.slice(), mem: mem, mastered: masteredCount(), exdone: exDone.slice() }, p_solved: totalSolved(), p_best: bestRank, p_ex: exDone.length
+        p_data: { stars: stars.slice(), slot: slots[0], met: met.slice(), mem: mem, mastered: masteredCount(), exdone: exDone.slice(), tabest: taBest }, p_solved: totalSolved(), p_best: bestRank, p_ex: exDone.length
       });
       setSync(ok ? "記録を保存しました" : "記録を保存できませんでした（しばらくして自動でやり直します）");
       if (ok) setDirty(false); else { clearTimeout(syncTimer); syncTimer = setTimeout(pushPlayer, 30000); }
@@ -4700,6 +4753,7 @@ body.has-tabs #tabs { display: flex; }
     slots = [{ type: sl.type, ch: typeof sl.ch === "number" ? sl.ch : 0 }];
     met = Array.isArray(d.met) ? d.met.filter(function (n) { return typeof n === "number"; }) : [];
     mem = mergeMem(mem, d.mem);
+    if (typeof d.tabest === "number" && d.tabest > taBest) { taBest = d.tabest; try { localStorage.setItem(TA_KEY, String(taBest)); } catch (e) {} }
     if (Array.isArray(d.exdone)) d.exdone.forEach(function (n) { if (typeof n === "number" && n >= 0 && n < 20 && exDone.indexOf(n) === -1) exDone.push(n); });
     bestRank = Math.max(bestRank, rank, Math.max(0, Math.min(LADDER.length - 1, parseInt(d.bestRank, 10) || 0)));
     player = { key: key, ph: ph, name: String(d.name || ""), correctTotal: d.correctTotal || 0, rankAt: d.rankAt || Date.now(), lastRank: rank };
@@ -4775,7 +4829,7 @@ body.has-tabs #tabs { display: flex; }
     clearTimeout(syncTimer);
     try { localStorage.removeItem(LOGIN_KEY); } catch (e) {}
     // この端末の進み具合はその人の記録なので、ログアウトしたら初めの状態に戻す
-    rank = 0; stars = []; slots = [{ type: "star", ch: 0 }]; met = []; mem = {}; bestRank = 0; exDone = [];
+    rank = 0; stars = []; slots = [{ type: "star", ch: 0 }]; met = []; mem = {}; bestRank = 0; exDone = []; taBest = 0; try { localStorage.removeItem(TA_KEY); } catch (e) {}
     meInfo = null; selNation = null; warStop(); paintWorldSub();
     saveLocalOnly();
     renderAccount();
