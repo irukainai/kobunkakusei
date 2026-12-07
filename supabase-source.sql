@@ -319,11 +319,14 @@ end $$;
 -- ランキング（上位）。合言葉などは返さない
 drop function if exists public.kb_top(int, text);
 create or replace function public.kb_top(p_limit int default 50, p_sort text default 'rank')
-returns table(id text, name text, rank int, correct_total int, score bigint, rank_at bigint, solved int, best_rank int, mastered int, cells int, ago int)
+returns table(id text, name text, rank int, correct_total int, score bigint, rank_at bigint, solved int, best_rank int, mastered int, cells int, ago int, ta int)
 language sql stable as $$
-  select id, name, rank, correct_total, score, rank_at, solved, best_rank, mastered, _kb_ce(kb_players), extract(epoch from now() - last_seen)::int
+  select id, name, rank, correct_total, score, rank_at, solved, best_rank, mastered, _kb_ce(kb_players), extract(epoch from now() - last_seen)::int,
+         case when data->>'tabest' ~ '^[0-9]{1,4}$' then (data->>'tabest')::int else 0 end
     from kb_players
-   order by case p_sort when 'cells' then _kb_ce(kb_players) when 'solved' then solved when 'mastered' then mastered else 0 end desc, score desc, rank_at
+   where p_sort <> 'ta' or data->>'tabest' ~ '^0*[1-9][0-9]{0,3}$'
+   order by case p_sort when 'cells' then _kb_ce(kb_players) when 'solved' then solved when 'mastered' then mastered
+                        when 'ta' then case when data->>'tabest' ~ '^[0-9]{1,4}$' then (data->>'tabest')::int else 0 end else 0 end desc, score desc, rank_at
    limit greatest(1, least(coalesce(p_limit,50), 100));
 $$;
 
