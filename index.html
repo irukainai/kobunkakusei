@@ -452,6 +452,14 @@ body.nk-flash #nkSky::after { animation: nkflash 1.1s ease-out forwards; }
 body.nk-sky .top h1, body.nk-sky #quiz .count, body.nk-sky #quiz .prompt, body.nk-sky .timer b { color: #f4efff; text-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
 body.nk-sky .top h1 span, body.nk-sky .eyebrow { color: #c9b6ff; }
 body.nk-sky #quiz .hint { background: rgba(255, 255, 255, .9); }
+/* のりかず戦：セリフと選択肢の枠は黒、中の文字は水色 */
+body.nk-sky #quiz .bubble, body.nk-sky #quiz .bubble::before { background: #000; border-color: #000; }
+body.nk-sky #quiz .bubble { box-shadow: 6px 6px 0 rgba(127, 216, 255, .35), 0 0 18px rgba(127, 216, 255, .25); }
+body.nk-sky #quiz .bubble, body.nk-sky #quiz .line, body.nk-sky #quiz .trans, body.nk-sky #quiz .reaction { color: #7fd8ff; }
+body.nk-sky #quiz .trans, body.nk-sky #quiz .reaction { border-top-color: rgba(127, 216, 255, .5); }
+body.nk-sky #quiz .trans .tl { background: #7fd8ff; color: #000; }
+body.nk-sky #quiz .choice:not(.correct):not(.wrong) { background: #000; border-color: #000; color: #7fd8ff; box-shadow: 5px 5px 0 rgba(127, 216, 255, .35), 0 0 14px rgba(127, 216, 255, .2); }
+body.nk-sky #quiz .choice:not(.correct):not(.wrong) .n { background: #7fd8ff; color: #000; }
 #norikazu.nk-thrust .nk-hand { transform-box: view-box; transform-origin: 104px 118px; animation: nkthrust 1.6s cubic-bezier(.3, .1, .2, 1) 1 forwards; }
 #norikazu.nk-thrust .nk-fire { animation-duration: .5s; filter: drop-shadow(0 0 10px #7fd0ff) drop-shadow(0 0 18px #9f86ff); }
 #norikazu.nk-thrust { position: relative; z-index: 5; } #norikazu.nk-thrust svg { overflow: visible; }
@@ -4990,7 +4998,7 @@ body.has-tabs #tabs { display: flex; }
     $("trans").hidden = true;
     $("reaction").hidden = true;
     $("panel").hidden = true;
-    $("hint").hidden = false;
+    $("hint").hidden = mode === "battle" && !!cfg.ta;   // のりかず戦はヒントなし
     $("hint").textContent = (pv ? "例文を見る" : wordMode ? "選択肢の意味を見る" : "訳を見る") + (mode === "battle" ? "（制限時間 −" + cfg.hint + "秒）" : "");
     $("prompt").textContent = pv === "def" ? "意味を返せ" : pv === "rev" ? "語を返せ" : wordMode ? "貴族の話が指す語を返せ" : (q.suffix === "だね。" ? "貴族の気持ちにあう言葉を返せ" : "黄色い語の意味を返せ");
 
