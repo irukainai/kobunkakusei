@@ -772,7 +772,7 @@ body.has-tabs #tabs { display: flex; }
     </div>
     <h2 class="home-h">ランキング</h2>
     <div class="seg rk-seg" id="rankSeg">
-      <button type="button" data-s="cells" aria-pressed="false">領地</button><button type="button" data-s="rank" aria-pressed="true">位</button><button type="button" data-s="solved" aria-pressed="false">総正解数</button><button type="button" data-s="mastered" aria-pressed="false">習得率</button><button type="button" data-s="ta" aria-pressed="false">のりかず</button>
+      <button type="button" data-s="cells" aria-pressed="false">領地</button><button type="button" data-s="rank" aria-pressed="true">位</button><button type="button" data-s="solved" aria-pressed="false">総正解数</button><button type="button" data-s="mastered" aria-pressed="false">習得率</button><button type="button" data-s="ta" aria-pressed="false">？？？</button>
     </div>
     <p class="rank-note" id="rankNote">読み込み中…</p>
     <ol class="ranklist" id="rankList"></ol>
@@ -1414,8 +1414,8 @@ body.has-tabs #tabs { display: flex; }
       <li><b>⚠ 国の存続</b>　戦争に負けて領地が5マス未満になった国は、ほかの国の配下に入らなければなりません。</li>
       <li><b>🤝 同盟</b>　名前で誘って承諾されると、同じ国になって領地が合流します（8人まで）。</li>
       <li><b>🛡 戦争</b>　リアルタイム戦は早押し。非同期戦は60秒で何問正解できるかの勝負（間違えると20秒減る）。勝つと相手の領地の30%がもらえます。挑まれたら24時間以内に受けないと不戦敗です。</li>
-      <li><b>🏹 狩り</b>　下線部の助動詞の意味と訳を選んで動物を狩り、資金を得ます。動物は助動詞の活用形ごと（未然兎・連用鹿・終止猪・連体象・已然虎・命令龍・総復習モアイ）。</li>
-      <li><b>👑 ランキング</b>　個人は領地・位・総正解数・習得率・のりかずの正解数で、国は領地で競います。</li>
+      <li><b>🏹 狩り</b>　下線部の助動詞の意味と訳を選んで動物を狩り、資金を得ます。動物は助動詞の活用形ごと（未然兎・連用鹿・終止猪・連体象・已然虎・命令龍・？？？）。</li>
+      <li><b>👑 ランキング</b>　個人は領地・位・総正解数・習得率・？？？の正解数で、国は領地で競います。</li>
     </ul>
     <p class="intro-login">ログインすると、記録が残り、ランキングと天下取りに参加できます。</p>
     <div class="intro-btns">
@@ -6306,14 +6306,14 @@ body.has-tabs #tabs { display: flex; }
     if (!dbApi) { note.textContent = "ランキングを読み込めませんでした。通信状態を確かめてください。"; return; }
     var rows = rankBy[rankSort];
     if (!rows) { note.textContent = "読み込み中…"; return; }
-    note.textContent = rows.length ? { cells: "個人の領地（正解10問ごとに1マス＋貴族撃破ボーナス）の大きい順。", rank: "位が高い順。同じなら貴族戦の総正解数、それも同じなら先に着いた方が上。", solved: "総正解数（貴族戦・練習・戦争すべて）の多い順。", mastered: "いま定着している単語（保持率75%以上）の割合が高い順。", ta: "のりかず戦（3分の早解き）の自己ベスト正解数が多い順。挑戦した人だけ載ります。" }[rankSort] : (rankSort === "ta" ? "まだ誰ものりかずに挑んでいません。" : "まだ誰も登録していません。ホームでログインすると載ります。");
+    note.textContent = rows.length ? { cells: "個人の領地（正解10問ごとに1マス＋貴族撃破ボーナス）の大きい順。", rank: "位が高い順。同じなら貴族戦の総正解数、それも同じなら先に着いた方が上。", solved: "総正解数（貴族戦・練習・戦争すべて）の多い順。", mastered: "いま定着している単語（保持率75%以上）の割合が高い順。", ta: "？？？戦（3分の早解き）の自己ベスト正解数が多い順。挑戦した人だけ載ります。" }[rankSort] : (rankSort === "ta" ? "まだ誰も？？？に挑んでいません。" : "まだ誰も登録していません。ホームでログインすると載ります。");
     var big = { cells: function (r) { return (r.cells | 0) + "マス"; }, rank: rowRank, solved: function (r) { return (r.solved | 0) + "問"; }, mastered: masteryPct, ta: function (r) { return (r.ta | 0) + "問"; } }[rankSort];
     rows.forEach(function (r, i) {
       var li = document.createElement("li");
       li.className = "rankrow" + (player && r.id === player.key ? " me" : "");
       [["no", i < 3 ? ["🥇", "🥈", "🥉"][i] : String(i + 1)], ["nm", r.name], ["big", big(r)]].forEach(function (c) { var sp = document.createElement("span"); sp.className = c[0]; sp.textContent = c[1]; li.appendChild(sp); });
       var sub = document.createElement("span"); sub.className = "sub";
-      sub.textContent = "領地 " + (r.cells | 0) + "マス ／ 位 " + rowRank(r) + " ／ 正解 " + (r.solved | 0) + "問 ／ 習得 " + masteryPct(r) + ((r.ta | 0) ? " ／ のりかず " + (r.ta | 0) + "問" : "");
+      sub.textContent = "領地 " + (r.cells | 0) + "マス ／ 位 " + rowRank(r) + " ／ 正解 " + (r.solved | 0) + "問 ／ 習得 " + masteryPct(r) + ((r.ta | 0) ? " ／ ？？？ " + (r.ta | 0) + "問" : "");
       li.appendChild(sub);
       ol.appendChild(li);
     });
