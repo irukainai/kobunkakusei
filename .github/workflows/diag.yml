@@ -1,0 +1,16 @@
+name: Supabase check (read only)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [diag.sql]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run diag.sql (read only)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "set default_transaction_read_only = on" -f diag.sql
