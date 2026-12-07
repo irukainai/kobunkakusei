@@ -22,7 +22,7 @@ print(len(m))
 
 # ---- 差分版：いま変わった部分だけ（全部は20,000字を超えるので、すでに前のSQLを流した人はこちらを貼る） ----
 import re as _re
-names = ['_kb_gold','_kb_castle','kb_buy','kb_war_join','kb_war_submit','_kb_d2','_kb_rb','_kb_bn','_kb_ce','_kb_fz','_kb_au','_kb_lg','_kb_wf','_kb_ex','kb_top','kb_world','kb_me','kb_save','kb_invite','kb_accept','kb_decline','kb_war_declare','kb_link','kb_leave','_kb_nn']
+names = ['kb_land_mask','_kb_gold','_kb_castle','kb_buy','kb_war_join','kb_war_submit','_kb_d2','_kb_rb','_kb_bn','_kb_ce','_kb_fz','_kb_au','_kb_lg','_kb_wf','_kb_ex','kb_top','kb_world','kb_me','kb_save','kb_invite','kb_accept','kb_decline','kb_war_declare','kb_link','kb_leave','_kb_nn']
 chunks = ["alter table kb_players add column if not exists last_seen timestamptz;alter table kb_players add column if not exists ex int not null default 0;alter table kb_players add column if not exists spent int not null default 0;alter table kb_players add column if not exists gift int not null default 0;alter table kb_players add column if not exists gift_gold int not null default 0;"]
 chunks.append(_re.search(r"create table if not exists kb_buildings\(.*?\);", m).group(0))
 chunks.append(_re.search(r"alter table kb_buildings add column if not exists slot int;.*?alter table kb_land add column if not exists isle bigint;", m, _re.S).group(0))

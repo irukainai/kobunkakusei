@@ -116,23 +116,12 @@ create table if not exists public.kb_buildings (
 alter table public.kb_buildings add column if not exists slot int;
 alter table public.kb_buildings add column if not exists ra int;
 alter table public.kb_buildings add column if not exists rb int;
--- 海上鉄道で現れる島（海の空いた所に、あらかじめ12か所を決めておく）。c は島の中心のマス
+-- 海上鉄道で現れる島（本土の東西南北と四隅の沖、8か所）。本土の半分ほどの大きさ
+-- 島 k のマス番号は 23940 + (k-1)*19000 + ly*190 + lx（横190・縦100の区画）。地図では (ox+lx, oy+ly) に描く
 create table if not exists public.kb_isles (id int primary key, c int not null, cells int[] not null);
+alter table public.kb_isles add column if not exists ox int;
+alter table public.kb_isles add column if not exists oy int;
 alter table public.kb_isles enable row level security;
-insert into public.kb_isles(id, c, cells) values
-  (1, 3017, '{2065,2066,2067,2254,2255,2256,2257,2258,2259,2260,2443,2444,2445,2446,2447,2448,2449,2450,2451,2452,2632,2633,2634,2635,2636,2637,2638,2639,2640,2641,2642,2643,2821,2822,2823,2824,2825,2826,2827,2828,2829,2830,2831,2832,2833,3011,3012,3013,3014,3015,3016,3017,3018,3019,3020,3021,3022,3023,3201,3202,3203,3204,3205,3206,3207,3208,3209,3210,3211,3212,3213,3391,3392,3393,3394,3395,3396,3397,3398,3399,3400,3401,3402,3403,3582,3583,3584,3585,3586,3587,3588,3589,3590,3591,3592,3772,3773,3774,3775,3776,3777,3780,3963,3964,3965,3966}'),
-  (2, 2674, '{1724,1908,1909,1910,1911,1912,1913,1914,1915,1916,2098,2099,2100,2101,2102,2103,2104,2105,2106,2107,2108,2288,2289,2290,2291,2292,2293,2294,2295,2296,2297,2298,2299,2478,2479,2480,2481,2482,2483,2484,2485,2486,2487,2488,2489,2490,2669,2670,2671,2672,2673,2674,2675,2676,2677,2678,2679,2680,2859,2860,2861,2862,2863,2864,2865,2866,2867,2868,2869,3050,3051,3052,3053,3054,3055,3056,3057,3058,3059,3241,3242,3243,3244,3245,3246,3247,3248,3432,3433,3434,3435,3436,3437,3438,3623,3624,3625,3626,3627,3628,3815,3816}'),
-  (3, 21646, '{20691,20692,20693,20694,20881,20882,20883,20884,20885,20886,20887,20888,20889,21070,21071,21072,21073,21074,21075,21076,21077,21078,21079,21080,21260,21261,21262,21263,21264,21265,21266,21267,21268,21269,21270,21271,21450,21451,21452,21453,21454,21455,21456,21457,21458,21459,21460,21461,21641,21642,21643,21644,21645,21646,21647,21648,21649,21650,21651,21652,21831,21832,21833,21834,21835,21836,21837,21838,21839,21840,21841,21842,22022,22023,22024,22025,22026,22027,22028,22029,22030,22031,22213,22214,22215,22216,22217,22218,22219,22220,22221,22404,22405,22406,22407,22408,22409,22410,22595,22596,22597,22598,22599,22786,22787,22788}'),
-  (4, 1932, '{981,982,983,984,985,1169,1170,1171,1172,1173,1174,1175,1176,1359,1360,1361,1362,1363,1364,1365,1366,1548,1549,1550,1551,1552,1553,1554,1555,1556,1557,1738,1739,1740,1741,1742,1743,1744,1745,1746,1747,1748,1927,1928,1929,1930,1931,1932,1933,1934,1935,1936,1937,1938,2116,2117,2118,2119,2120,2121,2122,2123,2124,2125,2126,2127,2128,2306,2307,2308,2309,2310,2311,2312,2313,2314,2315,2316,2317,2318,2496,2497,2498,2499,2500,2501,2502,2503,2504,2505,2506,2686,2687,2688,2689,2690,2691,2692,2693,2694,2878,2879,2880,2881,2882}'),
-  (5, 21480, '{20341,20342,20343,20530,20531,20532,20533,20534,20719,20720,20721,20722,20723,20724,20907,20908,20909,20910,20911,20912,20913,20914,20915,21096,21097,21098,21099,21100,21101,21102,21103,21104,21105,21285,21286,21287,21288,21289,21290,21291,21292,21293,21294,21295,21474,21475,21476,21477,21478,21479,21480,21481,21482,21483,21484,21485,21664,21665,21666,21667,21668,21669,21670,21671,21672,21673,21674,21675,21854,21855,21856,21857,21858,21859,21860,21861,21862,21863,21864,21865,22044,22045,22046,22047,22048,22049,22050,22051,22052,22053,22054,22235,22236,22237,22238,22239,22240,22241,22242,22243,22429,22430,22431,22432}'),
-  (6, 17299, '{16352,16535,16536,16537,16538,16539,16540,16541,16542,16543,16544,16724,16725,16726,16727,16728,16729,16730,16731,16732,16733,16734,16913,16914,16915,16916,16917,16918,16919,16920,16921,16922,16923,16924,17103,17104,17105,17106,17107,17108,17109,17110,17111,17112,17113,17114,17292,17293,17294,17295,17296,17297,17298,17299,17300,17301,17302,17303,17304,17305,17483,17484,17485,17486,17487,17488,17489,17490,17491,17492,17493,17494,17495,17673,17674,17675,17676,17677,17678,17679,17680,17681,17682,17683,17684,17865,17866,17867,17868,17869,17870,17871,17872,17873,17874,18057,18058,18059,18060,18061,18062,18063,18248,18249,18250,18251}'),
-  (7, 21876, '{20923,20924,20925,20926,20927,20928,20929,20930,21112,21113,21114,21115,21116,21117,21118,21119,21120,21121,21302,21303,21304,21305,21306,21307,21308,21309,21310,21311,21492,21493,21494,21495,21496,21497,21498,21499,21500,21501,21682,21683,21684,21685,21686,21687,21688,21689,21690,21691,21871,21872,21873,21874,21875,21876,21877,21878,21879,21880,21881,22061,22062,22063,22064,22065,22066,22067,22068,22069,22070,22071,22251,22252,22253,22254,22255,22256,22257,22258,22259,22260,22441,22442,22443,22444,22445,22446,22447,22448,22632,22633,22634,22635,22636,22637,22638,22823,22824,22825,22826,22827,23013,23014,23015,23016,23017,23205}'),
-  (8, 22199, '{21247,21248,21249,21250,21251,21435,21436,21437,21438,21439,21440,21441,21442,21624,21625,21626,21627,21628,21629,21630,21631,21632,21813,21814,21815,21816,21817,21818,21819,21820,21821,21822,21823,22003,22004,22005,22006,22007,22008,22009,22010,22011,22012,22013,22014,22193,22194,22195,22196,22197,22198,22199,22200,22201,22202,22203,22204,22384,22385,22386,22387,22388,22389,22390,22391,22392,22393,22394,22395,22574,22575,22576,22577,22578,22579,22580,22581,22582,22583,22584,22585,22765,22766,22767,22768,22769,22770,22771,22772,22773,22774,22958,22959,22960,22961,22962,22963,22964,23149,23150,23151,23152,23153,23341,23342}'),
-  (9, 5708, '{4945,4946,4947,4948,4949,5134,5135,5136,5137,5138,5139,5140,5324,5325,5326,5327,5328,5329,5330,5331,5332,5514,5515,5516,5517,5518,5519,5520,5521,5522,5523,5704,5705,5706,5707,5708,5709,5710,5711,5712,5713,5714,5894,5895,5896,5897,5898,5899,5900,5901,5902,5903,5904,6084,6085,6086,6087,6088,6089,6090,6091,6092,6093,6274,6275,6276,6277,6278,6279,6280,6281,6282,6469,6470,6471}'),
-  (10, 22271, '{21130,21131,21319,21320,21321,21322,21508,21509,21510,21511,21512,21698,21699,21700,21701,21702,21703,21887,21888,21889,21890,21891,21892,21893,21894,22077,22078,22079,22080,22081,22082,22083,22084,22085,22268,22269,22270,22271,22272,22273,22274,22275,22458,22459,22460,22461,22462,22463,22464,22465,22648,22649,22650,22651,22652,22653,22654,22655,22838,22839,22840,22841,22842,22843,22844,22845,23028,23029,23030,23031,23032,23033,23034,23219,23220,23221}'),
-  (11, 1512, '{751,752,753,940,941,942,943,944,945,1129,1130,1131,1132,1133,1134,1135,1136,1319,1320,1321,1322,1323,1324,1325,1326,1509,1510,1511,1512,1513,1514,1515,1699,1700,1701,1702,1703,1704,1705,1889,1890,1891,1892,1893,1894,2079,2080,2081,2082,2083,2084,2269,2270,2271,2272,2273}'),
-  (12, 3982, '{3220,3221,3222,3409,3410,3411,3412,3413,3599,3600,3601,3602,3603,3604,3789,3790,3791,3792,3793,3794,3795,3979,3980,3981,3982,3983,3984,3985,3986,4168,4169,4170,4171,4172,4173,4174,4175,4176,4359,4360,4361,4362,4363,4364,4365,4366,4551,4552,4553,4554,4555}')
-on conflict (id) do nothing;
 alter table public.kb_land add column if not exists isle bigint;   -- 海上鉄道で現れた島なら、その鉄道（建物）の番号
 
 -- ---------- 内部の道具（外からは呼べない） ----------
@@ -384,7 +373,7 @@ $$;
 create or replace function public.kb_land_mask() returns text
 language sql stable as $$
   select string_agg((l.i is not null)::int::text, '' order by g.i)
-    from generate_series(0, 23939) g(i) left join kb_land l on l.i = g.i;
+    from generate_series(0, greatest(23939, (select max(i) from kb_land))) g(i) left join kb_land l on l.i = g.i;
 $$;
 
 create or replace function public.kb_world() returns jsonb
@@ -397,10 +386,9 @@ language sql stable as $$
       ) order by n.id) from kb_nations n), '[]'::jsonb),
     'cells', coalesce((select jsonb_agg(jsonb_build_array(c.i, c.nation_id)) from kb_cells c), '[]'::jsonb),
     -- 建物：[国, 持ち主の名前, 種類, 建ててからの秒数, 番号]
-    'bld', coalesce((select jsonb_agg(jsonb_build_array(q.nation_id, q.name, b.kind, extract(epoch from now() - b.built_at)::int, b.id, b.ra, b.rb) order by b.id)
+    'bld', coalesce((select jsonb_agg(jsonb_build_array(q.nation_id, q.name, b.kind, extract(epoch from now() - b.built_at)::int, b.id, b.ra, b.rb, b.slot) order by b.id)
              from kb_buildings b join kb_players q on q.id = b.owner where q.nation_id is not null), '[]'::jsonb),
-    'isle', coalesce((select jsonb_agg(l.i order by l.i) from kb_land l where l.isle is not null), '[]'::jsonb),
-    'lm', (select count(*) from kb_land where i >= 0 and i < 23940),
+    'lm', (select count(*) from kb_land where i >= 0),
     -- 最近の戦争（すべての国。ログに出す）
     'wars', coalesce((select jsonb_agg(jsonb_build_object('id', w.id, 'att_nation', w.att_nation, 'def_nation', w.def_nation, 'att_name', w.att_name, 'def_name', w.def_name,
         'mode', w.mode, 'status', w.status, 'winner', w.winner, 'loot', w.loot, 'pb', w.pb,
@@ -611,7 +599,7 @@ end $$;
 -- ---------- ショップ：建物を買う。領地200マスにつき1つまで ----------
 create or replace function public.kb_buy(p_id text, p_ph text, p_kind text) returns jsonb
 language plpgsql as $$
-declare p kb_players; cost int; have int; nid bigint; bid bigint; sl int; sc int; v_ra int; v_rb int;
+declare p kb_players; cost int; have int; nid bigint; bid bigint; sl int; sx int; sy int; v_ra int; v_rb int;
 begin
   p := _kb_auth(p_id, p_ph);
   select * into p from kb_players where id = p.id for update;
@@ -623,11 +611,14 @@ begin
   if _kb_gold(p) < cost then return '{"err":"gold"}'; end if;
   if p_kind = 'rail' then
     -- 空いている島のうち、自国にいちばん近いもの
-    select s.id, s.c into sl, sc from kb_isles s where not exists (select 1 from kb_buildings b where b.slot = s.id)
-     order by (select min((c.i / 190 - s.c / 190)^2 + (c.i % 190 - s.c % 190)^2) from kb_cells c where c.nation_id = nid), s.id limit 1;
+    -- 空いている島のうち、自国（本土の領地）にいちばん近いもの。距離は地図の上での位置で測る
+    select s.id, s.ox, s.oy into sl, sx, sy from kb_isles s where not exists (select 1 from kb_buildings b where b.slot = s.id)
+     order by (select min((c.i / 190 - (s.oy + 50))^2 + (c.i % 190 - (s.ox + 95))^2) from kb_cells c where c.nation_id = nid and c.i < 23940), s.id limit 1;
     if sl is null then return '{"err":"sea"}'; end if;
-    select c.i into v_ra from kb_cells c where c.nation_id = nid order by (c.i / 190 - sc / 190)^2 + (c.i % 190 - sc % 190)^2, c.i limit 1;
-    select x into v_rb from kb_isles s, unnest(s.cells) x where s.id = sl order by (x / 190 - v_ra / 190)^2 + (x % 190 - v_ra % 190)^2, x limit 1;
+    select c.i into v_ra from kb_cells c where c.nation_id = nid and c.i < 23940 order by (c.i / 190 - (sy + 50))^2 + (c.i % 190 - (sx + 95))^2, c.i limit 1;
+    if v_ra is null then return '{"err":"bad"}'; end if;
+    select x into v_rb from kb_isles s, unnest(s.cells) x where s.id = sl
+     order by (sy + (x - 23940 - (sl - 1) * 19000) / 190 - v_ra / 190)^2 + (sx + (x - 23940 - (sl - 1) * 19000) % 190 - v_ra % 190)^2, x limit 1;
     insert into kb_buildings(owner, kind, slot, ra, rb) values (p.id, p_kind, sl, v_ra, v_rb) returning id into bid;
     insert into kb_land(i, isle) select x, bid from kb_isles s, unnest(s.cells) x where s.id = sl
       on conflict (i) do update set isle = excluded.isle;
@@ -676,5 +667,27 @@ begin
     update public.kb_players set gift = gift + 450, gift_gold = gift_gold + 1200 where name = 'ベラコキョ' returning nation_id into n;
     if n is not null then perform public._kb_rebalance(n); end if;
     insert into public.kb_meta values ('gift-berakokyo-1');
+  end if;
+end $$;
+
+-- ---------- 島を作り直す（一度だけ）：大きな8つの島を、本土から離れた沖に置く ----------
+do $$
+begin
+  if not exists (select 1 from public.kb_meta where k = 'isles2') then
+    delete from public.kb_cells where i in (select i from public.kb_land where isle is not null);
+    delete from public.kb_land where isle is not null;
+    update public.kb_players q set spent = q.spent - 1200 * (select count(*) from public.kb_buildings b where b.owner = q.id and b.kind = 'rail')
+     where exists (select 1 from public.kb_buildings b where b.owner = q.id and b.kind = 'rail');   -- 作り直す前の海上鉄道は代金を返す
+    delete from public.kb_buildings where kind = 'rail';
+    delete from public.kb_isles;
+    insert into public.kb_isles(id, c, ox, oy, cells)
+    select v.k, 0, v.ox, v.oy, array(
+      select 23940 + (v.k - 1) * 19000 + ly * 190 + lx from generate_series(0, 189) lx, generate_series(0, 99) ly
+       where sqrt(power((lx - 95) / 64.0, 2) + power((ly - 50) / 36.0, 2))
+             < 1 + 0.12 * sin(3 * atan2((ly - 50) / 36.0, (lx - 95) / 64.0) + v.k * 1.7) + 0.07 * sin(5 * atan2((ly - 50) / 36.0, (lx - 95) / 64.0) + v.k * 2.3)
+                 + 0.04 * sin(7 * atan2((ly - 50) / 36.0, (lx - 95) / 64.0) + v.k * 0.9) + 0.03 * sin(lx * 0.31 + v.k) * cos(ly * 0.27)
+       order by 1)
+    from (values (1, 215, 13), (2, -215, 13), (3, 0, 160), (4, 0, -134), (5, 215, 160), (6, -215, 160), (7, 215, -134), (8, -215, -134)) v(k, ox, oy);
+    insert into public.kb_meta values ('isles2');
   end if;
 end $$;

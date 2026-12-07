@@ -486,6 +486,9 @@ h1 span { color: var(--purple); }
 .acc-in b { font-family: var(--f-display); font-weight: 400; font-size: 1.2rem; color: var(--purple); }
 .sync { font-size: .8rem; }
 .ranklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ta-rank { margin: 18px 0 6px; }
+.ta-rank .ranklist { margin: 8px 0 0; }
+.ta-gap { list-style: none; text-align: center; font-weight: 900; color: var(--ink); opacity: .6; }
 .rankrow { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto auto; align-items: center; gap: 10px; background: var(--paper); border: 3px solid var(--ink); padding: 8px 12px; font-variant-numeric: tabular-nums; }
 .rankrow.me { background: var(--gold); color: var(--on-gold); box-shadow: 4px 4px 0 var(--ink); }
 .rankrow .no { font-family: var(--f-display); font-size: 1.2rem; text-align: center; }
@@ -1370,6 +1373,11 @@ body.has-tabs #tabs { display: flex; }
       <p class="rank-name" id="rankName"></p>
       <p class="rank-score" id="rankScore"></p>
       <p class="rank-msg" id="rankMsg"></p>
+    </div>
+    <div class="ta-rank" id="taRank" hidden>
+      <h2 class="review-h">のりかず戦ランキング</h2>
+      <p class="acc-note" id="taRankNote"></p>
+      <ol class="ranklist" id="taRankList"></ol>
     </div>
     <h2 class="review-h">間違えた単語</h2>
     <div id="reviewBox"></div>
@@ -3961,7 +3969,7 @@ body.has-tabs #tabs { display: flex; }
   }
   function coastOf(cells) {
     if (!landMask) return [];
-    function land(j) { return j >= 0 && j < MAP_W * MAP_H && landMask.charAt(j) === "1"; }
+    function land(j) { return isLand(j); }
     return cells.filter(function (i) { var x = i % MAP_W; return (x < MAP_W - 1 && !land(i + 1)) || (x > 0 && !land(i - 1)) || !land(i + MAP_W) || !land(i - MAP_W); });
   }
   function myCells() { var n = myNationId(); return world && n ? world.cells.filter(function (c) { return c[1] === n; }).map(function (c) { return c[0]; }) : []; }
@@ -4035,7 +4043,8 @@ body.has-tabs #tabs { display: flex; }
     var rg = regions(), byN = {}, used = {}, out = [], coastN = {}, isleSet = {};
     (world.isle || []).forEach(function (i) { isleSet[i] = 1; });
     world.cells.forEach(function (c) { (byN[c[1]] = byN[c[1]] || []).push(c[0]); });
-    function land(j) { return j >= 0 && j < MAP_W * MAP_H && landMask.charAt(j) === "1"; }
+    function land(j) { return isLand(j); }
+    var WB = worldBox();
     world.bld.forEach(function (b) {
       var nid = b[0], cl = byN[nid] || []; if (!cl.length) return;
       var L = rg && rg.list[nid], k = L ? L.names.indexOf(b[1]) : -1;
@@ -4048,29 +4057,29 @@ body.has-tabs #tabs { display: flex; }
         var rp = { i: b[5], rb: b[6], kind: "rail", age: b[3], id: b[4], t0: world._t || Date.now(), dx: 0, dy: 0 };
         // 島のマス（線路の着くマスからつながる島のマス）の中心にヤシの木
         var seen = {}, qq = [b[6]], px = 0, py = 0, pc = 0; seen[b[6]] = 1;
-        while (qq.length) { var c0 = qq.pop(); px += c0 % MAP_W; py += (c0 / MAP_W) | 0; pc++;
-          [1, -1, MAP_W, -MAP_W].forEach(function (d) { var c1 = c0 + d; if (!seen[c1] && isleSet[c1] && (d === MAP_W || d === -MAP_W || ((c1 / MAP_W) | 0) === ((c0 / MAP_W) | 0))) { seen[c1] = 1; qq.push(c1); } }); }
+        while (qq.length) { var c0 = qq.pop(); px += cellX(c0); py += cellY(c0); pc++;
+          [1, -1, MAP_W, -MAP_W].forEach(function (d) { var c1 = c0 + d; if (!seen[c1] && c1 >= ISLE_BASE && land(c1) && (d === MAP_W || d === -MAP_W || ((c1 / MAP_W) | 0) === ((c0 / MAP_W) | 0))) { seen[c1] = 1; qq.push(c1); } }); }
         if (pc) rp.palm = [px / pc, py / pc];
         out.push(rp); return;
       }
       if (kind === "port") { var co = coastOf(cand); if (!co.length) co = coastOf(cl); if (!co.length) return; cand = co; }
-      var sx = 0, sy = 0; cand.forEach(function (i) { sx += i % MAP_W; sy += (i / MAP_W) | 0; }); sx /= cand.length; sy /= cand.length;
+      var sx = 0, sy = 0; cand.forEach(function (i) { sx += cellX(i); sy += cellY(i); }); sx /= cand.length; sy /= cand.length;
       var best = -1, bd = 1e9;
       cand.forEach(function (i) {
-        var x = i % MAP_W, y = (i / MAP_W) | 0, d = (x - sx) * (x - sx) + (y - sy) * (y - sy) + ((b[4] * 7919 + i * 31) % 97) * 0.01;
-        for (var u in used) { var ux = u % MAP_W, uy = (u / MAP_W) | 0; if (Math.abs(ux - x) < 13 && Math.abs(uy - y) < 13) d += 3000 - 10 * (Math.abs(ux - x) + Math.abs(uy - y)); }
+        var x = cellX(i), y = cellY(i), d = (x - sx) * (x - sx) + (y - sy) * (y - sy) + ((b[4] * 7919 + i * 31) % 97) * 0.01;
+        for (var u in used) { var ux = cellX(+u), uy = cellY(+u); if (Math.abs(ux - x) < 13 && Math.abs(uy - y) < 13) d += 3000 - 10 * (Math.abs(ux - x) + Math.abs(uy - y)); }
         if (d < bd) { bd = d; best = i; }
       });
       if (best < 0) return;
       used[best] = 1;
       var p = { i: best, kind: kind, age: b[3], id: b[4], t0: world._t || Date.now(), dx: 0, dy: 0 };
       if (kind === "port") {
-        var bx = best % MAP_W, by = (best / MAP_W) | 0, bestRun = -1;
+        var bx = cellX(best), by = cellY(best), bestRun = -1;
         for (var a = 0; a < 16; a++) {
           var ux = Math.cos(a * Math.PI / 8), uy = Math.sin(a * Math.PI / 8), run = 0;
           for (var st = 1; st <= 26; st++) {
             var qx = Math.round(bx + ux * st), qy = Math.round(by + uy * st);
-            if (qx < 1 || qx >= MAP_W - 1 || qy < 1 || qy >= MAP_H - 1 || land(qy * MAP_W + qx)) { if (st > 2) break; else continue; }
+            if (qx < WB.x + 1 || qx >= WB.x + WB.w - 1 || qy < WB.y + 1 || qy >= WB.y + WB.h - 1 || land(cellAt(qx, qy))) { if (st > 2) break; else continue; }
             run = st;
           }
           if (run > bestRun) { bestRun = run; p.dx = ux; p.dy = uy; }
@@ -4131,7 +4140,7 @@ body.has-tabs #tabs { display: flex; }
   }
   // 5分（300秒）で1周：港を出て航路に乗り（1割）、島を一周して（8割）、港へ戻る（1割）
   function shipPos(p, age) {
-    var R = seaRoute(), cx = (p.i % MAP_W) * CELL + CELL / 2, cy = ((p.i / MAP_W) | 0) * CELL + CELL / 2;
+    var R = seaRoute(), cx = cellX(p.i) * CELL + CELL / 2, cy = cellY(p.i) * CELL + CELL / 2;
     var hx = cx + p.dx * 18, hy = cy + p.dy * 18;
     if (!R) return [hx, hy, p.dx];
     if (p.j0 == null) { var bd = 1e18; R.P.forEach(function (q, k) { var d = (q[0] - hx) * (q[0] - hx) + (q[1] - hy) * (q[1] - hy); if (d < bd) { bd = d; p.j0 = k; } }); }
@@ -4143,7 +4152,7 @@ body.has-tabs #tabs { display: flex; }
   }
   // 気球：のりばから飛び立ち、国から大陸の中ほどへ向かう大きな楕円を一周して戻る（5分）
   function balloonPos(p, age) {
-    var R = seaRoute(), bx = (p.i % MAP_W) * CELL + CELL / 2, by = ((p.i / MAP_W) | 0) * CELL + CELL / 2;
+    var R = seaRoute(), bx = cellX(p.i) * CELL + CELL / 2, by = cellY(p.i) * CELL + CELL / 2;
     var cx = R ? R.cx * CELL + CELL / 2 : MAP_W * CELL / 2, cy = R ? R.cy * CELL + CELL / 2 : MAP_H * CELL / 2;
     var ux = cx - bx, uy = cy - by, d = Math.hypot(ux, uy);
     if (d < 1) { ux = 1; uy = 0; d = 1; }
@@ -4155,22 +4164,22 @@ body.has-tabs #tabs { display: flex; }
     return [x, y, h, ux * Math.sin(th) * A + uy * Math.cos(th) * Bm];
   }
   function trainPos(p, age) {
-    var ax = (p.i % MAP_W) * CELL + CELL / 2, ay = ((p.i / MAP_W) | 0) * CELL + CELL / 2, bx = (p.rb % MAP_W) * CELL + CELL / 2, by = ((p.rb / MAP_W) | 0) * CELL + CELL / 2;
+    var ax = cellX(p.i) * CELL + CELL / 2, ay = cellY(p.i) * CELL + CELL / 2, bx = cellX(p.rb) * CELL + CELL / 2, by = cellY(p.rb) * CELL + CELL / 2;
     var T = 90, ph = (age % T) / T, f, dir;
     function ease(t) { return t * t * (3 - 2 * t); }
     if (ph < 0.1) { f = 0; dir = 1; } else if (ph < 0.5) { f = ease((ph - 0.1) / 0.4); dir = 1; } else if (ph < 0.6) { f = 1; dir = -1; } else { f = 1 - ease((ph - 0.6) / 0.4); dir = -1; }
     return [ax + (bx - ax) * f, ay + (by - ay) * f, Math.atan2(by - ay, bx - ax), dir];
   }
   function drawRails(g, ps) {
-    function land(j) { return landMask.charAt(j) === "1"; }
+    function land(j) { return isLand(j); }
     ps.forEach(function (p) { if (p.kind !== "rail") return;
-      var ax = (p.i % MAP_W) * CELL + CELL / 2, ay = ((p.i / MAP_W) | 0) * CELL + CELL / 2, bx = (p.rb % MAP_W) * CELL + CELL / 2, by = ((p.rb / MAP_W) | 0) * CELL + CELL / 2;
+      var ax = cellX(p.i) * CELL + CELL / 2, ay = cellY(p.i) * CELL + CELL / 2, bx = cellX(p.rb) * CELL + CELL / 2, by = cellY(p.rb) * CELL + CELL / 2;
       var len = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / len, ny = (bx - ax) / len, n = Math.ceil(len / 2);
       // 海の上は橋（橋脚つき）
       g.lineCap = "butt";
       for (var k = 0; k < n; k++) {
         var t0 = k / n, t1 = (k + 1) / n, mx = ax + (bx - ax) * (t0 + t1) / 2, my = ay + (by - ay) * (t0 + t1) / 2;
-        var j = Math.floor(my / CELL) * MAP_W + Math.floor(mx / CELL);
+        var j = cellAt(Math.floor(mx / CELL), Math.floor(my / CELL));
         if (!land(j)) {
           g.strokeStyle = "#7c7466"; g.lineWidth = 8; g.beginPath(); g.moveTo(ax + (bx - ax) * t0, ay + (by - ay) * t0); g.lineTo(ax + (bx - ax) * t1, ay + (by - ay) * t1); g.stroke();
           if (k % 4 === 0) { g.fillStyle = "#5c5448"; g.fillRect(mx - 1.5 + nx * 3, my - 1.5 + ny * 3, 3, 3); g.fillRect(mx - 1.5 - nx * 3, my - 1.5 - ny * 3, 3, 3); }
@@ -4190,13 +4199,15 @@ body.has-tabs #tabs { display: flex; }
       var im = BLD_IMG[k]; if (!im || !im.complete || !im.naturalWidth) return;
       g.save(); g.translate(x, y); if (rot) g.rotate(rot); if (flip) g.scale(-1, 1); g.drawImage(im, -w / 2, -w / 2, w, w); g.restore();
     }
-    var now = Date.now(), W = MAP_W * CELL, H = MAP_H * CELL;
+    var now = Date.now(), WB = worldBox(), X0 = WB.x * CELL, Y0 = WB.y * CELL, W = X0 + WB.w * CELL, H = Y0 + WB.h * CELL;
     drawRails(g, ps);
     ps.forEach(function (p) {
-      if (p.kind === "rail" && p.palm) put("palm", p.palm[0] * CELL + CELL / 2, p.palm[1] * CELL - 4 * LZ, 30 * LZ, p.id % 2 === 1);
+      if (p.kind === "rail" && p.palm) [[0, 0, 1], [-14, 6, .8], [12, 9, .9], [5, -10, .75]].forEach(function (o, q) {
+        put("palm", (p.palm[0] + o[0]) * CELL + CELL / 2, (p.palm[1] + o[1]) * CELL - 4 * LZ, 34 * LZ * o[2], (p.id + q) % 2 === 1);
+      });
     });
     ps.forEach(function (p) {
-      var cx = (p.i % MAP_W) * CELL + CELL / 2, cy = ((p.i / MAP_W) | 0) * CELL + CELL / 2;
+      var cx = cellX(p.i) * CELL + CELL / 2, cy = cellY(p.i) * CELL + CELL / 2;
       if (p.kind === "port") put("port", cx, cy - 10 * LZ, 54 * LZ, p.dx < 0);
       else if (p.kind === "castle") put("castle", cx, cy - 18 * LZ, 64 * LZ, false);
       else if (p.kind === "balloonport") put("balloonport", cx, cy - 14 * LZ, 56 * LZ, false);
@@ -4213,13 +4224,13 @@ body.has-tabs #tabs { display: flex; }
         g.restore();
       } else if (p.kind === "port") {
         var sp = shipPos(p, age), bob = Math.sin(now / 420 + p.i) * 1.6 * LZ;
-        var sx = Math.max(24 * LZ, Math.min(W - 24 * LZ, sp[0])), sy = Math.max(26 * LZ, Math.min(H - 22 * LZ, sp[1] - 8 * LZ + bob));
+        var sx = Math.max(X0 + 24 * LZ, Math.min(W - 24 * LZ, sp[0])), sy = Math.max(Y0 + 26 * LZ, Math.min(H - 22 * LZ, sp[1] - 8 * LZ + bob));
         put("ship", sx, sy, 50 * LZ, sp[2] < 0);
       } else if (p.kind === "balloonport") {
         var bp = balloonPos(p, age), alt = (10 + 34 * bp[2]) * LZ, sway = Math.sin(now / 900 + p.i) * 2 * LZ;
-        var gx = Math.max(10, Math.min(W - 10, bp[0])), gy = Math.max(10, Math.min(H - 10, bp[1]));
+        var gx = Math.max(X0 + 10, Math.min(W - 10, bp[0])), gy = Math.max(Y0 + 10, Math.min(H - 10, bp[1]));
         g.fillStyle = "rgba(0,0,0," + (0.12 + 0.1 * (1 - bp[2])) + ")"; g.beginPath(); g.ellipse(gx, gy, 9 * LZ, 3.2 * LZ, 0, 0, 6.3); g.fill();
-        var yy = Math.max(26 * LZ, gy - 12 * LZ - alt + sway);
+        var yy = Math.max(Y0 + 26 * LZ, gy - 12 * LZ - alt + sway);
         put("balloon", gx, yy, 52 * LZ, false);
       }
     });
@@ -4754,8 +4765,35 @@ body.has-tabs #tabs { display: flex; }
     else { idx++; render(); window.scrollTo(0, 0); }
   }
 
+  // のりかず戦のあと：自己ベストを保存してから、のりかず戦ランキング（上位10人＋自分）を出す
+  async function showTaRank() {
+    var box = $("taRank"), ol = $("taRankList"), note = $("taRankNote");
+    box.hidden = false; ol.innerHTML = ""; note.textContent = "ランキングを読み込み中…";
+    if (!dbApi) { note.textContent = "ランキングを読み込めませんでした。通信状態を確かめてください。"; return; }
+    try {
+      if (player) {
+        clearTimeout(syncTimer);
+        for (var w = 0; pushing && w < 50; w++) await new Promise(function (r) { setTimeout(r, 150); });   // 保存中なら終わるのを待つ
+        await pushPlayer();
+      }
+      var rows = await rpc("kb_top", { p_limit: 50, p_sort: "ta" });
+      if (!Array.isArray(rows)) throw new Error("bad");
+      rankBy.ta = rows;
+      var me = player ? rows.findIndex(function (r) { return r.id === player.key; }) : -1;
+      function row(r, i) {
+        var li = document.createElement("li"); li.className = "rankrow" + (i === me ? " me" : "");
+        [["no", i < 3 ? ["🥇", "🥈", "🥉"][i] : String(i + 1)], ["nm", r.name], ["big", (r.ta | 0) + "問"]].forEach(function (c) { var sp = document.createElement("span"); sp.className = c[0]; sp.textContent = c[1]; li.appendChild(sp); });
+        ol.appendChild(li);
+      }
+      rows.slice(0, 10).forEach(row);
+      if (me >= 10) { var gap = document.createElement("li"); gap.className = "ta-gap"; gap.textContent = "⋮"; ol.appendChild(gap); row(rows[me], me); }
+      note.textContent = !rows.length ? "まだ誰も載っていません。" : !player ? "ログインすると、あなたの記録もランキングに載ります。"
+        : me >= 0 ? "あなたは " + (me + 1) + " 位（自己ベスト " + (rows[me].ta | 0) + " 問）。" : !taBest ? "1問以上正解すると、ランキングに載ります。" : "あなたの記録は、上位50人に入っていません。";
+    } catch (e) { note.textContent = "ランキングを読み込めませんでした。"; }
+  }
   function showResult() {
     stopTimer();
+    $("taRank").hidden = true;
     var total = order.length;
     var card = $("rankCard");
     if (mode === "battle" && cfg.ta) {
@@ -4766,6 +4804,7 @@ body.has-tabs #tabs { display: flex; }
       $("rankName").textContent = score + " 問正解";
       $("rankScore").textContent = "3分（＋正解ごとに" + TA_GAIN + "秒）で " + (idx + 1) + " 問に挑戦";
       $("rankMsg").textContent = (newBest ? "自己ベスト更新！" : "自己ベストは " + taBest + " 問。") + "「" + pick(["おつかれさま。また遊ぼう。", "いい勝負だったね。", "次はもっといけるよ。"]) + "」";
+      showTaRank();
     } else if (mode === "battle" && dead && (cfg.noDemote || stageIdx > rank)) {
       card.className = "rank-card dead";
       $("rankLabel").textContent = dispName(cfg, stageIdx) + "との戦い　沙汰";
@@ -4993,6 +5032,35 @@ body.has-tabs #tabs { display: flex; }
 
   /* ---------- 天下取り：地図・同盟・戦争 ---------- */
   var MAP_W = 190, MAP_H = 126, CELL = 4, WAR_NQ = 10, WAR_MS = 12000, TA_MS = 60000, TA_PEN = 20000;
+
+  // 海上鉄道の島：マス番号は 23940 + (k-1)*19000 + ly*190 + lx。地図の上では本土の沖 (ox+lx, oy+ly) に描く
+  var ISLE_BASE = 23940, ISLE_SZ = 19000, ISLE_ROWS = 100,
+      ISLE_POS = [null, [215, 13], [-215, 13], [0, 160], [0, -134], [215, 160], [-215, 160], [215, -134], [-215, -134]];
+  function cellX(i) { if (i < ISLE_BASE) return i % MAP_W; var k = ((i - ISLE_BASE) / ISLE_SZ | 0) + 1, r = (i - ISLE_BASE) % ISLE_SZ; return (ISLE_POS[k] || [0, 0])[0] + r % MAP_W; }
+  function cellY(i) { if (i < ISLE_BASE) return (i / MAP_W) | 0; var k = ((i - ISLE_BASE) / ISLE_SZ | 0) + 1, r = (i - ISLE_BASE) % ISLE_SZ; return (ISLE_POS[k] || [0, 0])[1] + ((r / MAP_W) | 0); }
+  function cellAt(x, y) {
+    if (x >= 0 && x < MAP_W && y >= 0 && y < MAP_H) return y * MAP_W + x;
+    for (var k = 1; k < ISLE_POS.length; k++) {
+      var lx = x - ISLE_POS[k][0], ly = y - ISLE_POS[k][1];
+      if (lx >= 0 && lx < MAP_W && ly >= 0 && ly < ISLE_ROWS) { var j = ISLE_BASE + (k - 1) * ISLE_SZ + ly * MAP_W + lx; return landMask && j < landMask.length ? j : -1; }
+    }
+    return -1;
+  }
+  function isLand(j) { return j >= 0 && landMask && j < landMask.length && landMask.charAt(j) === "1"; }
+  // 地図に描く範囲（マス）：本土と、いまある島をすべて含む
+  var wbCache = null, wbMask = null;
+  function worldBox() {
+    if (wbMask === landMask && wbCache) return wbCache;
+    var b = [0, 0, MAP_W, MAP_H], any = false;
+    for (var k = 1; landMask && k < ISLE_POS.length; k++) {
+      var s0 = ISLE_BASE + (k - 1) * ISLE_SZ; if (s0 >= landMask.length) break;
+      var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (var j = s0; j < Math.min(landMask.length, s0 + ISLE_SZ); j++) if (landMask.charAt(j) === "1") { var x = cellX(j), y = cellY(j); if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+      if (x1 < x0) continue;
+      any = true; b[0] = Math.min(b[0], x0 - 12); b[1] = Math.min(b[1], y0 - 12); b[2] = Math.max(b[2], x1 + 13); b[3] = Math.max(b[3], y1 + 13);
+    }
+    wbCache = { x: b[0], y: b[1], w: b[2] - b[0], h: b[3] - b[1], isles: any }; wbMask = landMask; return wbCache;
+  }
   var landN = 0, tapMem = null, landMask = null, world = null, meInfo = null, selNation = null, ownArr = [], warCtx = null, worldMsgT = 0;
   function hueOf(id) { return (id * 137) % 360; }
   function nationColor(id, l) { return "hsl(" + hueOf(id) + ",65%," + (l || 56) + "%)"; }
@@ -5151,7 +5219,7 @@ body.has-tabs #tabs { display: flex; }
   function regions() {
     if (!world) return null;
     if (world._reg) return world._reg;
-    var byN = {}, reg = { arr: new Int16Array(MAP_W * MAP_H).fill(-1), list: {} };
+    var byN = {}, reg = { arr: new Int16Array(Math.max(MAP_W * MAP_H, landMask ? landMask.length : 0)).fill(-1), list: {} };
     world.cells.forEach(function (c) { (byN[c[1]] = byN[c[1]] || []).push(c[0]); });
     world.nations.forEach(function (n) {
       var cl = byN[n.id] || [], ms = (n.members || []).slice().sort(function (a, b) { return (b.c || 0) - (a.c || 0) || (memName(a) < memName(b) ? -1 : 1); });
@@ -5159,10 +5227,10 @@ body.has-tabs #tabs { display: flex; }
       var total = cl.length, sum = ms.reduce(function (a, m) { return a + (m.c || 0); }, 0), cnt = ms.map(function (m) { return sum ? total * (m.c || 0) / sum : total / ms.length; });
       var fl = cnt.map(Math.floor), left = total - fl.reduce(function (a, b) { return a + b; }, 0);
       cnt.map(function (v, k) { return [v - fl[k], k]; }).sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; }).forEach(function (o) { if (left > 0) { fl[o[1]]++; left--; } });
-      var cx = (n.cap != null ? n.cap % MAP_W : cl[0] % MAP_W), cy = (n.cap != null ? (n.cap / MAP_W) | 0 : (cl[0] / MAP_W) | 0);
+      var c0 = n.cap != null ? n.cap : cl[0], cx = cellX(c0), cy = cellY(c0);
       var ord = cl.slice().sort(function (a, b) {
         if (a === n.cap) return -1; if (b === n.cap) return 1;
-        var aa = Math.atan2((a / MAP_W | 0) - cy, a % MAP_W - cx), ab = Math.atan2((b / MAP_W | 0) - cy, b % MAP_W - cx);
+        var aa = Math.atan2(cellY(a) - cy, cellX(a) - cx), ab = Math.atan2(cellY(b) - cy, cellX(b) - cx);
         return aa - ab || a - b;
       });
       var k = 0, used = 0, out = [];
@@ -5173,57 +5241,69 @@ body.has-tabs #tabs { display: flex; }
     world._reg = reg; return reg;
   }
   // 地図：土地と国境は高解像度の下絵に描いておき、表示のたびに拡大・移動して貼る
-  var mapView = { z: 1, x: 0, y: 0 }, baseCv = document.createElement("canvas"), baseKey = "", BASE_S = 3;
+  var mapView = { z: 1, x: 0, y: 0, box: "" }, baseCv = document.createElement("canvas"), baseKey = "", BASE_S = 3;
   function buildBase(mine) {
-    var N = MAP_W * MAP_H, i, x, y;
-    baseCv.width = MAP_W * CELL * BASE_S; baseCv.height = MAP_H * CELL * BASE_S;
-    var g = baseCv.getContext("2d"); g.setTransform(BASE_S, 0, 0, BASE_S, 0, 0); g.clearRect(0, 0, MAP_W * CELL, MAP_H * CELL);
+    var N = landMask.length, i, x, y, WB = worldBox();
+    BASE_S = Math.min(3, 4096 / (Math.max(WB.w, WB.h) * CELL));
+    baseCv.width = Math.ceil(WB.w * CELL * BASE_S); baseCv.height = Math.ceil(WB.h * CELL * BASE_S);
+    var g = baseCv.getContext("2d"); g.setTransform(BASE_S, 0, 0, BASE_S, -WB.x * CELL * BASE_S, -WB.y * CELL * BASE_S);
+    g.clearRect(WB.x * CELL, WB.y * CELL, WB.w * CELL, WB.h * CELL);
     ownArr = new Array(N).fill(0);
     if (world) world.cells.forEach(function (c) { ownArr[c[0]] = c[1]; });
     var rg = regions(), memArr = rg ? rg.arr : null;
     function land(j) { return j >= 0 && j < N && landMask.charAt(j) === "1"; }
     for (i = 0; i < N; i++) {
-      if (!land(i)) continue;
-      x = i % MAP_W; y = (i / MAP_W) | 0;
+      if (landMask.charCodeAt(i) !== 49) continue;
+      x = cellX(i); y = cellY(i);
       var hot = tapMem && ownArr[i] === tapMem.nid && memArr && memArr[i] === tapMem.k;
       g.fillStyle = ownArr[i] ? nationColor(ownArr[i], (ownArr[i] === mine ? 48 : 60) + (hot ? 14 : 0)) : "#E8DDB5";
-      g.fillRect(x * CELL, y * CELL, CELL, CELL);
+      g.fillRect(x * CELL, y * CELL, CELL + .2, CELL + .2);
     }
-    function edge(x1, y1, x2, y2, col, w) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+    // 境界線は種類ごとにまとめて描く（マスが多いので）
+    var paths = {};
+    function edge(x1, y1, x2, y2, col, w) { var k = col + "|" + w; (paths[k] = paths[k] || []).push(x1, y1, x2, y2); }
     for (i = 0; i < N; i++) {
-      if (!land(i)) continue;
-      x = i % MAP_W; y = (i / MAP_W) | 0;
-      var px = x * CELL, py = y * CELL;
-      var nb = [[x < MAP_W - 1 ? i + 1 : -1, px + CELL, py, px + CELL, py + CELL], [i + MAP_W, px, py + CELL, px + CELL, py + CELL],
-                [x > 0 ? i - 1 : -1, px, py, px, py + CELL], [i - MAP_W, px, py, px + CELL, py]];
-      nb.forEach(function (n) {
+      if (landMask.charCodeAt(i) !== 49) continue;
+      var lx = i % MAP_W, px = cellX(i) * CELL, py = cellY(i) * CELL;
+      var nb = [[lx < MAP_W - 1 ? i + 1 : -1, px + CELL, py, px + CELL, py + CELL], [i + MAP_W, px, py + CELL, px + CELL, py + CELL],
+                [lx > 0 ? i - 1 : -1, px, py, px, py + CELL], [i - MAP_W, px, py, px + CELL, py]];
+      for (var q = 0; q < 4; q++) {
+        var n = nb[q];
         if (!land(n[0])) edge(n[1], n[2], n[3], n[4], "rgba(70,50,20,.65)", .8);
         else if (ownArr[n[0]] !== ownArr[i]) {
           var sel = selNation && (ownArr[i] === selNation || ownArr[n[0]] === selNation);
           edge(n[1], n[2], n[3], n[4], sel ? "#F2B705" : "rgba(30,15,50,.55)", sel ? 2 : 1);
         } else if (ownArr[i] && memArr && memArr[n[0]] !== memArr[i]) edge(n[1], n[2], n[3], n[4], "rgba(255,255,255,.9)", 1.1);   // 同じ国のなかの、メンバーごとの境界
-      });
+      }
     }
+    ["rgba(70,50,20,.65)|0.8", "rgba(30,15,50,.55)|1", "rgba(255,255,255,.9)|1.1", "#F2B705|2"].forEach(function (k) {
+      var a = paths[k]; if (!a) return; var sp = k.split("|");
+      g.strokeStyle = sp[0]; g.lineWidth = +sp[1]; g.beginPath();
+      for (var t = 0; t < a.length; t += 4) { g.moveTo(a[t], a[t + 1]); g.lineTo(a[t + 2], a[t + 3]); }
+      g.stroke();
+    });
   }
 
   function drawMap() {
-    var cv = $("mapCv"), g = cv.getContext("2d"), W = MAP_W * CELL, H = MAP_H * CELL;
+    var cv = $("mapCv"), g = cv.getContext("2d");
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#9CC9E8"; g.fillRect(0, 0, cv.width, cv.height);
     if (!landMask) return;
+    var WB = worldBox();
     var mine = myNationId(), rg = regions();
     var key = (world ? world._t : 0) + "|" + selNation + "|" + (tapMem ? tapMem.nid + ":" + tapMem.k : "") + "|" + mine + "|" + landMask.length;
     if (key !== baseKey) { buildBase(mine); baseKey = key; }
-    var V = mapView, LZ = 1 / Math.sqrt(V.z);
-    g.setTransform(V.z, 0, 0, V.z, -V.x * V.z, -V.y * V.z);
-    g.drawImage(baseCv, 0, 0, W, H);
+    mapClamp();
+    var V = mapView, S = mapScale(), LZ = 1 / Math.sqrt(S);
+    g.setTransform(S, 0, 0, S, -V.x * S, -V.y * S);
+    g.drawImage(baseCv, WB.x * CELL, WB.y * CELL, WB.w * CELL, WB.h * CELL);
     if (world) {
       var sx = {}, sy = {}, cn = {};
-      world.cells.forEach(function (c) { var n = c[1]; sx[n] = (sx[n] || 0) + c[0] % MAP_W; sy[n] = (sy[n] || 0) + ((c[0] / MAP_W) | 0); cn[n] = (cn[n] || 0) + 1; });
+      world.cells.forEach(function (c) { var n = c[1]; sx[n] = (sx[n] || 0) + cellX(c[0]); sy[n] = (sy[n] || 0) + cellY(c[0]); cn[n] = (cn[n] || 0) + 1; });
       drawBuildings(g, LZ * Math.min(1, 0.62 + (V.z - 1) * 0.19));   // いちばん縮小したときは小さめ、拡大するにつれて元の大きさへ
       g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
       world.nations.forEach(function (n) {
         if (n.cap != null) {
-          var cx = (n.cap % MAP_W) * CELL + CELL / 2, cy = ((n.cap / MAP_W) | 0) * CELL + CELL / 2;
+          var cx = cellX(n.cap) * CELL + CELL / 2, cy = cellY(n.cap) * CELL + CELL / 2;
           g.beginPath(); g.arc(cx, cy, 3.4 * LZ, 0, 6.3); g.fillStyle = "#fff"; g.fill(); g.strokeStyle = "#1B1030"; g.lineWidth = 1.2 * LZ; g.stroke();
         }
         if ((cn[n.id] || 0) >= 20) {
@@ -5236,7 +5316,7 @@ body.has-tabs #tabs { display: flex; }
       });
       // メンバーごとの領域の名前
       var mx = {}, my = {}, mc = {};
-      if (rg) world.cells.forEach(function (c) { var k = c[1] + ":" + rg.arr[c[0]]; mx[k] = (mx[k] || 0) + c[0] % MAP_W; my[k] = (my[k] || 0) + ((c[0] / MAP_W) | 0); mc[k] = (mc[k] || 0) + 1; });
+      if (rg) world.cells.forEach(function (c) { var k = c[1] + ":" + rg.arr[c[0]]; mx[k] = (mx[k] || 0) + cellX(c[0]); my[k] = (my[k] || 0) + cellY(c[0]); mc[k] = (mc[k] || 0) + 1; });
       g.font = "bold " + (9 * LZ).toFixed(1) + "px sans-serif";
       world.nations.forEach(function (n) {
         var L = rg && rg.list[n.id]; if (!L || L.names.length < 2) return;
@@ -5410,18 +5490,28 @@ body.has-tabs #tabs { display: flex; }
     selNation = null; show("world"); renderWorld(); refreshWorld();
   });
   $("worldBack").addEventListener("click", function () { renderHome(); show("home"); });
-  // 地図の拡大・移動（ボタン・ホイール・ピンチ・ドラッグ）
-  var mapMoved = false;
+  // 地図の拡大・移動（ボタン・ホイール・ピンチ・ドラッグ）。z=1 で地図全体（本土と島）がちょうど収まる
+  var mapMoved = false, MAP_CW = MAP_W * CELL, MAP_CH = MAP_H * CELL;
+  function mapFit() { var WB = worldBox(); return Math.min(MAP_CW / (WB.w * CELL), MAP_CH / (WB.h * CELL)); }
+  function mapScale() { return mapFit() * mapView.z; }
+  function mapZmax() { return 6 / mapFit(); }
+  function mapClamp() {
+    var V = mapView, WB = worldBox(), key = WB.x + "," + WB.y + "," + WB.w + "," + WB.h;
+    if (V.box !== key) { V.box = key; V.z = 1; }
+    V.z = Math.max(1, Math.min(mapZmax(), V.z));
+    var S = mapScale(), vw = MAP_CW / S, vh = MAP_CH / S, x0 = WB.x * CELL, y0 = WB.y * CELL, ww = WB.w * CELL, wh = WB.h * CELL;
+    V.x = vw >= ww ? x0 - (vw - ww) / 2 : Math.max(x0, Math.min(x0 + ww - vw, V.x));
+    V.y = vh >= wh ? y0 - (vh - wh) / 2 : Math.max(y0, Math.min(y0 + wh - vh, V.y));
+  }
   (function () {
-    var cv = $("mapCv"), W = MAP_W * CELL, H = MAP_H * CELL, pts = {}, drag = null, pinch = null, ZMAX = 6;
+    var cv = $("mapCv"), W = MAP_CW, H = MAP_CH, pts = {}, drag = null, pinch = null;
     function clamp() {
-      var V = mapView; V.z = Math.max(1, Math.min(ZMAX, V.z));
-      V.x = Math.max(0, Math.min(W - W / V.z, V.x)); V.y = Math.max(0, Math.min(H - H / V.z, V.y));
+      var V = mapView; if (landMask) mapClamp();
       cv.style.touchAction = V.z > 1.001 ? "none" : "pan-y"; cv.classList.toggle("zoomed", V.z > 1.001);
-      $("mapZoomOut").disabled = V.z <= 1.001; $("mapZoomIn").disabled = V.z >= ZMAX - .001; $("mapZoomReset").hidden = V.z <= 1.001;
+      $("mapZoomOut").disabled = V.z <= 1.001; $("mapZoomIn").disabled = landMask && V.z >= mapZmax() - .001; $("mapZoomReset").hidden = V.z <= 1.001;
     }
     function local(cx, cy) { var r = cv.getBoundingClientRect(); return [(cx - r.left) / r.width * W, (cy - r.top) / r.height * H]; }
-    function zoomAt(f, sx, sy) { var V = mapView, mx = V.x + sx / V.z, my = V.y + sy / V.z; V.z *= f; clamp(); V.x = mx - sx / V.z; V.y = my - sy / V.z; clamp(); drawMap(); }
+    function zoomAt(f, sx, sy) { if (!landMask) return; var V = mapView, S = mapScale(), mx = V.x + sx / S, my = V.y + sy / S; V.z *= f; clamp(); S = mapScale(); V.x = mx - sx / S; V.y = my - sy / S; clamp(); drawMap(); }
     $("mapZoomIn").addEventListener("click", function () { zoomAt(1.6, W / 2, H / 2); });
     $("mapZoomOut").addEventListener("click", function () { zoomAt(1 / 1.6, W / 2, H / 2); });
     $("mapZoomReset").addEventListener("click", function () { mapView.z = 1; clamp(); drawMap(); });
@@ -5429,7 +5519,7 @@ body.has-tabs #tabs { display: flex; }
     function ids() { return Object.keys(pts); }
     function startPinch() {
       var k = ids(), a = pts[k[0]], b = pts[k[1]], V = mapView, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z: V.z, mx: V.x + mid[0] / V.z, my: V.y + mid[1] / V.z }; drag = null;
+      pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z: V.z, mx: V.x + mid[0] / mapScale(), my: V.y + mid[1] / mapScale() }; drag = null;
     }
     function startDrag() { var k = ids(); if (k.length !== 1) { drag = null; return; } var a = pts[k[0]]; drag = { x: a[0], y: a[1], vx: mapView.x, vy: mapView.y }; }
     cv.addEventListener("pointerdown", function (e) {
@@ -5443,12 +5533,12 @@ body.has-tabs #tabs { display: flex; }
       if (k.length >= 2 && pinch) {
         var a = pts[k[0]], b = pts[k[1]], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
         V.z = pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d; clamp();
-        V.x = pinch.mx - mid[0] / V.z; V.y = pinch.my - mid[1] / V.z; clamp(); mapMoved = true; drawMap();
+        V.x = pinch.mx - mid[0] / mapScale(); V.y = pinch.my - mid[1] / mapScale(); clamp(); mapMoved = true; drawMap();
       } else if (drag && V.z > 1.001) {
         var p = pts[k[0]], dx = p[0] - drag.x, dy = p[1] - drag.y;
         if (!mapMoved && Math.abs(dx) + Math.abs(dy) < 8) return;
         if (!mapMoved) { mapMoved = true; try { cv.setPointerCapture(e.pointerId); } catch (er) {} }
-        V.x = drag.vx - dx / V.z; V.y = drag.vy - dy / V.z; clamp(); drawMap();
+        V.x = drag.vx - dx / mapScale(); V.y = drag.vy - dy / mapScale(); clamp(); drawMap();
       }
     });
     function up(e) { delete pts[e.pointerId]; pinch = null; if (ids().length === 1) startDrag(); else if (!ids().length) drag = null; }
@@ -5457,10 +5547,11 @@ body.has-tabs #tabs { display: flex; }
   })();
   $("mapCv").addEventListener("click", function (e) {
     if (mapMoved) { mapMoved = false; return; }
-    var r = $("mapCv").getBoundingClientRect(), V = mapView;
-    var x = Math.floor((V.x + (e.clientX - r.left) / r.width * MAP_W * CELL / V.z) / CELL), y = Math.floor((V.y + (e.clientY - r.top) / r.height * MAP_H * CELL / V.z) / CELL);
-    if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return;
-    var o = ownArr[y * MAP_W + x] || 0, rg = regions(), q = rg ? rg.arr[y * MAP_W + x] : -1;
+    if (!landMask) return;
+    var r = $("mapCv").getBoundingClientRect(), V = mapView, S = mapScale();
+    var x = Math.floor((V.x + (e.clientX - r.left) / r.width * MAP_CW / S) / CELL), y = Math.floor((V.y + (e.clientY - r.top) / r.height * MAP_CH / S) / CELL);
+    var ci = cellAt(x, y); if (ci < 0) return;
+    var o = ownArr[ci] || 0, rg = regions(), q = rg ? rg.arr[ci] : -1;
     selNation = o || null; tapMem = o && q >= 0 ? { nid: o, k: q } : null; renderMapInfo(); drawMap();
   });
 
