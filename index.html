@@ -5460,6 +5460,51 @@ body.has-tabs #tabs { display: flex; }
   }
 
   /* 国のなかの「誰の領域か」：各メンバーの持ち分（マス）に応じて、首都のまわりを扇形に分ける */
+  /* 国のなかをメンバーごとに分ける：各メンバーの「種」から、少しずつ同時に広げる（取り分の少ない人から先に1マス）。
+     距離にゆらぎを足すので、境界は県境のように曲がりくねり、直線にならない */
+  function splitNation(n, cl, fl) {
+    var K = fl.length, own = {}, arr = {}, cnt = fl.map(function () { return 0; });
+    cl.forEach(function (i) { own[i] = 1; });
+    if (K <= 1) { cl.forEach(function (i) { arr[i] = 0; }); cnt[0] = cl.length; return { arr: arr, cnt: cnt }; }
+    function blk(i) { return i < ISLE_BASE ? 0 : 1 + Math.floor((i - ISLE_BASE) / ISLE_SZ); }
+    function nb(i) { var o = [], r = Math.floor(i / MAP_W); [i - MAP_W, i + MAP_W].forEach(function (j) { if (own[j] && blk(j) === blk(i)) o.push(j); }); [i - 1, i + 1].forEach(function (j) { if (own[j] && Math.floor(j / MAP_W) === r) o.push(j); }); return o; }
+    function hs(x, y) { var h = Math.sin(x * 127.1 + y * 311.7 + n.id * 17.13) * 43758.5453; return h - Math.floor(h); }
+    function vn(x, y) { var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+      var a = hs(ix, iy), b = hs(ix + 1, iy), c = hs(ix, iy + 1), d = hs(ix + 1, iy + 1); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
+    // 座標そのものをゆがめる（ドメインワープ）。境界線が大きくうねり、細かくもゆれる
+    function wp(i) { var x = cellX(i), y = cellY(i);
+      return [x + 16 * (vn(x / 11, y / 11 + 5) - .5) + 6 * (vn(x / 4 + 40, y / 4) - .5), y + 16 * (vn(x / 11 + 13, y / 11) - .5) + 6 * (vn(x / 4, y / 4 + 70) - .5)]; }
+    // 種：リーダーは首都、ほかは、すでに選んだ種からいちばん遠いマス（取り分の多い人から）
+    var seeds = [], c0 = n.cap != null && own[n.cap] ? n.cap : cl[0];
+    seeds.push(c0);
+    for (var k = 1; k < K; k++) {
+      var best = -1, bd = -1;
+      cl.forEach(function (i) { var md = 1e18, x = cellX(i), y = cellY(i); seeds.forEach(function (sd) { var dx = cellX(sd) - x, dy = cellY(sd) - y, d = dx * dx + dy * dy; if (d < md) md = d; }); if (md > bd) { bd = md; best = i; } });
+      seeds.push(best);
+    }
+    // 各メンバーの候補マスの山（コストの小さい順）
+    var heaps = seeds.map(function () { return []; });
+    function push(h, c, i) { h.push([c, i]); var j = h.length - 1; while (j > 0) { var p = (j - 1) >> 1; if (h[p][0] <= h[j][0]) break; var t = h[p]; h[p] = h[j]; h[j] = t; j = p; } }
+    function pop(h) { var top = h[0], last = h.pop(); if (h.length) { h[0] = last; var j = 0; for (;;) { var l = 2 * j + 1, r = l + 1, m = j; if (l < h.length && h[l][0] < h[m][0]) m = l; if (r < h.length && h[r][0] < h[m][0]) m = r; if (m === j) break; var t = h[m]; h[m] = h[j]; h[j] = t; j = m; } } return top; }
+    var sw = seeds.map(wp);
+    function cost(k, i) { var p = wp(i), dx = p[0] - sw[k][0], dy = p[1] - sw[k][1]; return Math.sqrt(dx * dx + dy * dy); }
+    seeds.forEach(function (sd, k) { push(heaps[k], 0, sd); });
+    var left = cl.length;
+    while (left > 0) {
+      var pick = -1, pr = 1e18;
+      for (k = 0; k < K; k++) { if (!heaps[k].length || cnt[k] >= fl[k]) continue; var r = cnt[k] / Math.max(1, fl[k]); if (r < pr) { pr = r; pick = k; } }
+      if (pick < 0) break;
+      var it = pop(heaps[pick]), i = it[1];
+      if (arr[i] != null) continue;
+      arr[i] = pick; cnt[pick]++; left--;
+      nb(i).forEach(function (j) { if (arr[j] == null) push(heaps[pick], cost(pick, j), j); });
+    }
+    // 取り分どおりに広げきれなかった残りは、となりのメンバーにつける
+    var q = cl.filter(function (i) { return arr[i] != null; }), qi = 0;
+    while (qi < q.length && left > 0) { var u = q[qi++]; nb(u).forEach(function (j) { if (arr[j] == null) { arr[j] = arr[u]; cnt[arr[u]]++; left--; q.push(j); } }); }
+    cl.forEach(function (i) { if (arr[i] == null) { arr[i] = 0; cnt[0]++; } });
+    return { arr: arr, cnt: cnt };
+  }
   function regions() {
     if (!world) return null;
     if (world._reg) return world._reg;
@@ -5471,15 +5516,9 @@ body.has-tabs #tabs { display: flex; }
       var total = cl.length, sum = ms.reduce(function (a, m) { return a + (m.c || 0); }, 0), cnt = ms.map(function (m) { return sum ? total * (m.c || 0) / sum : total / ms.length; });
       var fl = cnt.map(Math.floor), left = total - fl.reduce(function (a, b) { return a + b; }, 0);
       cnt.map(function (v, k) { return [v - fl[k], k]; }).sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; }).forEach(function (o) { if (left > 0) { fl[o[1]]++; left--; } });
-      var c0 = n.cap != null ? n.cap : cl[0], cx = cellX(c0), cy = cellY(c0);
-      var ord = cl.slice().sort(function (a, b) {
-        if (a === n.cap) return -1; if (b === n.cap) return 1;
-        var aa = Math.atan2(cellY(a) - cy, cellX(a) - cx), ab = Math.atan2(cellY(b) - cy, cellX(b) - cx);
-        return aa - ab || a - b;
-      });
-      var k = 0, used = 0, out = [];
-      ord.forEach(function (i, j) { while (k < ms.length - 1 && j >= used + fl[k]) { used += fl[k]; k++; } reg.arr[i] = k; });
-      ms.forEach(function (m, q) { out.push({ name: memName(m), n: fl[q], lead: q === 0 }); });
+      var got = splitNation(n, cl, fl), out = [];
+      cl.forEach(function (i) { reg.arr[i] = got.arr[i]; });
+      ms.forEach(function (m, q) { out.push({ name: memName(m), n: got.cnt[q], lead: q === 0 }); });
       reg.list[n.id] = { names: ms.map(memName), info: out };
     });
     world._reg = reg; return reg;

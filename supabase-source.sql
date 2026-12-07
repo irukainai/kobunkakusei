@@ -212,7 +212,38 @@ begin
       exit when k = 0;
       cur := cur + k;
     end loop;
+    perform _kb_unswallow(n);
   end if;
+end $$;
+
+-- 国 n が広がって、となりの国を囲んでしまったら（空き地に接しておらず、陸のとなりが n だけ）、その国を空いた土地へ引っ越させる
+create or replace function public._kb_unswallow(n bigint) returns void
+language plpgsql as $$
+declare m bigint; c int; nm text;
+begin
+  for m in
+    select distinct o.nation_id from kb_cells a cross join (values (-190), (190), (-1), (1)) d(d)
+      join kb_cells o on o.i = a.i + d.d
+     where a.nation_id = n and a.i < 23940 and o.nation_id <> n and (d.d in (-190, 190) or (a.i + d.d) / 190 = a.i / 190)
+  loop
+    if not exists (
+      select 1 from kb_cells x cross join (values (-190), (190), (-1), (1)) d(d)
+        join kb_land l on l.i = x.i + d.d
+        left join kb_cells y on y.i = l.i
+       where x.nation_id = m and x.i < 23940 and l.i >= 0 and l.i < 23940 and (d.d in (-190, 190) or (x.i + d.d) / 190 = x.i / 190)
+         and (y.i is null or y.nation_id not in (n, m))) then
+      -- 空いた陸地のうち、ほかの国からいちばん離れたところ
+      select f.i into c from (select l.i from kb_land l where l.i >= 0 and l.i < 23940 and l.isle is null
+                                 and not exists (select 1 from kb_cells z where z.i = l.i) order by random() limit 300) f
+       order by (select min((f.i / 190 - z.i / 190)^2 + (f.i % 190 - z.i % 190)^2) from kb_cells z where z.i < 23940) desc nulls first limit 1;
+      if c is null then continue; end if;
+      delete from kb_cells where nation_id = m and i < 23940;
+      insert into kb_cells(i, nation_id) values (c, m);
+      update kb_nations set cap = c where id = m returning name into nm;
+      perform _kb_lg(m, null, null, 't', '🏕 ' || coalesce(nm, '国') || 'は、まわりの国に囲まれたため、新しい土地へ移りました');
+      perform _kb_rebalance(m);
+    end if;
+  end loop;
 end $$;
 
 -- 新しい国を作る（首都は、ほかの首都から遠い空きマス）
@@ -778,5 +809,15 @@ begin
   if not exists (select 1 from public.kb_meta where k = 'gift-all-450-1') then
     update public.kb_players set gift_gold = gift_gold + 450;
     insert into public.kb_meta values ('gift-all-450-1');
+  end if;
+end $$;
+
+-- ---------- いま囲まれている国を、一度だけ空いた土地へ移す ----------
+do $$
+declare n bigint;
+begin
+  if not exists (select 1 from public.kb_meta where k = 'unswallow-1') then
+    for n in select id from public.kb_nations order by id loop perform public._kb_unswallow(n); end loop;
+    insert into public.kb_meta values ('unswallow-1');
   end if;
 end $$;
