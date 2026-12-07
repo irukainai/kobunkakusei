@@ -168,7 +168,6 @@ h1 span { color: var(--purple); }
 .hp-sent u { text-decoration: none; border-bottom: 3px solid var(--ng); font-weight: 900; padding: 0 1px; }
 .hp-sent .src { display: block; text-align: right; font-size: .76rem; font-weight: 400; opacity: .75; }
 .hp-say { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: clamp(1rem, 4.4vw, 1.2rem); line-height: 1.5; }
-.hp-life { margin: 4px 0 0; font-size: .9rem; font-weight: 900; min-height: 1.2em; }
 .hp-step { display: inline-block; margin-right: 8px; padding: 0 8px; background: var(--ink); color: var(--bg); font-size: .75rem; letter-spacing: .08em; }
 .hp-res .meaning { font-size: 1rem; }
 #jdExp { color: var(--ink); font-weight: 400; line-height: 1.8; border: 3px solid var(--ink); padding: 10px 12px; margin-bottom: 12px; }
@@ -1138,7 +1137,7 @@ body.has-tabs #tabs { display: flex; }
     <div class="topbar"><button class="back" id="huntBack" type="button">← ホーム</button></div>
     <h2 class="home-h">狩り　<small>下線部の助動詞の意味と訳を選び、動物の体力を0にすると資金が手に入る</small></h2>
     <p class="hunt-gold" id="huntGold"></p>
-    <p class="acc-note">正解で動物に1撃。3回間違えると逃げられる（資金はもらえない）。途中でやめても位や資金は減らない。</p>
+    <p class="acc-note">意味と訳の両方が合えば獲物に1撃。間違えると獲物の気性に応じて副交感神経が減り、0になると心が乱れて獲物に逃げられる（資金はもらえない）。正解を重ねると COMBO で副交感神経が戻る。途中でやめても位や資金は減らない。</p>
     <div class="hunt-list" id="huntList"></div>
   </section>
 
@@ -1153,7 +1152,11 @@ body.has-tabs #tabs { display: flex; }
     <div class="moodbox">
       <div class="moodlabel"><span>獲物の体力</span><span id="hpNum"></span></div>
       <div class="gauge low" id="hpGauge" role="meter" aria-label="獲物の体力"><i id="hpFill"></i></div>
-      <p class="hp-life" id="hpLife"></p>
+    </div>
+    <div class="moodbox">
+      <div class="moodlabel"><span>あなたの副交感神経</span><span id="nvNum"></span></div>
+      <div class="gauge" id="nvGauge" role="meter" aria-label="あなたの副交感神経" aria-valuemin="0"><i id="nvFill"></i></div>
+      <p class="combo" id="nvCombo"></p>
     </div>
     <div class="stage">
       <div class="noble" id="hpFig" data-mood="n"><span id="hpArt"></span><span class="nameplate" id="hpPlate"></span></div>
@@ -3583,7 +3586,7 @@ body.has-tabs #tabs { display: flex; }
     $("jdSent").innerHTML = esc(q.s).replace(/\[([^\]]+)\]/, "<u>$1</u>") + '<span class="src">' + esc(q.src === "作例" ? "（作例）" : "『" + q.src + "』より") + '</span>';
     jdOrd1 = jdShuffle([0, 1, 2, 3]); jdOrd2 = jdShuffle([0, 1, 2, 3]); jdAns1 = -1;
     jdChoices($("jdQ1"), "① 下線部の助動詞の意味は？", q.m, jdOrd1, function (o) { jdAns1 = o; jdStep2(); });
-    $("jdQ2").hidden = true; $("jdQ2").innerHTML = "";
+    $("jdQ1").hidden = false; $("jdQ2").hidden = true; $("jdQ2").innerHTML = "";
     $("jdExp").textContent = ""; $("jdNext").hidden = true;
   }
   function jdChoices(box, title, arr, ord, done) {
@@ -3592,7 +3595,7 @@ body.has-tabs #tabs { display: flex; }
       var b = document.createElement("button"); b.type = "button"; b.className = "ch"; b.textContent = arr[o]; b.dataset.o = o;
       b.addEventListener("click", function () {
         if (box.dataset.done) return; box.dataset.done = "1";
-        box.querySelectorAll(".ch").forEach(function (x) { x.disabled = true; if (+x.dataset.o === 0) x.classList.add("ok"); else if (+x.dataset.o === o) x.classList.add("ng"); });
+        box.querySelectorAll(".ch").forEach(function (x) { x.disabled = true; if (+x.dataset.o === o) x.classList.add("sel"); });
         done(o);
       });
       box.appendChild(b);
@@ -3601,11 +3604,14 @@ body.has-tabs #tabs { display: flex; }
   }
   function jdStep2() {
     var q = JD[jdSet[jdPos]], b2 = $("jdQ2");
-    b2.hidden = false;
+    $("jdQ1").hidden = true; b2.hidden = false;
     jdChoices(b2, "② この文の訳として正しいものは？", q.t, jdOrd2, function (o) { jdFinish(o === 0); });
     b2.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
+  function jdReveal(box, o) { box.querySelectorAll(".ch").forEach(function (x) { x.classList.remove("sel"); if (+x.dataset.o === 0) x.classList.add("ok"); else if (+x.dataset.o === o) x.classList.add("ng"); }); }
   function jdFinish(ok2) {
+    jdReveal($("jdQ1"), jdAns1); jdReveal($("jdQ2"), ok2 ? 0 : +($("jdQ2").querySelector(".ch.sel") || { dataset: { o: -1 } }).dataset.o);
+    $("jdQ1").hidden = false;
     var id = jdSet[jdPos], q = JD[id], ok = jdAns1 === 0 && ok2;
     if (ok) jdScore++;
     jdRecord(id, ok);
@@ -3623,36 +3629,36 @@ body.has-tabs #tabs { display: flex; }
   }
   /* 狩り：下線部の助動詞の活用形ごとに動物がいる。正解で1撃、体力0で資金。3回ミスで逃げられる */
   var HUNT = [
-    { k: "未然兎", f: "未然", hp: 3, gold: 10,
+    { k: "未然兎", f: "未然", hp: 3, gold: 10, temper: "臆病", penalty: 14,
       start: "ぴょん！ 未然形の助動詞で、わたしを捕まえられるかな？",
       ok: ["いたたっ、ぴょん！", "耳がじんじんするぴょん…", "やるぴょんね！"], ng: ["はずれだぴょーん！", "ぴょんぴょん、こっちだよ！", "まだまだだぴょん！"],
       dead: "参りましたぴょん…", flee: "ぴょーん、さよなら！" },
-    { k: "連用鹿", f: "連用", hp: 4, gold: 20,
+    { k: "連用鹿", f: "連用", hp: 4, gold: 20, temper: "用心深い", penalty: 16,
       start: "シカと見よ、わが角を！ 連用形の助動詞で来い。",
       ok: ["シカたない、今のは見事だ…", "角に響いた…！", "うぬ、シカと効いた…"], ng: ["シカと考えよ！ はずれだ！", "わが角にはかすりもせぬ！", "もう一度シカと読むがよい！"],
       dead: "シカたない、降参だ…", flee: "では、森へ帰るとしよう！" },
-    { k: "終止猪", f: "終止", hp: 5, gold: 30,
+    { k: "終止猪", f: "終止", hp: 5, gold: 30, temper: "荒々しい", penalty: 19,
       start: "ブヒッ！ 終止形の助動詞で、まっすぐ突っ込むぞ！",
       ok: ["ブギャッ！ 効いた！", "まっすぐ来たな、ブヒ…", "鼻が痛いブヒ！"], ng: ["ブヒヒ！ 外れだ！", "猪突猛進、止まらんぞ！", "ブヒッ、甘い甘い！"],
       dead: "ブヒ…まいった…", flee: "猪突猛進、さらばだブヒ！" },
-    { k: "連体象", f: "連体", hp: 6, gold: 50,
+    { k: "連体象", f: "連体", hp: 6, gold: 50, temper: "威圧的", penalty: 22,
       start: "パオーン。連体形の助動詞じゃ。わしの体力はでかいぞ。",
       ok: ["パオッ！ 鼻に響いた…", "なかなかやるのう、パオン。", "ぐらりときたわい…"], ng: ["パオーン！ 外れじゃ！", "わしは忘れんぞ、その間違い。", "鼻で笑ってやろう、パオン。"],
       dead: "パオ…見事じゃ…", flee: "パオーン、ではさらば。" },
-    { k: "已然虎", f: "已然", hp: 6, gold: 80,
+    { k: "已然虎", f: "已然", hp: 6, gold: 80, temper: "獰猛", penalty: 26,
       start: "ガルル…已然形の助動詞を見抜けるか？",
       ok: ["ガウッ！ やるな…", "ぐるる…効いたぞ。", "この縞に傷をつけるとは…"], ng: ["ガオー！ 甘いわ！", "その程度か、ガルル！", "牙を研いで出直せ！"],
       dead: "ガル…見事だ…", flee: "ガオー！ 出直してこい！" },
-    { k: "命令龍", f: "命令", hp: 6, gold: 150,
+    { k: "命令龍", f: "命令", hp: 6, gold: 150, temper: "恐ろしい", penalty: 32,
       start: "我は命令龍。命令形の助動詞を見極めよ。",
       ok: ["グオォッ！ 鱗が…！", "人の子にしては、やる…", "我が逆鱗に触れたな…！"], ng: ["ハハハ、愚かなり！", "命じる。出直してまいれ！", "その程度では、我は倒せぬ。"],
       dead: "見事なり…汝を認めよう…", flee: "去れ、人の子よ！" },
-    { k: "総復習モアイ", f: "*", hp: 10, gold: 300,
+    { k: "総復習モアイ", f: "*", hp: 10, gold: 300, temper: "不気味", penalty: 24,
       start: "……モアイ。すべての活用形で、来い。",
       ok: ["……ピシッ（ひびが入った）", "……モ、モアイ……", "……効いたモアイ。"], ng: ["……ハズレモアイ。", "……じーっ（見ている）", "……まだまだモアイ。"],
       dead: "……ゴゴゴ……（崩れ落ちた）", flee: "……モアイ（いつの間にか消えていた）" }
   ];
-  var HUNT_LIVES = 3, HUNT_KEY = "kobun-hunt", hunt = { gold: 0, kills: {} };
+  var NERVE_MAX = MOOD_MAX, HUNT_KEY = "kobun-hunt", hunt = { gold: 0, kills: {} };
   try { var _hu = JSON.parse(localStorage.getItem(HUNT_KEY) || "null"); if (_hu && typeof _hu === "object") hunt = { gold: Math.max(0, _hu.gold | 0), kills: _hu.kills && typeof _hu.kills === "object" ? _hu.kills : {} }; } catch (e) {}
   function saveHunt() { try { localStorage.setItem(HUNT_KEY, JSON.stringify(hunt)); } catch (e) {} queueSync(); }
   function mergeHunt(x) {
@@ -3670,7 +3676,7 @@ body.has-tabs #tabs { display: flex; }
       var b = document.createElement("button"); b.type = "button"; b.className = "mode";
       b.innerHTML = '<span class="sc-row"><span class="sc-pic"></span><span class="sc-body">' +
         '<span class="big">第' + (i + 1) + 'の獲物　' + esc(h.k) + '</span>' +
-        '<span class="sub">' + (h.f === "*" ? "すべての活用形の助動詞" : "下線部が" + h.f + "形の助動詞") + "（" + huntPool(h).length + "問）　体力 " + h.hp + "　3回ミスで逃げられる</span>" +
+        '<span class="sub">' + (h.f === "*" ? "すべての活用形の助動詞" : "下線部が" + h.f + "形の助動詞") + "（" + huntPool(h).length + "問）　気性：" + esc(h.temper) + "　体力 " + h.hp + "　1ミス 副交感神経 −" + h.penalty + "</span>" +
         '<span class="state">' + (hunt.kills[h.k] ? "狩った数 " + hunt.kills[h.k] + "（何度でも狩れます）" : "まだ狩っていない") + '</span>' +
         '<span class="gain">狩ると資金 +' + h.gold + ' 両</span></span></span>';
       var fig = document.createElement("span"); fig.className = "noble"; fig.setAttribute("data-mood", hunt.kills[h.k] ? "w" : "n"); fig.style.animation = "none";
@@ -3680,26 +3686,29 @@ body.has-tabs #tabs { display: flex; }
     });
     $("huntSub").textContent = "助動詞で動物を狩って資金を得る（所持 " + hunt.gold + " 両）";
   }
-  var huntCur = null, huntHp = 0, huntLife = 0, hpSet = [], hpPos = 0, hpStep = 0, hpAns1 = -1, hpHist = [];
+  var huntCur = null, huntHp = 0, nerve = 0, nvCombo = 0, hpSet = [], hpPos = 0, hpStep = 0, hpAns1 = -1, hpHist = [];
   function huntStart(i) {
-    var h = HUNT[i], pool = huntPool(h), need = h.hp + HUNT_LIVES - 1, set = [];
-    while (set.length < need) set = set.concat(jdShuffle(pool));
-    huntCur = h; huntHp = h.hp; huntLife = HUNT_LIVES; hpSet = set.slice(0, need); hpPos = 0; hpHist = [];
+    var h = HUNT[i];
+    huntCur = h; huntHp = h.hp; nerve = NERVE_MAX; nvCombo = 0; hpSet = jdShuffle(huntPool(h)); hpPos = 0; hpHist = [];
     $("hpArt").innerHTML = ""; $("hpArt").appendChild(animalSvg(h.k));
     $("hpPlate").textContent = h.k;
-    $("hpLine").textContent = "狩り　第" + (i + 1) + "の獲物　" + h.k + "　（" + (h.f === "*" ? "すべての活用形" : "下線部が" + h.f + "形") + "の助動詞）";
+    $("hpLine").textContent = "対 " + h.k + "（気性：" + h.temper + "）　" + (h.f === "*" ? "すべての活用形" : "下線部が" + h.f + "形") + "の助動詞　1ミス −" + h.penalty;
     show("huntplay"); hpShow(h.start);
   }
   function hpMood(m) { var f = $("hpFig"); f.setAttribute("data-mood", "n"); void f.offsetWidth; f.setAttribute("data-mood", m); }
   function hpHud() {
     $("hpNum").textContent = huntHp + " / " + huntCur.hp;
     $("hpFill").style.width = (huntHp / huntCur.hp * 100) + "%";
-    $("hpLife").textContent = "あなたの残り：" + "❤".repeat(huntLife) + "🤍".repeat(HUNT_LIVES - huntLife) + "（あと " + huntLife + " 回ミスで逃げられる）";
+    var nv = Math.max(0, Math.min(NERVE_MAX, nerve));
+    $("nvNum").textContent = nv; $("nvFill").style.width = (nv / NERVE_MAX * 100) + "%";
+    $("nvGauge").classList.toggle("low", nv < NERVE_MAX * 0.35); $("nvGauge").setAttribute("aria-valuenow", nv); $("nvGauge").setAttribute("aria-valuemax", NERVE_MAX);
+    var c = $("nvCombo"); c.textContent = nvCombo >= 2 ? "COMBO ×" + nvCombo : ""; c.className = "combo" + (nvCombo >= 5 ? " hot" : "");
     var pr = $("hpProg"); pr.innerHTML = "";
-    for (var k = 0; k < hpSet.length; k++) { var it = document.createElement("i"); if (k < hpHist.length) it.className = hpHist[k] ? "ok" : "ng"; else if (k === hpHist.length) it.className = "now"; pr.appendChild(it); }
+    var shown = hpHist.slice(-11); for (var k = 0; k <= shown.length; k++) { var it = document.createElement("i"); it.className = k < shown.length ? (shown[k] ? "ok" : "ng") : "now"; pr.appendChild(it); }
     $("hpCount").textContent = "第" + (hpPos + 1) + "撃";
   }
   function hpShow(say) {
+    if (hpPos >= hpSet.length) hpSet = hpSet.concat(jdShuffle(huntPool(huntCur)));
     var q = JD[hpSet[hpPos]];
     hpStep = 1; hpAns1 = -1; hpMood("n"); hpHud();
     $("hpSay").textContent = say || pick(["次はこれだ！", "この文はどうかな？", "さあ、読んでみよ。"]);
@@ -3721,24 +3730,21 @@ body.has-tabs #tabs { display: flex; }
   function hpPick(o, btn) {
     var box = $("hpChoices");
     box.querySelectorAll(".choice").forEach(function (x) { x.disabled = true; });
-    if (hpStep === 1) {
-      hpAns1 = o;
-      btn.classList.add(o === 0 ? "correct" : "wrong");
-      setTimeout(function () { hpStep = 2; hpChoices(); }, 450);
-      return;
-    }
+    if (hpStep === 1) { hpAns1 = o; hpStep = 2; hpChoices(); return; }
     var q = JD[hpSet[hpPos]], ok = hpAns1 === 0 && o === 0;
     box.querySelectorAll(".choice").forEach(function (x, n) { var t = x.querySelector(".t").textContent; if (t === q.t[0]) x.classList.add("correct"); else if (x === btn) x.classList.add("wrong"); else x.classList.add("dim"); });
     jdRecord(hpSet[hpPos], ok);
     hpHist.push(ok);
-    if (ok) huntHp--; else huntLife--;
+    var before = nerve, nvDelta;
+    if (ok) { huntHp--; nvCombo++; nerve = Math.min(NERVE_MAX, nerve + COMBO_BASE + Math.min(nvCombo, COMBO_CAP)); nvDelta = (nerve === before ? "副交感神経は満タン" : "副交感神経 +" + (nerve - before)) + (nvCombo >= 2 ? "（COMBO ×" + nvCombo + "）" : ""); }
+    else { nvCombo = 0; nerve = Math.max(0, nerve - huntCur.penalty); nvDelta = "副交感神経 −" + (before - nerve); }
     hpMood(ok ? "w" : "h");
-    var over = huntHp <= 0 || huntLife <= 0;
+    var over = huntHp <= 0 || nerve <= 0;
     $("hpSay").textContent = over ? (huntHp <= 0 ? huntCur.dead : huntCur.flee) : pick(ok ? huntCur.ok : huntCur.ng);
     hpHud(); $("hpCount").textContent = "第" + (hpPos + 1) + "撃";
     $("hpVerdict").textContent = ok ? "命中！" : "外れ…";
-    $("hpDelta").textContent = ok ? "獲物の体力 −1" : (hpAns1 === 0 ? "意味は合っていたが、訳が違う。" : o === 0 ? "訳は合っていたが、意味が違う。" : "意味も訳も違う。") + "　残り " + huntLife + " 回ミスで逃げられる";
-    $("hpMeaning").textContent = "意味：" + q.m[0] + "　（下線部は" + q.f + "形）";
+    $("hpDelta").textContent = ok ? "獲物の体力 −1　" + nvDelta : (hpAns1 === 0 ? "意味は合っていたが、訳が違う。" : o === 0 ? "訳は合っていたが、意味が違う。" : "意味も訳も違う。") + "　" + nvDelta;
+    $("hpMeaning").innerHTML = "意味：" + (hpAns1 === 0 ? "◯ " : "✕ あなたの答え「" + esc(q.m[hpAns1]) + "」→ 正解 ") + "「" + esc(q.m[0]) + "」　（下線部は" + esc(q.f) + "形）";
     $("hpNote").textContent = q.e;
     $("hpPanel").hidden = false;
     if (over) hpOver(); else { $("hpNext").textContent = "次の一撃へ"; }
@@ -3748,7 +3754,7 @@ body.has-tabs #tabs { display: flex; }
     var won = huntHp <= 0;
     if (won) { hunt.gold += huntCur.gold; hunt.kills[huntCur.k] = (hunt.kills[huntCur.k] | 0) + 1; saveHunt(); }
     $("hpVerdict").textContent = won ? "狩った！" : "逃げられた…";
-    $("hpDelta").textContent = won ? "資金 +" + huntCur.gold + " 両（所持 " + hunt.gold + " 両）" : "資金は手に入らなかった。間違えた問題は「助動詞の特訓」の「間違えた問題だけ」で復習できる。";
+    $("hpDelta").textContent = won ? "資金 +" + huntCur.gold + " 両（所持 " + hunt.gold + " 両）" : "副交感神経が尽き、心が乱れて獲物に逃げられた。資金は手に入らなかった。間違えた問題は「助動詞の特訓」の「間違えた問題だけ」で復習できる。";
     $("hpNext").parentNode.hidden = true; $("hpEndRow").hidden = false;
     $("hpAgain").textContent = "もう一度狩る";
     if (won) hpMood("w");
