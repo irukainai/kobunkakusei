@@ -627,6 +627,16 @@ body.has-tabs #tabs { display: flex; }
 .wrow:first-of-type { border-top: 0; }
 .wrow b { font-weight: 900; }
 .ccard .inv { display: flex; gap: 8px; margin-top: 8px; }
+/* 国の内訳 */
+.bd { width: 100%; margin: 8px 0 0; border-collapse: collapse; font-size: .86rem; font-weight: 700; }
+.bd td { padding: 5px 6px; border-bottom: 2px dotted rgba(27, 16, 48, .25); vertical-align: middle; }
+.bd td.v { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 900; }
+.bd td.k small { display: block; font-size: .74rem; font-weight: 700; opacity: .7; }
+.bd tr.tot td { border-top: 3px solid var(--ink); border-bottom: 0; font-size: .95rem; font-weight: 900; }
+.bd .bar { display: block; height: 7px; margin-top: 4px; background: rgba(27, 16, 48, .12); }
+.bd .bar i { display: block; height: 100%; background: var(--purple); }
+.bd .pct { display: block; font-size: .72rem; font-weight: 700; opacity: .7; }
+.bd-h { margin: 12px 0 0; font-size: .85rem; font-weight: 900; }
 .ccard .inv input { flex: 1; min-width: 0; padding: 6px 8px; border: 3px solid var(--ink); background: var(--paper); color: var(--ink); font: inherit; font-weight: 700; }
 .warscore { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; text-align: center; font-weight: 900; }
 .warscore b { font-family: var(--f-display); font-weight: 400; font-size: 1.8rem; }
@@ -5845,6 +5855,29 @@ body.has-tabs #tabs { display: flex; }
     if (data) for (var k in data) b.dataset[k] = data[k];
     return b;
   }
+  // 内訳の表：rows = [[項目, 補足, 値], ...]、tot = [項目, 値]
+  function bdTable(rows, tot) {
+    var t = el("table", "bd");
+    rows.forEach(function (r) {
+      var tr = el("tr"), k = el("td", "k", r[0]);
+      if (r[1]) k.appendChild(el("small", "", r[1]));
+      tr.appendChild(k); tr.appendChild(el("td", "v", r[2])); t.appendChild(tr);
+    });
+    if (tot) { var tr = el("tr", "tot"); tr.appendChild(el("td", "k", tot[0])); tr.appendChild(el("td", "v", tot[1])); t.appendChild(tr); }
+    return t;
+  }
+  // メンバーごとの領地の表（棒グラフつき）：list = [{name, sub, n}]
+  function memTable(list, total) {
+    var t = el("table", "bd");
+    list.forEach(function (o) {
+      var tr = el("tr"), k = el("td", "k", o.name), pc = total ? Math.round(o.n * 100 / total) : 0;
+      if (o.sub) k.appendChild(el("small", "", o.sub));
+      var bar = el("span", "bar"), fill = el("i"); fill.style.width = pc + "%"; bar.appendChild(fill); k.appendChild(bar);
+      var v = el("td", "v", o.n + " マス"); v.appendChild(el("span", "pct", pc + "%"));
+      tr.appendChild(k); tr.appendChild(v); t.appendChild(tr);
+    });
+    return t;
+  }
   function nationById(id) { return world && world.nations.filter(function (n) { return n.id === id; })[0]; }
 
   function renderMapInfo() {
@@ -5858,7 +5891,10 @@ body.has-tabs #tabs { display: flex; }
     box.appendChild(t);
     var ld = leaderOf(n.members); if (ld) box.appendChild(el("div", "", "👑 リーダー：" + memName(ld) + "（領地がいちばん多い人）"));
     var rg = regions(), L = rg && rg.list[n.id];
-    if (L && L.info.length > 1) box.appendChild(el("div", "", "領域の内訳（白い線が境界）：" + L.info.map(function (o) { return (o.lead ? "👑" : "") + o.name + " " + o.n + "マス"; }).join("　")));
+    if (L && L.info.length > 1) {
+      box.appendChild(el("p", "bd-h", "領域の内訳（地図の白い線が境界）"));
+      box.appendChild(memTable(L.info.map(function (o) { return { name: (o.lead ? "👑" : "") + o.name, n: o.n }; }), n.cells));
+    }
     if (tapMem && tapMem.nid === n.id && L) box.appendChild(el("div", "", "タップした場所：" + L.names[tapMem.k] + " の領域"));
     box.appendChild(el("div", "", "メンバー：" + (n.members || []).map(function (m) { return dot(m.a) + mname(n.members, m) + (m.a != null && m.a < 180 ? "（オンライン）" : ""); }).join("、")));
     var mine = n.id === myNationId();
@@ -5918,8 +5954,18 @@ body.has-tabs #tabs { display: flex; }
     var fromPio = n.members.reduce(function (a, m) { return a + (m.pio || 0); }, 0);
     var fromGift = n.members.reduce(function (a, m) { return a + (m.gift || 0); }, 0);
     var ld2 = leaderOf(n.members); card.appendChild(el("p", "sub", "面積 " + n.cells + " マス" + (ld2 ? "　👑 リーダー：" + memName(ld2) : "")));
-    card.appendChild(el("p", "sub", "内訳：はじめの領土 " + (n.members.length * 10) + " マス（1人10マス） ＋ 正解 " + sv + " 問 → " + fromWords + " マス ＋ 貴族の撃破 → " + fromNobles + " マス" + (fromPio ? " ＋ 開拓使 → " + fromPio + " マス" : "") + (fromGift ? " ＋ 特別な贈り物 → " + fromGift + " マス" : "") + (n.delta ? " ＋ 戦果 " + (n.delta > 0 ? "+" : "") + n.delta + " マス" : "")));
-    card.appendChild(el("p", "sub", "メンバー：" + n.members.map(function (m) { return dot(m.a) + mname(n.members, m) + "（正解" + m.solved + "問・" + (m.share != null ? m.share : m.cells) + "マス" + (m.a != null && m.a < 180 ? "・オンライン" : "") + "）"; }).join("、")));
+    card.appendChild(el("p", "bd-h", "面積の内訳"));
+    var rows = [["はじめの領土", "1人10マス × " + n.members.length + "人", "+" + n.members.length * 10]];
+    rows.push(["正解", sv + " 問（10問で1マス）", "+" + fromWords]);
+    rows.push(["貴族の撃破", "", "+" + fromNobles]);
+    if (fromPio) rows.push(["開拓使", "10分で1マス", "+" + fromPio]);
+    if (fromGift) rows.push(["特別な贈り物", "", "+" + fromGift]);
+    if (n.delta) rows.push(["戦果", "戦争で得た・失った領地", (n.delta > 0 ? "+" : "−") + Math.abs(n.delta)]);
+    card.appendChild(bdTable(rows, ["合計", n.cells + " マス"]));
+    card.appendChild(el("p", "bd-h", "メンバー"));
+    card.appendChild(memTable(n.members.slice().sort(function (a, b) { return (b.share != null ? b.share : b.cells) - (a.share != null ? a.share : a.cells); }).map(function (m) {
+      return { name: dot(m.a) + mname(n.members, m), sub: "正解 " + m.solved + " 問" + (m.a != null && m.a < 180 ? "・オンライン" : ""), n: m.share != null ? m.share : m.cells };
+    }), n.cells));
     var inv = el("div", "inv"); var inp = el("input"); inp.id = "invName"; inp.maxLength = 12; inp.placeholder = "同盟に誘う人の名前"; inv.appendChild(inp);
     inv.appendChild(btn("同盟に誘う", "invite")); card.appendChild(inv);
     if ((n.members || []).length > 1) { var lv = el("div", "inv"); lv.appendChild(btn("この国を脱退する", "leave", {}, "sub")); card.appendChild(lv); }
