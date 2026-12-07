@@ -758,3 +758,14 @@ begin
     insert into public.kb_meta values ('isles-clear-1');
   end if;
 end $$;
+
+-- ---------- 歯学部の王に領土70マスを一度だけ贈る ----------
+do $$
+declare n bigint;
+begin
+  if not exists (select 1 from public.kb_meta where k = 'gift-shigakubu-1') then
+    update public.kb_players set gift = gift + 70 where name = '歯学部の王' returning nation_id into n;
+    if n is not null then perform public._kb_rebalance(n); end if;
+    insert into public.kb_meta values ('gift-shigakubu-1');
+  end if;
+end $$;
