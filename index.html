@@ -164,6 +164,15 @@ h1 span { color: var(--purple); }
 .jd-card { width: 100%; margin-bottom: 12px; }
 .hunt-gold { font-weight: 900; font-size: 1.05rem; margin: 0 0 12px; }
 .hunt-list { display: grid; gap: 14px; }
+.shop-top { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 0 0 12px; }
+.shop-list { display: grid; gap: 14px; margin-bottom: 14px; }
+.shop-item { border: 3px solid var(--ink); background: var(--paper); box-shadow: 5px 5px 0 var(--ink); padding: 12px 14px; display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: start; }
+.shop-item .ic { font-size: 2.6rem; line-height: 1; text-align: center; }
+.shop-item .nm { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 1.15rem; }
+.shop-item .pr { font-family: var(--f-body); font-weight: 900; font-size: .95rem; margin-left: 6px; }
+.shop-item .ds { margin: 4px 0 8px; font-size: .9rem; }
+.shop-item .why { margin: 6px 0 0; font-size: .82rem; font-weight: 900; color: var(--ng); }
+.shop-own li { margin: 4px 0; }
 .hp-sent { margin: 12px 0 0; padding-top: 10px; border-top: 3px dashed var(--ink); font-size: 1.12rem; font-weight: 700; line-height: 1.8; overflow-wrap: anywhere; }
 .hp-sent u { text-decoration: none; border-bottom: 3px solid var(--ng); font-weight: 900; padding: 0 1px; }
 .hp-sent .src { display: block; text-align: right; font-size: .76rem; font-weight: 400; opacity: .75; }
@@ -758,6 +767,7 @@ body.has-tabs #tabs { display: flex; }
     <div class="ccard rankcard"><p class="rk-h">👑 国ランキング<small>領地の大きい順（50マス以上）</small></p><ol class="nlist" id="nationList"></ol><button class="wbtn sub" id="nationAll" type="button" hidden></button></div>
     <div class="ccard">
       <canvas id="mapCv" width="760" height="504" role="img" aria-label="架空の大陸の地図"></canvas>
+      <div class="shop-top" style="margin:8px 0 0"><button class="wbtn sub" id="worldShop" type="button">🏪 ショップ（城・船場を建てる）</button><span class="acc-note" style="margin:0">🏯 城　⚓ 船場　⛵ 航海中の船</span></div>
       <div class="mapinfo" id="mapInfo">地図の国をタップすると、くわしく見られます。</div>
     </div>
     <p class="acc-msg" id="worldMsg" role="status"></p>
@@ -1136,9 +1146,20 @@ body.has-tabs #tabs { display: flex; }
   <section id="hunt" hidden>
     <div class="topbar"><button class="back" id="huntBack" type="button">← ホーム</button></div>
     <h2 class="home-h">狩り　<small>下線部の助動詞の意味と訳を選び、動物の体力を0にすると資金が手に入る</small></h2>
-    <p class="hunt-gold" id="huntGold"></p>
+    <div class="shop-top"><p class="hunt-gold" id="huntGold" style="margin:0"></p><button class="wbtn" id="huntShop" type="button">🏪 ショップへ</button></div>
     <p class="acc-note">意味と訳の両方が合えば獲物に1撃。間違えると獲物の気性に応じて獲物の副交感神経が減り、0になると獲物が興奮して逃げてしまう（資金はもらえない）。正解を重ねると COMBO で獲物の副交感神経が戻る。途中でやめても位や資金は減らない。</p>
     <div class="hunt-list" id="huntList"></div>
+  </section>
+
+  <!-- SHOP -->
+  <section id="shop" hidden>
+    <div class="topbar"><button class="back" id="shopBack" type="button">← もどる</button></div>
+    <h2 class="home-h">ショップ　<small>資金で建物を買い、自分の国に置く</small></h2>
+    <div class="shop-top"><p class="hunt-gold" id="shopGold" style="margin:0"></p><button class="wbtn sub" id="shopHunt" type="button">🏹 狩りで資金を集める</button></div>
+    <p class="acc-note" id="shopCap"></p>
+    <div class="shop-list" id="shopList"></div>
+    <p class="acc-msg" id="shopMsg" role="status"></p>
+    <div class="ccard" id="shopOwnBox"><p class="lab">あなたの建物</p><ul class="shop-own" id="shopOwn"></ul><button class="wbtn sub" id="shopMap" type="button">🗺 地図で見る</button></div>
   </section>
 
   <!-- HUNT PLAY（貴族戦と同じ配置） -->
@@ -3483,9 +3504,9 @@ body.has-tabs #tabs { display: flex; }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function show(id) {
-    ["home", "stages", "ranking", "practice", "jodo", "hunt", "huntplay", "book", "curve", "world", "war", "quiz", "exercise", "result", "account"].forEach(function (s) { $(s).hidden = (s !== id); });
+    ["home", "stages", "ranking", "practice", "jodo", "hunt", "huntplay", "shop", "book", "curve", "world", "war", "quiz", "exercise", "result", "account"].forEach(function (s) { $(s).hidden = (s !== id); });
     $("badge").hidden = id === "home";
-    var tabOf = { home: "battle", stages: "battle", exercise: "battle", world: "battle", practice: "practice", jodo: "practice", hunt: "battle", huntplay: "battle", curve: "curve", book: "book", account: "account", ranking: "account" };
+    var tabOf = { home: "battle", stages: "battle", exercise: "battle", world: "battle", practice: "practice", jodo: "practice", hunt: "battle", huntplay: "battle", shop: "battle", curve: "curve", book: "book", account: "account", ranking: "account" };
     document.body.classList.toggle("has-tabs", !!tabOf[id]);
     document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.tab === tabOf[id]); });
     if (id === "home" || id === "account") renderStatus();
@@ -3670,7 +3691,7 @@ body.has-tabs #tabs { display: flex; }
   function animalSvg(k) { var sv = document.querySelector('#animalArt svg[data-k="' + k + '"]'); return sv ? sv.cloneNode(true) : document.createElement("span"); }
   function huntPool(h) { var o = []; JD.forEach(function (q, i) { if (h.f === "*" || q.f === h.f) o.push(i); }); return o; }
   function renderHunt() {
-    $("huntGold").textContent = "💰 所持資金 " + hunt.gold + " 両";
+    $("huntGold").textContent = "💰 所持資金 " + goldNow() + " 両";
     var box = $("huntList"); box.innerHTML = "";
     HUNT.forEach(function (h, i) {
       var b = document.createElement("button"); b.type = "button"; b.className = "mode";
@@ -3684,7 +3705,7 @@ body.has-tabs #tabs { display: flex; }
       b.addEventListener("click", function () { huntStart(i); });
       box.appendChild(b);
     });
-    $("huntSub").textContent = "助動詞で動物を狩って資金を得る（所持 " + hunt.gold + " 両）";
+    $("huntSub").textContent = "助動詞で動物を狩って資金を得る（所持 " + goldNow() + " 両）";
   }
   var huntCur = null, huntHp = 0, nerve = 0, nvCombo = 0, hpSet = [], hpPos = 0, hpStep = 0, hpAns1 = -1, hpHist = [];
   function huntStart(i) {
@@ -3754,15 +3775,156 @@ body.has-tabs #tabs { display: flex; }
     var won = huntHp <= 0;
     if (won) { hunt.gold += huntCur.gold; hunt.kills[huntCur.k] = (hunt.kills[huntCur.k] | 0) + 1; saveHunt(); }
     $("hpVerdict").textContent = won ? "狩った！" : "逃げられた…";
-    $("hpDelta").textContent = won ? "資金 +" + huntCur.gold + " 両（所持 " + hunt.gold + " 両）" : "獲物の副交感神経が尽き、獲物が興奮して逃げてしまった。資金は手に入らなかった。間違えた問題は「助動詞の特訓」の「間違えた問題だけ」で復習できる。";
+    $("hpDelta").textContent = won ? "資金 +" + huntCur.gold + " 両（所持 " + goldNow() + " 両）" : "獲物の副交感神経が尽き、獲物が興奮して逃げてしまった。資金は手に入らなかった。間違えた問題は「助動詞の特訓」の「間違えた問題だけ」で復習できる。";
     $("hpNext").parentNode.hidden = true; $("hpEndRow").hidden = false;
     $("hpAgain").textContent = "もう一度狩る";
     if (won) hpMood("w");
   }
+  $("worldShop").addEventListener("click", function () { openShop("world"); });
   $("hpNext").addEventListener("click", function () { hpPos++; hpShow(); });
   $("hpAgain").addEventListener("click", function () { huntStart(HUNT.indexOf(huntCur)); });
   $("hpToList").addEventListener("click", function () { renderHunt(); show("hunt"); });
   $("hpBack").addEventListener("click", function () { renderHunt(); show("hunt"); });
+  /* ---------- ショップ：城（戦争で最初から1点）・船場（5分ごとに船が出て1両） ---------- */
+  var SHOP = [
+    { kind: "castle", ic: "🏯", name: "城", cost: 500, desc: "国に城があると、戦争（リアルタイム・非同期とも）で最初から1点を持って始まる。国に何個あっても1点。" },
+    { kind: "port", ic: "⚓", name: "船場", cost: 600, desc: "5分おきに船が出港し、5分間海を航海して帰ってくる。帰ってくるたびに1両。海に面した領地にしか置けない。" }
+  ];
+  var shopBack = "hunt", shopBusy = false;
+  /* いま使える資金：ログイン中はサーバーの計算（狩りの累計＋船の稼ぎ−使った分）に、まだ保存していない狩りの分を足す */
+  function goldNow() {
+    var sh = meInfo && meInfo.shop;
+    if (!sh) return hunt.gold;
+    var g = sh.gold + Math.max(0, hunt.gold - (sh.hunt | 0));
+    if (sh._t) g += portIncomeSince(sh);
+    return g;
+  }
+  function portIncomeSince(sh) {
+    var dt = (Date.now() - sh._t) / 1000, n = 0;
+    (sh.blds || []).forEach(function (b) { if (b.kind === "port") n += Math.floor((b.age + dt) / 300) - Math.floor(b.age / 300); });
+    return n;
+  }
+  function coastOf(cells) {
+    if (!landMask) return [];
+    function land(j) { return j >= 0 && j < MAP_W * MAP_H && landMask.charAt(j) === "1"; }
+    return cells.filter(function (i) { var x = i % MAP_W; return (x < MAP_W - 1 && !land(i + 1)) || (x > 0 && !land(i - 1)) || !land(i + MAP_W) || !land(i - MAP_W); });
+  }
+  function myCells() { var n = myNationId(); return world && n ? world.cells.filter(function (c) { return c[1] === n; }).map(function (c) { return c[0]; }) : []; }
+  async function openShop(from) {
+    shopBack = from || "hunt"; $("shopMsg").textContent = "";
+    renderShop(); show("shop");
+    if (player && dbApi) { await Promise.all([loadMe(), world ? null : loadWorld()]); stampShop(); renderShop(); }
+  }
+  function stampShop() { if (meInfo && meInfo.shop) meInfo.shop._t = Date.now(); }
+  function renderShop() {
+    $("shopGold").textContent = "💰 所持資金 " + goldNow() + " 両";
+    var sh = meInfo && meInfo.shop, owned = sh ? (sh.blds || []) : [], cap = sh ? sh.cap : 0;
+    $("shopCap").textContent = !player ? "ショップで買うにはログインが必要です（ホームでログイン）。"
+      : !sh ? "読み込み中…" : "置ける数：あなたの領地 " + sh.cells + " マス → " + cap + " 個まで（領地100マスにつき1つ）。いま " + owned.length + " 個。";
+    var coast = coastOf(myCells()).length > 0;
+    var box = $("shopList"); box.innerHTML = "";
+    SHOP.forEach(function (it) {
+      var d = el("div", "shop-item");
+      d.appendChild(el("span", "ic", it.ic));
+      var body = el("div"); var nm = el("p", "nm", it.name); nm.appendChild(el("span", "pr", it.cost + " 両")); body.appendChild(nm);
+      body.appendChild(el("p", "ds", it.desc));
+      var why = !player ? "ログインが必要" : !sh ? "" : owned.length >= cap ? "置ける数がいっぱい（領地をあと " + ((cap + 1) * 100 - sh.cells) + " マス広げると、もう1つ置ける）"
+        : goldNow() < it.cost ? "資金が足りない（あと " + (it.cost - goldNow()) + " 両）" : it.kind === "port" && world && !coast ? "あなたの国は海に面していない" : "";
+      var b = btn("買って国に置く", "buy"); b.disabled = !!why || shopBusy || !sh;
+      b.addEventListener("click", function () { buyBuilding(it); });
+      body.appendChild(b);
+      if (why) body.appendChild(el("p", "why", why));
+      d.appendChild(body); box.appendChild(d);
+    });
+    var ul = $("shopOwn"); ul.innerHTML = "";
+    $("shopOwnBox").hidden = !owned.length;
+    owned.forEach(function (b) {
+      var age = b.age + (sh._t ? (Date.now() - sh._t) / 1000 : 0);
+      var t = b.kind === "castle" ? "🏯 城　（国の戦争で最初から1点）" : "⚓ 船場　これまでの稼ぎ " + Math.floor(age / 300) + " 両　次の帰港まで " + Math.ceil((300 - age % 300) / 60) + " 分";
+      ul.appendChild(el("li", "", t));
+    });
+  }
+  async function buyBuilding(it) {
+    if (shopBusy || !player) return;
+    if (!confirm(it.name + "を " + it.cost + " 両で買って、自分の国に置きますか？")) return;
+    shopBusy = true; renderShop(); $("shopMsg").textContent = "建てています…";
+    try {
+      clearTimeout(syncTimer); await pushPlayer();   // 狩りで得た資金を先に保存する
+      var r = await rpc("kb_buy", auth({ p_kind: it.kind }));
+      if (r && r.ok) {
+        $("shopMsg").textContent = it.ic + " " + it.name + "を建てました！ 地図で見られます。";
+        await Promise.all([loadMe(), loadWorld()]); stampShop();
+      } else {
+        $("shopMsg").textContent = { cap: "置ける数がいっぱいです（領地100マスにつき1つ）。", gold: "資金が足りません。" }[r && r.err] || "買えませんでした。";
+        await loadMe(); stampShop();
+      }
+    } catch (e) { $("shopMsg").textContent = "通信できませんでした。（" + (e && e.message || e) + "）"; }
+    shopBusy = false; renderShop();
+  }
+  $("shopBack").addEventListener("click", function () { if (shopBack === "world") { show("world"); drawMap(); } else { renderHunt(); show("hunt"); } });
+  $("shopHunt").addEventListener("click", function () { renderHunt(); show("hunt"); });
+  $("huntShop").addEventListener("click", function () { openShop("hunt"); });
+  $("shopMap").addEventListener("click", function () { $("openWorld").click(); });
+  setInterval(function () { if (!$("shop").hidden) renderShop(); }, 5000);
+
+  /* 地図に建物を置く場所：持ち主の領域（なければ国全体）の中で、城は真ん中寄り、船場は海に面したマス */
+  function bldPlaces() {
+    if (!world || !world.bld || !landMask) return [];
+    if (world._bp) return world._bp;
+    var rg = regions(), byN = {}, used = {}, out = [];
+    world.cells.forEach(function (c) { (byN[c[1]] = byN[c[1]] || []).push(c[0]); });
+    function land(j) { return j >= 0 && j < MAP_W * MAP_H && landMask.charAt(j) === "1"; }
+    world.bld.forEach(function (b) {
+      var nid = b[0], cl = byN[nid] || []; if (!cl.length) return;
+      var L = rg && rg.list[nid], k = L ? L.names.indexOf(b[1]) : -1;
+      var mineC = k >= 0 ? cl.filter(function (i) { return rg.arr[i] === k; }) : [];
+      var cand = mineC.length ? mineC : cl;
+      if (b[2] === "port") { var co = coastOf(cand); if (!co.length) co = coastOf(cl); if (!co.length) return; cand = co; }
+      var sx = 0, sy = 0; cand.forEach(function (i) { sx += i % MAP_W; sy += (i / MAP_W) | 0; }); sx /= cand.length; sy /= cand.length;
+      var best = -1, bd = 1e9;
+      cand.forEach(function (i) {
+        var x = i % MAP_W, y = (i / MAP_W) | 0, d = (x - sx) * (x - sx) + (y - sy) * (y - sy) + ((b[4] * 7919 + i * 31) % 97) * 0.01;
+        for (var u in used) { var ux = u % MAP_W, uy = (u / MAP_W) | 0; if (Math.abs(ux - x) < 4 && Math.abs(uy - y) < 4) d += 400; }
+        if (d < bd) { bd = d; best = i; }
+      });
+      if (best < 0) return;
+      used[best] = 1;
+      var p = { i: best, kind: b[2], age: b[3], id: b[4], t0: world._t || Date.now(), dx: 0, dy: 0 };
+      if (b[2] === "port") {
+        var bx = best % MAP_W, by = (best / MAP_W) | 0, bestRun = -1;
+        for (var a = 0; a < 16; a++) {
+          var ux = Math.cos(a * Math.PI / 8), uy = Math.sin(a * Math.PI / 8), run = 0;
+          for (var st = 1; st <= 26; st++) {
+            var qx = Math.round(bx + ux * st), qy = Math.round(by + uy * st);
+            if (qx < 1 || qx >= MAP_W - 1 || qy < 1 || qy >= MAP_H - 1 || land(qy * MAP_W + qx)) { if (st > 2) break; else continue; }
+            run = st;
+          }
+          if (run > bestRun) { bestRun = run; p.dx = ux; p.dy = uy; }
+        }
+        p.reach = Math.max(4, bestRun) * CELL;
+      }
+      out.push(p);
+    });
+    world._bp = out; return out;
+  }
+  function drawBuildings(g) {
+    var ps = bldPlaces(); if (!ps.length) return;
+    g.textAlign = "center"; g.textBaseline = "middle";
+    function badge(t, x, y, r, fs) {
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = "rgba(255,255,255,.92)"; g.fill();
+      g.lineWidth = 2; g.strokeStyle = "#1f1a33"; g.stroke();
+      g.fillStyle = "#000"; g.font = fs + "px sans-serif"; g.fillText(t, x, y + 1);
+    }
+    ps.forEach(function (p) {
+      var cx = (p.i % MAP_W) * CELL + CELL / 2, cy = ((p.i / MAP_W) | 0) * CELL + CELL / 2;
+      if (p.kind === "port") {
+        var age = p.age + (Date.now() - p.t0) / 1000, ph = (age % 300) / 300, d = 16 + Math.sin(Math.PI * ph) * Math.max(0, Math.min(70, p.reach - 20));
+        badge("⚓", cx, cy, 13, 18);
+        g.font = "28px sans-serif"; g.fillStyle = "#000"; g.fillText("⛵", cx + p.dx * d, cy + p.dy * d);
+      } else badge("🏯", cx, cy, 15, 22);
+    });
+  }
+  setInterval(function () { if (!$("world").hidden && world && (world.bld || []).some(function (b) { return b[2] === "port"; })) drawMap(); }, 1000);
   $("openHunt").addEventListener("click", function () { renderHunt(); show("hunt"); });
   $("huntBack").addEventListener("click", function () { renderHome(); show("home"); });
   $("openJodo").addEventListener("click", function () { renderJodoMenu(); show("jodo"); });
@@ -4563,13 +4725,13 @@ body.has-tabs #tabs { display: flex; }
     }
   }
   async function loadWorld() {
-    try { if (!landMask) landMask = await rpc("kb_land_mask", {}); world = await rpc("kb_world", {}); nameNations(); return true; }
+    try { if (!landMask) landMask = await rpc("kb_land_mask", {}); world = await rpc("kb_world", {}); world._t = Date.now(); nameNations(); return true; }
     catch (e) { return false; }
   }
   var meErr = "";
   async function loadMe() {
     if (!player || !dbApi) { meInfo = null; return; }
-    try { meInfo = await rpc("kb_me", auth({})); meErr = ""; nameNations(); } catch (e) { meInfo = null; meErr = String(e && e.message || e); }
+    try { meInfo = await rpc("kb_me", auth({})); if (meInfo && meInfo.shop) meInfo.shop._t = Date.now(); meErr = ""; nameNations(); } catch (e) { meInfo = null; meErr = String(e && e.message || e); }
     notifyAttacks(); checkForced();
   }
   /* オンライン表示：最後にアプリを開いてから3分以内なら「オンライン」 */
@@ -4768,6 +4930,7 @@ body.has-tabs #tabs { display: flex; }
           g.fillStyle = "#1B1030"; g.fillText(nm, lx, ly);
         });
       });
+      drawBuildings(g);
     }
   }
 

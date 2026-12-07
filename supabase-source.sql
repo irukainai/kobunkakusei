@@ -104,10 +104,31 @@ create table if not exists public.kb_log (          -- お知らせの履歴（k
   k text not null, txt text not null, created_at timestamptz not null default now()
 );
 
+-- ショップで買った建物（城・船場）。持ち主の国に置かれる
+alter table public.kb_players add column if not exists spent int not null default 0;   -- ショップで使った資金
+create table if not exists public.kb_buildings (
+  id bigserial primary key, owner text not null references public.kb_players(id) on delete cascade,
+  kind text not null, built_at timestamptz not null default now()
+);
+
 -- ---------- 内部の道具（外からは呼べない） ----------
 -- そのプレイヤーが持つ領地（マス）：正解100問ごとに10マス＋貴族を退けた分＋問題演習1つにつき5マス
 create or replace function public._kb_ce(p public.kb_players) returns int
 language sql immutable as $$ select 10 + p.solved / 10 + _kb_bonus(p.best_rank) + p.ex * 5; $$;
+
+-- いま使える資金：狩りで得た資金（端末から届く累計）＋船場の稼ぎ（5分ごとに1両）−ショップで使った分
+create or replace function public._kb_gold(p public.kb_players) returns int
+language sql stable as $$
+  select greatest(0, case when p.data->'hunt'->>'gold' ~ '^[0-9]{1,9}$' then (p.data->'hunt'->>'gold')::int else 0 end
+       + coalesce((select sum(floor(extract(epoch from now() - b.built_at) / 300))::int from kb_buildings b where b.owner = p.id and b.kind = 'port'), 0)
+       - p.spent);
+$$;
+
+-- 国に城があれば、戦争で最初から1点（何個あっても1点）
+create or replace function public._kb_castle(n bigint) returns int
+language sql stable as $$
+  select case when exists (select 1 from kb_buildings b join kb_players q on q.id = b.owner where q.nation_id = n and b.kind = 'castle') then 1 else 0 end;
+$$;
 
 -- 首都 b からマス a までの「ゆがんだ距離」。方角によって伸び縮みさせ、国が角張らず・丸くもならず、自然な形に広がるようにする
 create or replace function public._kb_d2(a int, b int) returns float
@@ -346,6 +367,9 @@ language sql stable as $$
         'members', (select coalesce(jsonb_agg(jsonb_build_object('n', p.name, 'c', _kb_ce(p), 'a', extract(epoch from now() - p.last_seen)::int) order by p.name), '[]'::jsonb) from kb_players p where p.nation_id = n.id)
       ) order by n.id) from kb_nations n), '[]'::jsonb),
     'cells', coalesce((select jsonb_agg(jsonb_build_array(c.i, c.nation_id)) from kb_cells c), '[]'::jsonb),
+    -- 建物：[国, 持ち主の名前, 種類, 建ててからの秒数, 番号]
+    'bld', coalesce((select jsonb_agg(jsonb_build_array(q.nation_id, q.name, b.kind, extract(epoch from now() - b.built_at)::int, b.id) order by b.id)
+             from kb_buildings b join kb_players q on q.id = b.owner where q.nation_id is not null), '[]'::jsonb),
     -- 最近の戦争（すべての国。ログに出す）
     'wars', coalesce((select jsonb_agg(jsonb_build_object('id', w.id, 'att_nation', w.att_nation, 'def_nation', w.def_nation, 'att_name', w.att_name, 'def_name', w.def_name,
         'mode', w.mode, 'status', w.status, 'winner', w.winner, 'loot', w.loot, 'pb', w.pb,
@@ -372,6 +396,11 @@ begin
     'log', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'k', x.k, 't', x.txt, 's', extract(epoch from now() - x.created_at)::int) order by x.id desc)
                 from (select * from kb_log where to_id = p_id order by id desc limit 40) x), '[]'::jsonb),
     'forced', coalesce(_kb_forced(nid), false),
+    'shop', jsonb_build_object('gold', _kb_gold(p), 'cap', _kb_ce(p) / 100, 'cells', _kb_ce(p),
+        'hunt', case when p.data->'hunt'->>'gold' ~ '^[0-9]{1,9}$' then (p.data->'hunt'->>'gold')::int else 0 end,
+        'castle', _kb_castle(nid),
+        'blds', coalesce((select jsonb_agg(jsonb_build_object('id', b.id, 'kind', b.kind, 'age', extract(epoch from now() - b.built_at)::int) order by b.id)
+                 from kb_buildings b where b.owner = p_id), '[]'::jsonb)),
     'wars', coalesce((select jsonb_agg(_kb_war_view(p, x.id) order by x.id desc) from (
                 select id from kb_wars
                  where (att_nation = nid or def_nation = nid)
@@ -478,6 +507,7 @@ begin
   end if;
   select * into a from kb_players where id = w.att_player;
   update kb_wars set def_player = p.id, def_pname = p.name, status = 'live',
+         pa = _kb_castle(w.att_nation), pb = _kb_castle(w.def_nation),
          pool_max = greatest(0, least(coalesce(a.rank,0), p.rank)),
          q_start = clock_timestamp() + interval '4 seconds',
          ans = (select jsonb_agg('{"w":null,"a":false,"b":false}'::jsonb) from generate_series(1,10))
@@ -531,9 +561,9 @@ begin
   select * into w from kb_wars where id = p_war for update;
   if not found or w.mode <> 'async' then return '{"err":"gone"}'; end if;
   if w.status = 'att_play' and p.id = w.att_player then
-    update kb_wars set pa = s, status = 'open', created_at = now() where id = p_war;
+    update kb_wars set pa = s + _kb_castle(w.att_nation), status = 'open', created_at = now() where id = p_war;
   elsif w.status = 'open' and p.nation_id = w.def_nation then
-    update kb_wars set pb = s, def_player = p.id, def_pname = p.name where id = p_war;
+    update kb_wars set pb = s + _kb_castle(w.def_nation), def_player = p.id, def_pname = p.name where id = p_war;
     perform _kb_war_finish(p_war);
   else
     return '{"err":"gone"}';
@@ -542,6 +572,25 @@ begin
 end $$;
 
 
+
+-- ---------- ショップ：建物を買う。領地100マスにつき1つまで ----------
+create or replace function public.kb_buy(p_id text, p_ph text, p_kind text) returns jsonb
+language plpgsql as $$
+declare p kb_players; cost int; have int;
+begin
+  p := _kb_auth(p_id, p_ph);
+  select * into p from kb_players where id = p.id for update;
+  cost := case p_kind when 'castle' then 500 when 'port' then 600 end;
+  if cost is null then return '{"err":"bad"}'; end if;
+  perform _kb_ensure_nation(p_id);
+  select count(*) into have from kb_buildings where owner = p.id;
+  if have >= _kb_ce(p) / 100 then return '{"err":"cap"}'; end if;
+  if _kb_gold(p) < cost then return '{"err":"gold"}'; end if;
+  insert into kb_buildings(owner, kind) values (p.id, p_kind);
+  update kb_players set spent = spent + cost where id = p.id;
+  perform _kb_lg(null, null, p.id, 'l', case p_kind when 'castle' then '城' else '船場' end || 'を建てた（' || cost || '両）');
+  return jsonb_build_object('ok', true, 'gold', _kb_gold((select q from kb_players q where q.id = p.id)));
+end $$;
 
 -- ---------- 政経アプリとの連携：復習が必要な単語数・攻められている戦争・新しいお知らせを返す（last_seen は更新しない） ----------
 create or replace function public.kb_link(p_id text, p_ph text) returns jsonb
