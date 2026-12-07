@@ -769,3 +769,12 @@ begin
     insert into public.kb_meta values ('gift-shigakubu-1');
   end if;
 end $$;
+
+-- ---------- アップデート記念：全員に450両を一度だけ贈る ----------
+do $$
+begin
+  if not exists (select 1 from public.kb_meta where k = 'gift-all-450-1') then
+    update public.kb_players set gift_gold = gift_gold + 450;
+    insert into public.kb_meta values ('gift-all-450-1');
+  end if;
+end $$;

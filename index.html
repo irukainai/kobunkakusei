@@ -512,6 +512,10 @@ h1 span { color: var(--purple); }
 .intro-card h2 { margin: 0 0 10px; font-size: 1.2rem; }
 .intro-card ul { margin: 0 0 10px; padding-left: 0; list-style: none; display: grid; gap: 8px; font-size: .9rem; line-height: 1.55; }
 .intro-login { font-weight: 900; margin: 6px 0 10px; }
+.news-tag { margin: 0 0 4px; display: inline-block; background: var(--gold); color: var(--ink); border: 3px solid var(--ink); padding: 2px 10px; font-weight: 900; font-size: .8rem; transform: rotate(-3deg); }
+.news-gift { background: var(--ng); color: #fff; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 10px 12px; margin: 0 0 12px; display: grid; gap: 2px; text-align: center; }
+.news-gift b { font-size: 1.15rem; } .news-gift span { font-size: .85rem; }
+.news-ani { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 0 0 10px; } .news-ani svg { width: 100%; height: auto; display: block; }
 .intro-btns { display: grid; gap: 8px; } .intro-btns .wbtn { padding: 10px 12px; font-size: 1rem; }
 .seg.rk-seg { grid-template-columns: repeat(5, 1fr); margin-bottom: 10px; }
 .seg.rk-seg button { font-size: .8rem; padding-left: 2px; padding-right: 2px; white-space: nowrap; }
@@ -1417,6 +1421,27 @@ body.has-tabs #tabs { display: flex; }
     <div class="intro-btns">
       <button type="button" class="wbtn" id="introLogin">ログインしてはじめる</button>
       <button type="button" class="wbtn sub" id="introClose">まずは見てみる</button>
+    </div>
+  </div>
+</div>
+
+<div class="intro" id="news" hidden role="dialog" aria-modal="true" aria-labelledby="newsT">
+  <div class="intro-card news-card">
+    <p class="news-tag">UPDATE</p>
+    <h2 id="newsT">アップデートのお知らせ</h2>
+    <div class="news-gift"><b>🎁 全員に 450 両をプレゼント！</b><span>新しいショップで使ってください。</span></div>
+    <div class="news-ani" id="newsAni" aria-hidden="true"></div>
+    <ul>
+      <li><b>🏯 ショップ開店</b>　城（500両）・船場（600両）・気球のりば（600両）・開拓使（1200両）・海上鉄道（1200両）を買って、自分の国に置けます（領地200マスにつき1つ）。建物は地図でタップすると売れて、代金が全額戻ります（海上鉄道はのぞく）。</li>
+      <li><b>🏹 狩り</b>　助動詞の活用形ごとにいる動物を、意味と訳を当てて狩り、資金を得ます。</li>
+      <li><b>🖋 助動詞の特訓</b>　例文の下線部の意味と訳を選ぶ練習。全168問。</li>
+      <li><b>❓ シークレット「？？？」</b>　なぞの相手との3分間タイムアタック。終わるとすぐランキングが出ます。</li>
+      <li><b>🗺 地図</b>　天下取りの地図を拡大・移動できるようになりました。</li>
+      <li><b>⚔ 貴族戦</b>　最後の3体「積年の怨み」は、負けても位が下がりません。</li>
+    </ul>
+    <div class="intro-btns">
+      <button type="button" class="wbtn" id="newsGo">天下取りへ行く</button>
+      <button type="button" class="wbtn sub" id="newsClose">閉じる</button>
     </div>
   </div>
 </div>
@@ -4119,7 +4144,7 @@ body.has-tabs #tabs { display: flex; }
     { kind: "port", ic: "⚓", name: "船場", cost: 600, desc: "5分おきに船が出港し、島のまわりを一周して帰ってくる。帰ってくるたびに1両。海に面した国にしか置けない（国が海から離れると、気球のりばに変わる）。" },
     { kind: "balloon", art: "balloonport", name: "気球のりば", cost: 600, desc: "5分おきに気球が空へ飛び立ち、国の上空をめぐって帰ってくる。帰ってくるたびに1両。海に面していない国にしか置けない（国が海に面すると、船場に変わる）。" },
     { kind: "pioneer", name: "開拓使", cost: 1200, desc: "10分おきに、領地が1マス広がる。" },
-    { kind: "rail", name: "海上鉄道", cost: 1200, desc: "海に新しい島が現れ、自分の国と線路でつながって汽車が走る。島は自分の国だけの新しい土地で、領地が広がると、まず島から埋まっていく（島は全部で12）。" }
+    { kind: "rail", name: "海上鉄道", cost: 1200, desc: "海に新しい島が現れ、自分の国と線路でつながって汽車が走る。島は自分の国だけの新しい土地で、領地が広がると、まず島から埋まっていく（島は全部で8つ）。" }
   ];
   var ISLE_MAX = 12;
   // 船場と気球のりばは同じ建物：国が海に面していれば船場、面していなければ気球のりばとして表す
@@ -6200,12 +6225,19 @@ body.has-tabs #tabs { display: flex; }
 
   document.addEventListener("click", function () { if (player && !window.__askedN) { window.__askedN = 1; askNotify(); } });
   var INTRO_KEY = "kobun-intro-done";
-  function closeIntro() { $("intro").hidden = true; try { localStorage.setItem(INTRO_KEY, "1"); } catch (e) {} }
+  var NEWS_KEY = "kobun-news-20261207";
+  function closeIntro() { $("intro").hidden = true; try { localStorage.setItem(INTRO_KEY, "1"); localStorage.setItem(NEWS_KEY, "1"); } catch (e) {} }
+  /* アップデートのお知らせ：一度だけ表示（はじめての人には遊び方を出すので、お知らせは出さない） */
+  function closeNews() { $("news").hidden = true; try { localStorage.setItem(NEWS_KEY, "1"); } catch (e) {} }
+  $("newsClose").addEventListener("click", closeNews);
+  $("newsGo").addEventListener("click", function () { closeNews(); if (player && dbApi) $("openWorld").click(); else openTab("battle"); });
+  ["未然兎", "連用鹿", "終止猪", "連体象", "已然虎", "命令龍"].forEach(function (k) { $("newsAni").appendChild(animalSvg(k)); });
   $("openIntro").addEventListener("click", function () { $("introLogin").hidden = !!player; $("intro").hidden = false; });
   $("introClose").addEventListener("click", closeIntro);
   $("introLogin").addEventListener("click", function () { closeIntro(); openTab("account"); setTimeout(function () { var f = $("loginName"); if (f) f.focus(); }, 50); });
   $("hintLogin").addEventListener("click", function () { openTab("account"); setTimeout(function () { var f = $("loginName"); if (f) f.focus(); }, 50); });
-  (function () { var seen = false, saved = false; try { seen = !!localStorage.getItem(INTRO_KEY); saved = !!localStorage.getItem(LOGIN_KEY); } catch (e) {} if (!seen && !saved) $("intro").hidden = false; })();
+  (function () { var seen = false, saved = false; try { seen = !!localStorage.getItem(INTRO_KEY); saved = !!localStorage.getItem(LOGIN_KEY); } catch (e) {} if (!seen && !saved) $("intro").hidden = false;
+    else { var nw = false; try { nw = !!localStorage.getItem(NEWS_KEY); } catch (e) {} if (!nw) $("news").hidden = false; } })();
   /* 政経アプリのリンクから来たとき：?go=due で復習、?go=world で天下取りを開く */
   function handleGo() {
     var g = ""; try { g = new URLSearchParams(location.search).get("go") || ""; history.replaceState(null, "", location.pathname); } catch (e) {}
