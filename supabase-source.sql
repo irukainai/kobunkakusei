@@ -743,3 +743,18 @@ begin
     insert into public.kb_meta values ('isles3');
   end if;
 end $$;
+
+-- ---------- いまある島を消す（一度だけ）：海上鉄道は代金を全額返して取り除く ----------
+do $$
+declare n bigint;
+begin
+  if not exists (select 1 from public.kb_meta where k = 'isles-clear-1') then
+    delete from public.kb_cells where i in (select i from public.kb_land where isle is not null);
+    delete from public.kb_land where isle is not null;
+    update public.kb_players q set spent = q.spent - 1200 * (select count(*) from public.kb_buildings b where b.owner = q.id and b.kind = 'rail')
+     where exists (select 1 from public.kb_buildings b where b.owner = q.id and b.kind = 'rail');
+    delete from public.kb_buildings where kind = 'rail';
+    for n in select id from public.kb_nations loop perform public._kb_rebalance(n); end loop;
+    insert into public.kb_meta values ('isles-clear-1');
+  end if;
+end $$;
