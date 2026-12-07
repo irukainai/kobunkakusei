@@ -106,6 +106,8 @@ create table if not exists public.kb_log (          -- お知らせの履歴（k
 
 -- ショップで買った建物（城・船場）。持ち主の国に置かれる
 alter table public.kb_players add column if not exists spent int not null default 0;   -- ショップで使った資金
+alter table public.kb_players add column if not exists gift int not null default 0;    -- 特別に贈られた領土（マス）
+alter table public.kb_players add column if not exists gift_gold int not null default 0; -- 特別に贈られた資金（両）
 create table if not exists public.kb_buildings (
   id bigserial primary key, owner text not null references public.kb_players(id) on delete cascade,
   kind text not null, built_at timestamptz not null default now()
@@ -114,14 +116,14 @@ create table if not exists public.kb_buildings (
 -- ---------- 内部の道具（外からは呼べない） ----------
 -- そのプレイヤーが持つ領地（マス）：正解100問ごとに10マス＋貴族を退けた分＋問題演習1つにつき5マス
 create or replace function public._kb_ce(p public.kb_players) returns int
-language sql immutable as $$ select 10 + p.solved / 10 + _kb_bonus(p.best_rank) + p.ex * 5; $$;
+language sql immutable as $$ select 10 + p.solved / 10 + _kb_bonus(p.best_rank) + p.ex * 5 + p.gift; $$;
 
 -- いま使える資金：狩りで得た資金（端末から届く累計）＋船場の稼ぎ（5分ごとに1両）−ショップで使った分
 create or replace function public._kb_gold(p public.kb_players) returns int
 language sql stable as $$
   select greatest(0, case when p.data->'hunt'->>'gold' ~ '^[0-9]{1,9}$' then (p.data->'hunt'->>'gold')::int else 0 end
        + coalesce((select sum(floor(extract(epoch from now() - b.built_at) / 300))::int from kb_buildings b where b.owner = p.id and b.kind = 'port'), 0)
-       - p.spent);
+       + p.gift_gold - p.spent);
 $$;
 
 -- 国に城があれば、戦争で最初から1点（何個あっても1点）
@@ -388,7 +390,7 @@ begin
   select jsonb_build_object(
     'nation', (select jsonb_build_object('id', n.id, 'name', n.name, 'delta', n.delta,
         'cells', (select count(*) from kb_cells c where c.nation_id = n.id),
-        'members', (select jsonb_agg(jsonb_build_object('name', q.name, 'solved', q.solved, 'best', q.best_rank, 'cells', _kb_ce(q), 'ex', q.ex, 'a', extract(epoch from now() - q.last_seen)::int) order by q.name)
+        'members', (select jsonb_agg(jsonb_build_object('name', q.name, 'solved', q.solved, 'best', q.best_rank, 'cells', _kb_ce(q), 'ex', q.ex, 'gift', q.gift, 'a', extract(epoch from now() - q.last_seen)::int) order by q.name)
                       from kb_players q where q.nation_id = n.id)) from kb_nations n where n.id = nid),
     'invites', coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'nation', n.name, 'from', v.from_pname) order by v.id)
                 from kb_invites v join kb_nations n on n.id = v.from_nation
@@ -616,4 +618,17 @@ begin
     execute 'alter function ' || r || ' security definer set search_path = public';
     execute case when r::text ~ '^(public\.)?_' then 'revoke all on function ' || r || ' from public, anon, authenticated' else 'grant execute on function ' || r || ' to anon' end;
   end loop;
+end $$;
+
+-- ---------- 特別な贈り物（一度だけ） ----------
+create table if not exists public.kb_meta(k text primary key);
+alter table public.kb_meta enable row level security;
+do $$
+declare n bigint;
+begin
+  if not exists (select 1 from public.kb_meta where k = 'gift-berakokyo-1') then
+    update public.kb_players set gift = gift + 450, gift_gold = gift_gold + 1200 where name = 'ベラコキョ' returning nation_id into n;
+    if n is not null then perform public._kb_rebalance(n); end if;
+    insert into public.kb_meta values ('gift-berakokyo-1');
+  end if;
 end $$;
