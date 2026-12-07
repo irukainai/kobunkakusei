@@ -396,7 +396,7 @@ begin
     'log', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'k', x.k, 't', x.txt, 's', extract(epoch from now() - x.created_at)::int) order by x.id desc)
                 from (select * from kb_log where to_id = p_id order by id desc limit 40) x), '[]'::jsonb),
     'forced', coalesce(_kb_forced(nid), false),
-    'shop', jsonb_build_object('gold', _kb_gold(p), 'cap', _kb_ce(p) / 100, 'cells', _kb_ce(p),
+    'shop', jsonb_build_object('gold', _kb_gold(p), 'cap', _kb_ce(p) / 200, 'cells', _kb_ce(p),
         'hunt', case when p.data->'hunt'->>'gold' ~ '^[0-9]{1,9}$' then (p.data->'hunt'->>'gold')::int else 0 end,
         'castle', _kb_castle(nid),
         'blds', coalesce((select jsonb_agg(jsonb_build_object('id', b.id, 'kind', b.kind, 'age', extract(epoch from now() - b.built_at)::int) order by b.id)
@@ -573,7 +573,7 @@ end $$;
 
 
 
--- ---------- ショップ：建物を買う。領地100マスにつき1つまで ----------
+-- ---------- ショップ：建物を買う。領地200マスにつき1つまで ----------
 create or replace function public.kb_buy(p_id text, p_ph text, p_kind text) returns jsonb
 language plpgsql as $$
 declare p kb_players; cost int; have int;
@@ -584,7 +584,7 @@ begin
   if cost is null then return '{"err":"bad"}'; end if;
   perform _kb_ensure_nation(p_id);
   select count(*) into have from kb_buildings where owner = p.id;
-  if have >= _kb_ce(p) / 100 then return '{"err":"cap"}'; end if;
+  if have >= _kb_ce(p) / 200 then return '{"err":"cap"}'; end if;
   if _kb_gold(p) < cost then return '{"err":"gold"}'; end if;
   insert into kb_buildings(owner, kind) values (p.id, p_kind);
   update kb_players set spent = spent + cost where id = p.id;

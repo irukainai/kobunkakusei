@@ -3953,7 +3953,7 @@ body.has-tabs #tabs { display: flex; }
     $("shopGold").textContent = "💰 所持資金 " + goldNow() + " 両";
     var sh = meInfo && meInfo.shop, owned = sh ? (sh.blds || []) : [], cap = sh ? sh.cap : 0;
     $("shopCap").textContent = !player ? "ショップで買うにはログインが必要です（ホームでログイン）。"
-      : !sh ? "読み込み中…" : "置ける数：あなたの領地 " + sh.cells + " マス → " + cap + " 個まで（領地100マスにつき1つ）。いま " + owned.length + " 個。";
+      : !sh ? "読み込み中…" : "置ける数：あなたの領地 " + sh.cells + " マス → " + cap + " 個まで（領地200マスにつき1つ）。いま " + owned.length + " 個。";
     var coast = coastOf(myCells()).length > 0;
     var box = $("shopList"); box.innerHTML = "";
     SHOP.forEach(function (it) {
@@ -3961,7 +3961,7 @@ body.has-tabs #tabs { display: flex; }
       var icw = el("span", "ic"); icw.appendChild(bldIcon(it.kind, "bld-big")); d.appendChild(icw);
       var body = el("div"); var nm = el("p", "nm", it.name); nm.appendChild(el("span", "pr", it.cost + " 両")); body.appendChild(nm);
       body.appendChild(el("p", "ds", it.desc));
-      var why = !player ? "ログインが必要" : !sh ? "" : owned.length >= cap ? "置ける数がいっぱい（領地をあと " + ((cap + 1) * 100 - sh.cells) + " マス広げると、もう1つ置ける）"
+      var why = !player ? "ログインが必要" : !sh ? "" : owned.length >= cap ? "置ける数がいっぱい（領地をあと " + ((cap + 1) * 200 - sh.cells) + " マス広げると、もう1つ置ける）"
         : goldNow() < it.cost ? "資金が足りない（あと " + (it.cost - goldNow()) + " 両）" : it.kind === "port" && world && !coast ? "あなたの国は海に面していない" : "";
       var b = btn("買って国に置く", "buy"); b.disabled = !!why || shopBusy || !sh;
       b.addEventListener("click", function () { buyBuilding(it); });
@@ -3988,7 +3988,7 @@ body.has-tabs #tabs { display: flex; }
         $("shopMsg").textContent = it.name + "を建てました！ 地図で見られます。";
         await Promise.all([loadMe(), loadWorld()]); stampShop();
       } else {
-        $("shopMsg").textContent = { cap: "置ける数がいっぱいです（領地100マスにつき1つ）。", gold: "資金が足りません。" }[r && r.err] || "買えませんでした。";
+        $("shopMsg").textContent = { cap: "置ける数がいっぱいです（領地200マスにつき1つ）。", gold: "資金が足りません。" }[r && r.err] || "買えませんでした。";
         await loadMe(); stampShop();
       }
     } catch (e) { $("shopMsg").textContent = "通信できませんでした。（" + (e && e.message || e) + "）"; }
