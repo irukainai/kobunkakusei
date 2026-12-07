@@ -3334,7 +3334,7 @@ body.has-tabs #tabs { display: flex; }
     var e = EXC[i];
     exOrder = e.q.map(function (q) { var o = [0, 1, 2, 3]; for (var k = 3; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)), t = o[k]; o[k] = o[j]; o[j] = t; } return o; });
     $("exTitle").textContent = "問題演習　" + e.t;
-    $("exNote").textContent = "「" + STAGES[i].name + "」の単語を使った物語です。縦書きの物語（約300字）を読み、内容として正しいものを選びます（左へ読み進めます）。まだ解いていない単語には※がつき、物語の下に注釈があります。5問中4問以上正解で" + (exDone.indexOf(i) === -1 ? "領土+5マス（この貴族では1回だけ）。" : "合格です（領土はすでに獲得済み）。") + "間違えても位は下がりません。";
+    $("exNote").textContent = "「" + STAGES[i].name + "」の単語を使った物語です。縦書きの物語（約300字）を読み、内容として正しいものを選びます（左へ読み進めます）。まだ解いていない単語には※がつき、物語の下に注釈があります。5問中4問以上正解で" + (rank <= i ? "合格です（まだ退けていない貴族なので、領土は増えません）。" : exDone.indexOf(i) === -1 ? "領土+5マス（この貴族では1回だけ）。" : "合格です（領土はすでに獲得済み）。") + "間違えても位は下がりません。";
     $("exStory").innerHTML = exStoryHtml(e.x);
     $("exFoot").innerHTML = exFoot.length ? '<p class="ft">※ これまでに解いていない単語の注釈</p>' + exFoot.map(function (f) { return '<p>※ ' + esc(f.s) + '（' + esc(f.k) + '）：' + esc(f.m) + '</p>'; }).join("") : "";
     var box = $("exQs"); box.innerHTML = "";
@@ -3368,7 +3368,8 @@ body.has-tabs #tabs { display: flex; }
     });
     var msg = ok + " / " + e.q.length + " 問正解。";
     if (ok >= 4) {
-      if (exDone.indexOf(exStage) === -1) { exDone.push(exStage); saveEx(); msg += "合格！【領土 +5マス】" + (player ? "" : "（ログインすると天下取りの地図に反映されます）"); }
+      if (rank <= exStage) msg += "合格！（まだ退けていない貴族なので、領土は増えません）";
+      else if (exDone.indexOf(exStage) === -1) { exDone.push(exStage); saveEx(); msg += "合格！【領土 +5マス】" + (player ? "" : "（ログインすると天下取りの地図に反映されます）"); }
       else msg += "合格です（領土は獲得済み）。";
     } else msg += "あと一歩。もう一度読んで挑戦しましょう（位は下がりません）。";
     $("exRes").textContent = msg;
@@ -3410,9 +3411,9 @@ body.has-tabs #tabs { display: flex; }
       b.addEventListener("click", function () { start("battle", i); });
       var wrap = document.createElement("div"); wrap.className = "stwrap";
       wrap.appendChild(b);
-      if (rank > i && EXC[i]) {
+      if ((rank > i || allOpen()) && EXC[i]) {
         var xb = document.createElement("button"); xb.type = "button"; xb.className = "exbtn";
-        xb.textContent = "📖 問題演習を解く" + (exDone.indexOf(i) === -1 ? "（勝てば領土 +5）" : "（獲得済み）");
+        xb.textContent = "📖 問題演習を解く" + (rank <= i ? "（特別な挑戦）" : exDone.indexOf(i) === -1 ? "（勝てば領土 +5）" : "（獲得済み）");
         xb.addEventListener("click", function () { openExercise(i); });
         wrap.appendChild(xb);
       }
@@ -4342,7 +4343,7 @@ body.has-tabs #tabs { display: flex; }
     var rg = regions(), L = rg && rg.list[n.id];
     if (L && L.info.length > 1) box.appendChild(el("div", "", "領域の内訳（白い線が境界）：" + L.info.map(function (o) { return (o.lead ? "👑" : "") + o.name + " " + o.n + "マス"; }).join("　")));
     if (tapMem && tapMem.nid === n.id && L) box.appendChild(el("div", "", "タップした場所：" + L.names[tapMem.k] + " の領域"));
-    box.appendChild(el("div", "", "メンバー：" + (n.members || []).map(function (m) { return dot(m.a) + mname(n.members, m) + "（" + agoTxt(m.a) + "）"; }).join("、")));
+    box.appendChild(el("div", "", "メンバー：" + (n.members || []).map(function (m) { return dot(m.a) + mname(n.members, m) + (m.a != null && m.a < 180 ? "（オンライン）" : ""); }).join("、")));
     var mine = n.id === myNationId();
     if (mine) box.appendChild(el("div", "", "あなたの国です。"));
     else if (player && dbApi) {
@@ -4399,7 +4400,7 @@ body.has-tabs #tabs { display: flex; }
     var fromNobles = n.members.reduce(function (a, m) { return a + (m.cells - 10 - Math.floor(m.solved / 10)); }, 0);
     var ld2 = leaderOf(n.members); card.appendChild(el("p", "sub", "面積 " + n.cells + " マス" + (ld2 ? "　👑 リーダー：" + memName(ld2) : "")));
     card.appendChild(el("p", "sub", "内訳：はじめの領土 " + (n.members.length * 10) + " マス（1人10マス） ＋ 正解 " + sv + " 問 → " + fromWords + " マス ＋ 貴族の撃破 → " + fromNobles + " マス" + (n.delta ? " ＋ 戦果 " + (n.delta > 0 ? "+" : "") + n.delta + " マス" : "")));
-    card.appendChild(el("p", "sub", "メンバー：" + n.members.map(function (m) { return dot(m.a) + mname(n.members, m) + "（正解" + m.solved + "問・" + m.cells + "マス・" + agoTxt(m.a) + "）"; }).join("、")));
+    card.appendChild(el("p", "sub", "メンバー：" + n.members.map(function (m) { return dot(m.a) + mname(n.members, m) + "（正解" + m.solved + "問・" + m.cells + "マス" + (m.a != null && m.a < 180 ? "・オンライン" : "") + "）"; }).join("、")));
     var inv = el("div", "inv"); var inp = el("input"); inp.id = "invName"; inp.maxLength = 12; inp.placeholder = "同盟に誘う人の名前"; inv.appendChild(inp);
     inv.appendChild(btn("同盟に誘う", "invite")); card.appendChild(inv);
     if ((n.members || []).length > 1) { var lv = el("div", "inv"); lv.appendChild(btn("この国を脱退する", "leave", {}, "sub")); card.appendChild(lv); }
@@ -4973,7 +4974,7 @@ body.has-tabs #tabs { display: flex; }
       li.className = "rankrow" + (player && r.id === player.key ? " me" : "");
       [["no", i < 3 ? ["🥇", "🥈", "🥉"][i] : String(i + 1)], ["nm", r.name], ["big", big(r)]].forEach(function (c) { var sp = document.createElement("span"); sp.className = c[0]; sp.textContent = c[1]; li.appendChild(sp); });
       var sub = document.createElement("span"); sub.className = "sub";
-      sub.textContent = "領地 " + (r.cells | 0) + "マス ／ 位 " + rowRank(r) + " ／ 正解 " + (r.solved | 0) + "問 ／ 習得 " + masteryPct(r) + ((r.ta | 0) ? " ／ のりかず " + (r.ta | 0) + "問" : "") + " ／ " + agoTxt(r.ago);
+      sub.textContent = "領地 " + (r.cells | 0) + "マス ／ 位 " + rowRank(r) + " ／ 正解 " + (r.solved | 0) + "問 ／ 習得 " + masteryPct(r) + ((r.ta | 0) ? " ／ のりかず " + (r.ta | 0) + "問" : "");
       li.appendChild(sub);
       ol.appendChild(li);
     });
