@@ -1231,6 +1231,8 @@ body.has-tabs #tabs { display: flex; }
   try { taBest = Math.max(0, parseInt(localStorage.getItem(TA_KEY) || "0", 10) || 0); } catch (e) {}
 
   // 総復習の相手は、戦うまで名前を伏せる。
+  var ALL_OPEN = ["ベラコキョ"];
+  function allOpen() { return !!(player && ALL_OPEN.indexOf(player.name) !== -1); }
   function dispName(st, i) { return st.secret && rank <= i && (met || []).indexOf(i) === -1 ? "？？？" : st.name; }
 
   var JII_OK = ["おお、若様、よう覚えなさったのう。", "ほっほ、わしの腰まで軽うなるわい。", "その調子じゃ、庭の落ち葉より早いのう。"];
@@ -3367,19 +3369,19 @@ body.has-tabs #tabs { display: flex; }
     if ($("stName")) renderStatus();
     $("badge").innerHTML = '位 <b>' + LADDER[rank] + '</b>';
 
-    $("battleSub").textContent = "挑める貴族 " + Math.min(rank + 1, STAGES.length) + " / " + STAGES.length + " 人。全問正解で退けると昇進。";
+    $("battleSub").textContent = "挑める貴族 " + (allOpen() ? STAGES.length : Math.min(rank + 1, STAGES.length)) + " / " + STAGES.length + " 人。全問正解で退けると昇進。";
     $("stagesCount").textContent = "位 " + LADDER[rank];
 
     var sl = $("stageList");
     sl.innerHTML = "";
     STAGES.forEach(function (st, i) {
-      var locked = rank < i;
+      var locked = rank < i && !allOpen();
       var b = document.createElement("button");
       b.type = "button";
       b.className = "mode";
       b.disabled = locked;
       var state = locked ? "ロック中：要「" + LADDER[Math.min(i, LADDER.length - 1)] + "」（" + dispName(STAGES[i - 1], i - 1) + "を退ける）"
-        : (st.ta ? "挑戦できます（3分で何問正解できるか）" : rank > i ? "撃破済み（再戦できます）" : "挑戦できます（全問正解で昇進）");
+        : (st.ta ? "挑戦できます（3分で何問正解できるか）" : rank > i ? "撃破済み（再戦できます）" : rank < i ? "特別に挑戦できます（勝っても負けても位は変わらない）" : "挑戦できます（全問正解で昇進）");
       b.innerHTML = '<span class="sc-row"><span class="sc-pic"></span><span class="sc-body">' +
         '<span class="big">第' + (i + 1) + '戦　' + esc(dispName(st, i)) + '</span>' +
         '<span class="sub">' + (st.ta ? esc(st.who) + '　気質：' + esc(st.temper) + '　制限 3分　正解で +' + TA_GAIN + '秒　1ミス −1分' + (taBest ? '　自己ベスト ' + taBest + '問' : '')
@@ -3458,7 +3460,7 @@ body.has-tabs #tabs { display: flex; }
     mode = m;
     stageIdx = si;
     cfg = m === "battle" ? STAGES[si] : null;
-    if (m === "battle" && rank < si) return;
+    if (m === "battle" && rank < si && !allOpen()) return;
     if (m === "battle" && met.indexOf(si) === -1) { met.push(si); saveMet(); }
     var pool = m === "practice"
       ? (lastPool || [])
@@ -3842,12 +3844,12 @@ body.has-tabs #tabs { display: flex; }
       $("rankName").textContent = score + " 問正解";
       $("rankScore").textContent = "3分（＋正解ごとに" + TA_GAIN + "秒）で " + (idx + 1) + " 問に挑戦";
       $("rankMsg").textContent = (newBest ? "自己ベスト更新！" : "自己ベストは " + taBest + " 問。") + "「" + pick(["おつかれさま。また遊ぼう。", "いい勝負だったね。", "次はもっといけるよ。"]) + "」";
-    } else if (mode === "battle" && dead && cfg.noDemote) {
+    } else if (mode === "battle" && dead && (cfg.noDemote || stageIdx > rank)) {
       card.className = "rank-card dead";
       $("rankLabel").textContent = dispName(cfg, stageIdx) + "との戦い　沙汰";
       $("rankName").textContent = "敗北";
       $("rankScore").textContent = "第 " + (idx + 1) + " 問で機嫌が尽き、正解 " + score + " 問";
-      $("rankMsg").textContent = "「" + cfg.dead + "」積年の怨みを晴らす戦いなので、位は下がらない。";
+      $("rankMsg").textContent = "「" + cfg.dead + "」" + (cfg.noDemote ? "積年の怨みを晴らす戦いなので" : "特別な挑戦なので") + "、位は下がらない。";
     } else if (mode === "battle" && dead) {
       card.className = "rank-card dead";
       $("rankLabel").textContent = dispName(cfg, stageIdx) + "との戦い　沙汰";
