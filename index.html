@@ -145,10 +145,6 @@ h1 span { color: var(--purple); }
 .mode .gain { display: inline-block; margin-top: 8px; margin-left: 6px; padding: 0 10px; border: 2px solid currentColor; font-size: .8rem; font-weight: 900; }
 .ex-story { border: 3px solid var(--ink); padding: 16px 14px; line-height: 2; font-size: 1.05rem; background: var(--bg); margin-bottom: 14px; writing-mode: vertical-rl; height: 24em; overflow-x: auto; overflow-y: hidden; }
 .logrow.other { opacity: .75; }
-.ex-foot { border: 2px solid var(--ink); padding: 8px 12px; margin-bottom: 14px; font-size: .84rem; line-height: 1.7; }
-.ex-foot:empty { display: none; }
-.ex-foot .ft { font-weight: 900; }
-.ex-foot p { margin: 0; }
 .ex-story .an { font-size: .72em; font-weight: 700; opacity: .8; }
 .ex-story .nw { border-bottom: 2px dotted var(--ink); }
 .exq { border: 3px solid var(--ink); padding: 12px; margin-bottom: 12px; }
@@ -1107,7 +1103,6 @@ body.has-tabs #tabs { display: flex; }
     <h2 class="home-h" id="exTitle"></h2>
     <p class="acc-note" id="exNote"></p>
     <div class="ex-story" id="exStory"></div>
-    <div class="ex-foot" id="exFoot"></div>
     <div id="exQs"></div>
     <p class="acc-msg" id="exRes" role="status"></p>
     <button class="again" id="exAgain" type="button" hidden>もう一度読む</button>
@@ -3316,27 +3311,16 @@ body.has-tabs #tabs { display: flex; }
   var EX_KEY = "kobun-exdone", exDone = [], exStage = -1, exAns = [], exOrder = [];
   try { var _ed = JSON.parse(localStorage.getItem(EX_KEY) || "[]"); exDone = Array.isArray(_ed) ? _ed.filter(function (n) { return typeof n === "number" && n >= 0 && n < 20; }) : []; } catch (e) {}
   function saveEx() { try { localStorage.setItem(EX_KEY, JSON.stringify(exDone)); } catch (e) {} queueSync(); }
-  var exFoot = [];
   function exStoryHtml(x) {
-    exFoot = [];
-    return esc(x).replace(/\{([^|}]*)\|([^|}]*)(?:\|([^}]*))?\}/g, function (m, surf, key) {
-      var q = null;
-      if (key) for (var i = 0; i < Q.length; i++) if (Q[i].w === key) { q = Q[i]; break; }
-      if (q && !mem[key]) {
-        if (!exFoot.some(function (f) { return f.k === key; })) exFoot.push({ k: key, s: surf, m: q.m });
-        return surf + "※";
-      }
-      return surf;
-    });
+    return esc(x).replace(/\{([^|}]*)\|([^|}]*)(?:\|([^}]*))?\}/g, function (m, surf) { return surf; });
   }
   function openExercise(i) {
     exStage = i; exAns = [];
     var e = EXC[i];
     exOrder = e.q.map(function (q) { var o = [0, 1, 2, 3]; for (var k = 3; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)), t = o[k]; o[k] = o[j]; o[j] = t; } return o; });
     $("exTitle").textContent = "問題演習　" + e.t;
-    $("exNote").textContent = "「" + STAGES[i].name + "」の単語を使った物語です。縦書きの物語（約300字）を読み、内容として正しいものを選びます（左へ読み進めます）。まだ解いていない単語には※がつき、物語の下に注釈があります。5問中4問以上正解で" + (rank <= i ? "合格です（まだ退けていない貴族なので、領土は増えません）。" : exDone.indexOf(i) === -1 ? "領土+5マス（この貴族では1回だけ）。" : "合格です（領土はすでに獲得済み）。") + "間違えても位は下がりません。";
+    $("exNote").textContent = "「" + STAGES[i].name + "」の単語を使った物語です。縦書きの物語（約300字）を読み、内容として正しいものを選びます（左へ読み進めます）。5問中4問以上正解で" + (rank <= i ? "合格です（まだ退けていない貴族なので、領土は増えません）。" : exDone.indexOf(i) === -1 ? "領土+5マス（この貴族では1回だけ）。" : "合格です（領土はすでに獲得済み）。") + "間違えても位は下がりません。";
     $("exStory").innerHTML = exStoryHtml(e.x);
-    $("exFoot").innerHTML = exFoot.length ? '<p class="ft">※ これまでに解いていない単語の注釈</p>' + exFoot.map(function (f) { return '<p>※ ' + esc(f.s) + '（' + esc(f.k) + '）：' + esc(f.m) + '</p>'; }).join("") : "";
     var box = $("exQs"); box.innerHTML = "";
     e.q.forEach(function (q, qi) {
       var d = document.createElement("div"); d.className = "exq";
