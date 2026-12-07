@@ -5631,7 +5631,47 @@ body.has-tabs #tabs { display: flex; }
     });
     return (world._lab = out);
   }
+  // 同盟の国をメンバーに分ける。首都とつながった本土の部分を取り分の割合で分け、
+  // 島や飛び地（本土とつながっていない部分）は、ひとかたまりずつ、取り分がいちばん足りない人に渡す
   function splitNation(n, cl, fl) {
+    var K = fl.length;
+    if (K <= 1) return splitCore(n, cl, fl);
+    var own = {}, r;
+    cl.forEach(function (i) { own[i] = 1; });
+    function blk(i) { return i < ISLE_BASE ? 0 : 1 + Math.floor((i - ISLE_BASE) / ISLE_SZ); }
+    function comp(s0, seen) {
+      var q = [s0], qi = 0; seen[s0] = 1;
+      while (qi < q.length) {
+        var i = q[qi++], row = Math.floor(i / MAP_W);
+        [i - MAP_W, i + MAP_W, i - 1, i + 1].forEach(function (j) {
+          if (seen[j] || !own[j] || blk(j) !== blk(i)) return;
+          if ((j === i - 1 || j === i + 1) && Math.floor(j / MAP_W) !== row) return;
+          seen[j] = 1; q.push(j);
+        });
+      }
+      return q;
+    }
+    var seen = {}, c0 = n.cap != null && own[n.cap] ? n.cap : cl[0], main = comp(c0, seen);
+    if (main.length === cl.length) return splitCore(n, cl, fl);
+    var rest = [];
+    cl.forEach(function (i) { if (!seen[i]) rest.push(comp(i, seen)); });
+    rest.sort(function (a, b) { return b.length - a.length; });
+    // 先に島・飛び地を、取り分の残りがいちばん多い人に配り、本土は残りの取り分で分ける
+    var isl = fl.map(function () { return 0; }), owner = [];
+    rest.forEach(function (part, pi) {
+      var best = 0, bd = -1e18;
+      for (var k = 0; k < K; k++) { var d = fl[k] - isl[k]; if (d > bd) { bd = d; best = k; } }
+      owner[pi] = best; isl[best] += part.length;
+    });
+    var flM = fl.map(function (f, k) { return Math.max(0, f - isl[k]); }), sm = flM.reduce(function (a, b) { return a + b; }, 0);
+    for (var k2 = 0; sm !== main.length; k2 = (k2 + 1) % K) {
+      if (sm > main.length && flM[k2] > 0) { flM[k2]--; sm--; } else if (sm < main.length) { flM[k2]++; sm++; }
+    }
+    var got = splitCore(n, main, flM), arr = got.arr, cnt = got.cnt.slice();
+    rest.forEach(function (part, pi) { part.forEach(function (i) { arr[i] = owner[pi]; }); cnt[owner[pi]] += part.length; });
+    return { arr: arr, cnt: cnt };
+  }
+  function splitCore(n, cl, fl) {
     var K = fl.length, own = {}, arr = {}, cnt = fl.map(function () { return 0; });
     cl.forEach(function (i) { own[i] = 1; });
     if (K <= 1) { cl.forEach(function (i) { arr[i] = 0; }); cnt[0] = cl.length; return { arr: arr, cnt: cnt }; }
@@ -5672,6 +5712,18 @@ body.has-tabs #tabs { display: flex; }
     var q = cl.filter(function (i) { return arr[i] != null; }), qi = 0;
     while (qi < q.length && left > 0) { var u = q[qi++]; nb(u).forEach(function (j) { if (arr[j] == null) { arr[j] = arr[u]; cnt[arr[u]]++; left--; q.push(j); } }); }
     cl.forEach(function (i) { if (arr[i] == null) { arr[i] = 0; cnt[0]++; } });
+    // 取り分に足りない人は、となりの取り分を超えた人から、国境のマスを近い順にもらう
+    for (k = 0; k < K; k++) {
+      if (cnt[k] >= fl[k]) continue;
+      var h = [], inH = {};
+      cl.forEach(function (i) { if (arr[i] === k) nb(i).forEach(function (j) { if (arr[j] !== k && !inH[j]) { inH[j] = 1; push(h, cost(k, j), j); } }); });
+      while (cnt[k] < fl[k] && h.length) {
+        var j0 = pop(h)[1], d0 = arr[j0];
+        if (d0 === k || cnt[d0] <= fl[d0]) continue;
+        arr[j0] = k; cnt[k]++; cnt[d0]--;
+        nb(j0).forEach(function (j) { if (arr[j] !== k && !inH[j]) { inH[j] = 1; push(h, cost(k, j), j); } });
+      }
+    }
     return { arr: arr, cnt: cnt };
   }
   function regions() {
