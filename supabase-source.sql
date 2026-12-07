@@ -400,7 +400,7 @@ language sql stable as $$
     'bld', coalesce((select jsonb_agg(jsonb_build_array(q.nation_id, q.name, b.kind, extract(epoch from now() - b.built_at)::int, b.id, b.ra, b.rb) order by b.id)
              from kb_buildings b join kb_players q on q.id = b.owner where q.nation_id is not null), '[]'::jsonb),
     'isle', coalesce((select jsonb_agg(l.i order by l.i) from kb_land l where l.isle is not null), '[]'::jsonb),
-    'lm', (select count(*) from kb_land),
+    'lm', (select count(*) from kb_land where i >= 0 and i < 23940),
     -- 最近の戦争（すべての国。ログに出す）
     'wars', coalesce((select jsonb_agg(jsonb_build_object('id', w.id, 'att_nation', w.att_nation, 'def_nation', w.def_nation, 'att_name', w.att_name, 'def_name', w.def_name,
         'mode', w.mode, 'status', w.status, 'winner', w.winner, 'loot', w.loot, 'pb', w.pb,
