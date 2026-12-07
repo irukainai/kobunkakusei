@@ -717,3 +717,29 @@ begin
     insert into public.kb_meta values ('isles2');
   end if;
 end $$;
+
+-- ---------- 島を小さくする（一度だけ）：1つ約1000マス。いまある海上鉄道はそのまま、島の形だけ作り直す ----------
+do $$
+declare r record;
+begin
+  if not exists (select 1 from public.kb_meta where k = 'isles3') then
+    update public.kb_isles s set cells = array(
+      select 23940 + (s.id - 1) * 19000 + ly * 190 + lx from generate_series(0, 189) lx, generate_series(0, 99) ly
+       where sqrt(power((lx - 95) / 24.0, 2) + power((ly - 50) / 13.5, 2))
+             < 1 + 0.12 * sin(3 * atan2((ly - 50) / 13.5, (lx - 95) / 24.0) + s.id * 1.7) + 0.07 * sin(5 * atan2((ly - 50) / 13.5, (lx - 95) / 24.0) + s.id * 2.3)
+                 + 0.04 * sin(7 * atan2((ly - 50) / 13.5, (lx - 95) / 24.0) + s.id * 0.9)
+       order by 1);
+    for r in select b.id, b.slot, b.ra, q.nation_id from public.kb_buildings b join public.kb_players q on q.id = b.owner where b.kind = 'rail' loop
+      delete from public.kb_cells where i in (select l.i from public.kb_land l where l.isle = r.id)
+        and i not in (select unnest(cells) from public.kb_isles where id = r.slot);
+      delete from public.kb_land where isle = r.id and i not in (select unnest(cells) from public.kb_isles where id = r.slot);
+      insert into public.kb_land(i, isle) select x, r.id from public.kb_isles s, unnest(s.cells) x where s.id = r.slot
+        on conflict (i) do update set isle = excluded.isle;
+      update public.kb_buildings b set rb = (select x from public.kb_isles s, unnest(s.cells) x where s.id = r.slot
+        order by (s.oy + (x - 23940 - (r.slot - 1) * 19000) / 190 - r.ra / 190)^2 + (s.ox + (x - 23940 - (r.slot - 1) * 19000) % 190 - r.ra % 190)^2, x limit 1)
+       where b.id = r.id;
+      if r.nation_id is not null then perform public._kb_rebalance(r.nation_id); end if;
+    end loop;
+    insert into public.kb_meta values ('isles3');
+  end if;
+end $$;

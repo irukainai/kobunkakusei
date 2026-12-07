@@ -5511,7 +5511,7 @@ body.has-tabs #tabs { display: flex; }
     var mine = myNationId(), rg = regions();
     var key = (world ? world._t : 0) + "|" + selNation + "|" + (tapMem ? tapMem.nid + ":" + tapMem.k : "") + "|" + mine + "|" + landMask.length;
     if (key !== baseKey) { buildBase(mine); baseKey = key; }
-    mapClamp();
+    mapClamp(); mapUi();
     var V = mapView, S = mapScale(), LZ = 1 / Math.sqrt(S);
     g.setTransform(S, 0, 0, S, -V.x * S, -V.y * S);
     g.drawImage(baseCv, WB.x * CELL, WB.y * CELL, WB.w * CELL, WB.h * CELL);
@@ -5710,15 +5710,24 @@ body.has-tabs #tabs { display: flex; }
     selNation = null; show("world"); renderWorld(); refreshWorld();
   });
   $("worldBack").addEventListener("click", function () { renderHome(); show("home"); });
-  // 地図の拡大・移動（ボタン・ホイール・ピンチ・ドラッグ）。z=1 で地図全体（本土と島）がちょうど収まる
+  // 地図の拡大・移動（ボタン・ホイール・ピンチ・ドラッグ）。z=1（「全体」）で本土がちょうど収まる。島は縮小か移動で見る
   var mapMoved = false, MAP_CW = MAP_W * CELL, MAP_CH = MAP_H * CELL;
-  function mapFit() { var WB = worldBox(); return Math.min(MAP_CW / (WB.w * CELL), MAP_CH / (WB.h * CELL)); }
+  function mapFit() { return 1; }
   function mapScale() { return mapFit() * mapView.z; }
-  function mapZmax() { return 6 / mapFit(); }
+  function mapZmax() { return 6; }
+  function mapZmin() { var WB = worldBox(); return Math.min(1, MAP_CW / (WB.w * CELL), MAP_CH / (WB.h * CELL)); }
+  function mapHome() { mapView.z = 1; mapView.x = 0; mapView.y = 0; }
+  function mapAtHome() { var V = mapView; return Math.abs(V.z - 1) < .001 && Math.abs(V.x) < 1 && Math.abs(V.y) < 1; }
+  function mapPannable() { var WB = worldBox(), S = mapScale(); return MAP_CW / S < WB.w * CELL - 1 || MAP_CH / S < WB.h * CELL - 1; }
+  function mapUi() {
+    var V = mapView, cv = $("mapCv"), pan = landMask && mapPannable();
+    cv.style.touchAction = pan ? "none" : "pan-y"; cv.classList.toggle("zoomed", !!pan);
+    $("mapZoomOut").disabled = !landMask || V.z <= mapZmin() + .001; $("mapZoomIn").disabled = landMask && V.z >= mapZmax() - .001; $("mapZoomReset").hidden = !landMask || mapAtHome();
+  }
   function mapClamp() {
     var V = mapView, WB = worldBox(), key = WB.x + "," + WB.y + "," + WB.w + "," + WB.h;
-    if (V.box !== key) { V.box = key; V.z = 1; }
-    V.z = Math.max(1, Math.min(mapZmax(), V.z));
+    if (V.box !== key) { V.box = key; mapHome(); }
+    V.z = Math.max(mapZmin(), Math.min(mapZmax(), V.z));
     var S = mapScale(), vw = MAP_CW / S, vh = MAP_CH / S, x0 = WB.x * CELL, y0 = WB.y * CELL, ww = WB.w * CELL, wh = WB.h * CELL;
     V.x = vw >= ww ? x0 - (vw - ww) / 2 : Math.max(x0, Math.min(x0 + ww - vw, V.x));
     V.y = vh >= wh ? y0 - (vh - wh) / 2 : Math.max(y0, Math.min(y0 + wh - vh, V.y));
@@ -5726,15 +5735,14 @@ body.has-tabs #tabs { display: flex; }
   (function () {
     var cv = $("mapCv"), W = MAP_CW, H = MAP_CH, pts = {}, drag = null, pinch = null;
     function clamp() {
-      var V = mapView; if (landMask) mapClamp();
-      cv.style.touchAction = V.z > 1.001 ? "none" : "pan-y"; cv.classList.toggle("zoomed", V.z > 1.001);
-      $("mapZoomOut").disabled = V.z <= 1.001; $("mapZoomIn").disabled = landMask && V.z >= mapZmax() - .001; $("mapZoomReset").hidden = V.z <= 1.001;
+      if (landMask) mapClamp();
+      mapUi();
     }
     function local(cx, cy) { var r = cv.getBoundingClientRect(); return [(cx - r.left) / r.width * W, (cy - r.top) / r.height * H]; }
     function zoomAt(f, sx, sy) { if (!landMask) return; var V = mapView, S = mapScale(), mx = V.x + sx / S, my = V.y + sy / S; V.z *= f; clamp(); S = mapScale(); V.x = mx - sx / S; V.y = my - sy / S; clamp(); drawMap(); }
     $("mapZoomIn").addEventListener("click", function () { zoomAt(1.6, W / 2, H / 2); });
     $("mapZoomOut").addEventListener("click", function () { zoomAt(1 / 1.6, W / 2, H / 2); });
-    $("mapZoomReset").addEventListener("click", function () { mapView.z = 1; clamp(); drawMap(); });
+    $("mapZoomReset").addEventListener("click", function () { mapHome(); clamp(); drawMap(); });
     cv.addEventListener("wheel", function (e) { e.preventDefault(); var p = local(e.clientX, e.clientY); zoomAt(Math.exp(-e.deltaY * 0.0015), p[0], p[1]); }, { passive: false });
     function ids() { return Object.keys(pts); }
     function startPinch() {
@@ -5754,7 +5762,7 @@ body.has-tabs #tabs { display: flex; }
         var a = pts[k[0]], b = pts[k[1]], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
         V.z = pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d; clamp();
         V.x = pinch.mx - mid[0] / mapScale(); V.y = pinch.my - mid[1] / mapScale(); clamp(); mapMoved = true; drawMap();
-      } else if (drag && V.z > 1.001) {
+      } else if (drag && mapPannable()) {
         var p = pts[k[0]], dx = p[0] - drag.x, dy = p[1] - drag.y;
         if (!mapMoved && Math.abs(dx) + Math.abs(dy) < 8) return;
         if (!mapMoved) { mapMoved = true; try { cv.setPointerCapture(e.pointerId); } catch (er) {} }
