@@ -534,6 +534,7 @@ body.nk-sky #quiz .hint { background: rgba(255, 255, 255, .9); }
 .intro-card h2 { margin: 0 0 10px; font-size: 1.2rem; }
 .intro-card ul { margin: 0 0 10px; padding-left: 0; list-style: none; display: grid; gap: 8px; font-size: .9rem; line-height: 1.55; }
 .intro-login { font-weight: 900; margin: 6px 0 10px; }
+.pmsg-body { white-space: pre-line; line-height: 1.8; margin: 0 0 14px; }
 .news-tag { margin: 0 0 4px; display: inline-block; background: var(--gold); color: var(--ink); border: 3px solid var(--ink); padding: 2px 10px; font-weight: 900; font-size: .8rem; transform: rotate(-3deg); }
 .news-gift { background: var(--ng); color: #fff; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 10px 12px; margin: 0 0 12px; display: grid; gap: 2px; text-align: center; }
 .news-gift b { font-size: 1.15rem; } .news-gift span { font-size: .85rem; }
@@ -1480,6 +1481,14 @@ body.has-tabs #tabs { display: flex; }
   </div>
 </div>
 
+<div class="intro" id="pmsg" hidden role="dialog" aria-modal="true" aria-labelledby="pmsgT">
+  <div class="intro-card news-card">
+    <p class="news-tag">運営より</p>
+    <h2 id="pmsgT"></h2>
+    <p class="pmsg-body" id="pmsgBody"></p>
+    <div class="intro-btns"><button type="button" class="wbtn" id="pmsgClose">受け取る</button></div>
+  </div>
+</div>
 <div class="intro" id="news" hidden role="dialog" aria-modal="true" aria-labelledby="newsT">
   <div class="intro-card news-card">
     <p class="news-tag">UPDATE</p>
@@ -5430,7 +5439,17 @@ body.has-tabs #tabs { display: flex; }
   async function loadMe() {
     if (!player || !dbApi) { meInfo = null; return; }
     try { meInfo = await rpc("kb_me", auth({})); if (meInfo && meInfo.shop) meInfo.shop._t = Date.now(); meErr = ""; nameNations(); } catch (e) { meInfo = null; meErr = String(e && e.message || e); }
-    notifyAttacks(); checkForced();
+    notifyAttacks(); checkForced(); showMsgs();
+  }
+  /* 運営からの個別のメッセージ：まだ読んでいないものを1つずつ出す */
+  function showMsgs() {
+    if (!player || !meInfo || !$("pmsg").hidden) return;
+    var key = "kobun-msgseen-" + player.key, seen = [];
+    try { seen = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {}
+    var m = (meInfo.msgs || []).filter(function (x) { return seen.indexOf(x.id) === -1; })[0];
+    if (!m) return;
+    $("pmsgT").textContent = m.title; $("pmsgBody").textContent = m.body; $("pmsg").hidden = false;
+    $("pmsgClose").onclick = function () { seen.push(m.id); try { localStorage.setItem(key, JSON.stringify(seen)); } catch (e) {} $("pmsg").hidden = true; showMsgs(); };
   }
   /* オンライン表示：最後にアプリを開いてから3分以内なら「オンライン」 */
   function agoTxt(sec) {

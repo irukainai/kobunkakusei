@@ -103,6 +103,7 @@ create table if not exists public.kb_log (          -- お知らせの履歴（k
   id bigserial primary key, to_id text not null references public.kb_players(id) on delete cascade,
   k text not null, txt text not null, created_at timestamptz not null default now()
 );
+create table if not exists public.kb_msgs (id bigserial primary key, to_id text not null references public.kb_players(id) on delete cascade, title text not null, body text not null, created_at timestamptz not null default now());   -- 運営からの個別のメッセージ（消えない）
 
 -- ショップで買った建物（城・船場）。持ち主の国に置かれる
 alter table public.kb_players add column if not exists spent int not null default 0;   -- ショップで使った資金
@@ -467,6 +468,7 @@ begin
                where v.to_id = p_id and v.created_at > now() - interval '3 days'), '[]'::jsonb),
     'log', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'k', x.k, 't', x.txt, 's', extract(epoch from now() - x.created_at)::int) order by x.id desc)
                 from (select * from kb_log where to_id = p_id order by id desc limit 40) x), '[]'::jsonb),
+    'msgs', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'title', m.title, 'body', m.body) order by m.id) from kb_msgs m where m.to_id = p_id), '[]'::jsonb),
     'forced', coalesce(_kb_forced(nid), false),
     'shop', jsonb_build_object('gold', _kb_gold(p), 'cap', _kb_ce(p) / 200, 'cells', _kb_ce(p),
         'hunt', case when p.data->'hunt'->>'gold' ~ '^[0-9]{1,9}$' then (p.data->'hunt'->>'gold')::int else 0 end,
@@ -841,5 +843,22 @@ begin
   if not exists (select 1 from public.kb_meta where k = 'names-1') then
     for n in select id from public.kb_nations order by id loop perform public._kb_rebalance(n); end loop;
     insert into public.kb_meta values ('names-1');
+  end if;
+end $$;
+
+-- ---------- お詫び：アップデート前の難しいころに正一位まで進んでいた2人に、領土1000マスと1200両（一度だけ）＋個別のメッセージ ----------
+do $$
+declare r record;
+begin
+  if not exists (select 1 from public.kb_meta where k = 'apology-1') then
+    for r in update public.kb_players set gift = gift + 1000, gift_gold = gift_gold + 1200 where name in ('カルテル', 'ベラコキョ') returning id, nation_id loop
+      if r.nation_id is not null then perform public._kb_rebalance(r.nation_id); end if;
+      insert into public.kb_msgs(to_id, title, body) values (r.id, 'お詫びとお礼',
+        'アップデート前の、とても難しかったころに正一位までたどり着いてくださり、本当にありがとうございます。' || chr(10) ||
+        '今回のアップデートで正一位への道が以前よりやさしくなり、あなたの積み重ねてきた努力に見合わない形になってしまいました。申し訳ありません。' || chr(10) ||
+        'お詫びのしるしとして、領土 1000 マスと 1200 両をお贈りします。これからも古文単語 御前問答をよろしくお願いいたします。');
+      insert into public.kb_log(to_id, k, txt) values (r.id, 't', '🎁 お詫びとして、領土1000マスと1200両が贈られました');
+    end loop;
+    insert into public.kb_meta values ('apology-1');
   end if;
 end $$;
