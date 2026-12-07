@@ -166,8 +166,12 @@ h1 span { color: var(--purple); }
 .hunt-list { display: grid; gap: 14px; }
 .shop-top { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 0 0 12px; }
 .shop-list { display: grid; gap: 14px; margin-bottom: 14px; }
-.shop-item { border: 3px solid var(--ink); background: var(--paper); box-shadow: 5px 5px 0 var(--ink); padding: 12px 14px; display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: start; }
-.shop-item .ic { font-size: 2.6rem; line-height: 1; text-align: center; }
+.shop-item { border: 3px solid var(--ink); background: var(--paper); box-shadow: 5px 5px 0 var(--ink); padding: 12px 14px; display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: start; }
+.shop-item .ic { display: block; background: radial-gradient(circle at 50% 60%, #cfe6f5 0 58%, transparent 60%); border-radius: 6px; }
+.shop-item .ic .bld-big { width: 96px; height: 96px; display: block; }
+.bld-ic { width: 28px; height: 28px; vertical-align: middle; margin-right: 4px; }
+.bld-legend { display: inline-flex; align-items: center; gap: 2px; margin-right: 8px; }
+.shop-own li { display: flex; align-items: center; gap: 4px; }
 .shop-item .nm { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 1.15rem; }
 .shop-item .pr { font-family: var(--f-body); font-weight: 900; font-size: .95rem; margin-left: 6px; }
 .shop-item .ds { margin: 4px 0 8px; font-size: .9rem; }
@@ -767,7 +771,7 @@ body.has-tabs #tabs { display: flex; }
     <div class="ccard rankcard"><p class="rk-h">👑 国ランキング<small>領地の大きい順（50マス以上）</small></p><ol class="nlist" id="nationList"></ol><button class="wbtn sub" id="nationAll" type="button" hidden></button></div>
     <div class="ccard">
       <canvas id="mapCv" width="760" height="504" role="img" aria-label="架空の大陸の地図"></canvas>
-      <div class="shop-top" style="margin:8px 0 0"><button class="wbtn sub" id="worldShop" type="button">🏪 ショップ（城・船場を建てる）</button><span class="acc-note" style="margin:0">🏯 城　⚓ 船場　⛵ 航海中の船</span></div>
+      <div class="shop-top" style="margin:8px 0 0"><button class="wbtn sub" id="worldShop" type="button">🏪 ショップ（城・船場を建てる）</button><span class="acc-note" id="bldLegend" style="margin:0"></span></div>
       <div class="mapinfo" id="mapInfo">地図の国をタップすると、くわしく見られます。</div>
     </div>
     <p class="acc-msg" id="worldMsg" role="status"></p>
@@ -3786,6 +3790,135 @@ body.has-tabs #tabs { display: flex; }
   $("hpToList").addEventListener("click", function () { renderHunt(); show("hunt"); });
   $("hpBack").addEventListener("click", function () { renderHunt(); show("hunt"); });
   /* ---------- ショップ：城（戦争で最初から1点）・船場（5分ごとに船が出て1両） ---------- */
+  var BLD_ART = {
+  castle: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">'
+  + '<ellipse cx="60" cy="112" rx="50" ry="5" fill="#000" opacity=".22"/>'
+  // stone base (ishigaki) with curved slopes
+  + '<path d="M10 110 Q20 98 22 80 L98 80 Q100 98 110 110 Z" fill="#9a907f" stroke="#2b2620" stroke-width="2.5" stroke-linejoin="round"/>'
+  + '<g stroke="#5c5448" stroke-width="1.3" fill="none" stroke-linecap="round"><path d="M19 101 H101 M21 93 H99 M22 86 H98"/>'
+  + '<path d="M30 80 V86 M46 80 V86 M62 80 V86 M78 80 V86 M90 80 V86 M38 86 V93 M54 86 V93 M70 86 V93 M86 86 V93 M28 93 V101 M44 93 V101 M60 93 V101 M76 93 V101 M92 93 V101 M36 101 V110 M52 101 V110 M68 101 V110 M84 101 V110"/></g>'
+  + '<path d="M22 80 L98 80" stroke="#c9bfae" stroke-width="1.5"/>'
+  // gate
+  + '<path d="M53 110 V100 Q60 95 67 100 V110 Z" fill="#2b2620"/>'
+  // 1st floor
+  + '<rect x="28" y="62" width="64" height="18" fill="#fbf7ec" stroke="#2b2620" stroke-width="2"/>'
+  + '<rect x="28" y="72" width="64" height="8" fill="#2f2c35"/>'
+  + '<g fill="#2f2c35"><rect x="34" y="65" width="6" height="5"/><rect x="46" y="65" width="6" height="5"/><rect x="68" y="65" width="6" height="5"/><rect x="80" y="65" width="6" height="5"/></g>'
+  + '<g stroke="#5e5a68" stroke-width="1"><path d="M36 72 V80 M44 72 V80 M52 72 V80 M60 72 V80 M68 72 V80 M76 72 V80 M84 72 V80"/></g>'
+  // roof 1
+  + '<path d="M8 66 Q20 64 30 54 L90 54 Q100 64 112 66 Q104 69 96 66 L24 66 Q16 69 8 66 Z" fill="#33566b" stroke="#16252f" stroke-width="2" stroke-linejoin="round"/>'
+  + '<path d="M10 66 Q20 64 30 54.5 M110 66 Q100 64 90 54.5" stroke="#d6a22a" stroke-width="1.6" fill="none"/>'
+  + '<path d="M30 58 H90" stroke="#7fa3b5" stroke-width="1.2"/>'
+  // karahafu
+  + '<path d="M46 58 Q50 58 52 52 Q60 44 68 52 Q70 58 74 58 Z" fill="#33566b" stroke="#16252f" stroke-width="1.8" stroke-linejoin="round"/>'
+  + '<path d="M53 53 Q60 47 67 53" stroke="#d6a22a" stroke-width="1.4" fill="none"/>'
+  // 2nd floor
+  + '<rect x="36" y="40" width="48" height="14" fill="#fbf7ec" stroke="#2b2620" stroke-width="2"/>'
+  + '<g fill="#2f2c35"><rect x="41" y="44" width="6" height="5"/><rect x="73" y="44" width="6" height="5"/></g>'
+  + '<path d="M52 41 H68 V53 H52 Z" fill="#fbf7ec"/>'
+  + '<g stroke="#2f2c35" stroke-width="1.4"><path d="M54 44 H66 M54 47 H66 M54 50 H66"/></g>'
+  // roof 2
+  + '<path d="M20 44 Q30 42 38 34 L82 34 Q90 42 100 44 Q93 47 86 44 L34 44 Q27 47 20 44 Z" fill="#33566b" stroke="#16252f" stroke-width="2" stroke-linejoin="round"/>'
+  + '<path d="M22 44 Q30 42 38 34.5 M98 44 Q90 42 82 34.5" stroke="#d6a22a" stroke-width="1.5" fill="none"/>'
+  // chidori hafu
+  + '<path d="M48 38 L60 27 L72 38 Z" fill="#33566b" stroke="#16252f" stroke-width="1.8" stroke-linejoin="round"/>'
+  + '<path d="M53 37 L60 30.5 L67 37 Z" fill="#fbf7ec" stroke="#2b2620" stroke-width="1"/>'
+  + '<circle cx="60" cy="34" r="1.6" fill="#d6a22a"/>'
+  // 3rd floor
+  + '<rect x="44" y="20" width="32" height="14" fill="#fbf7ec" stroke="#2b2620" stroke-width="2"/>'
+  + '<g fill="#2f2c35"><rect x="48" y="24" width="5" height="6"/><rect x="57.5" y="24" width="5" height="6"/><rect x="67" y="24" width="5" height="6"/></g>'
+  + '<path d="M44 30 H76" stroke="#2b2620" stroke-width="1.2"/>'
+  // top roof
+  + '<path d="M30 24 Q40 22 46 12 L74 12 Q80 22 90 24 Q84 27 78 24 L42 24 Q36 27 30 24 Z" fill="#33566b" stroke="#16252f" stroke-width="2" stroke-linejoin="round"/>'
+  + '<path d="M32 24 Q40 22 46 12.5 M88 24 Q80 22 74 12.5" stroke="#d6a22a" stroke-width="1.5" fill="none"/>'
+  + '<path d="M45 12 H75" stroke="#16252f" stroke-width="3" stroke-linecap="round"/>'
+  // shachihoko
+  + '<path d="M46 12 Q41 9 43 3 Q46 6 47 3 Q49 7 48.5 12 Z" fill="#f2c230" stroke="#8a6410" stroke-width="1"/>'
+  + '<path d="M74 12 Q79 9 77 3 Q74 6 73 3 Q71 7 71.5 12 Z" fill="#f2c230" stroke="#8a6410" stroke-width="1"/>'
+  // banner
+  + '<path d="M100 80 V48" stroke="#2b2620" stroke-width="1.8"/><path d="M100 49 H111 V64 L105.5 60 L100 64 Z" fill="#c8312f" stroke="#2b2620" stroke-width="1.2"/>'
+  + '<circle cx="105.5" cy="54.5" r="2.6" fill="#fbf7ec"/>'
+  + '</svg>',
+  
+  port: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">'
+  // water
+  + '<path d="M4 84 Q14 80 24 84 T44 84 T64 84 T84 84 T104 84 T116 84 V112 Q60 118 4 112 Z" fill="#4f9bd0" stroke="#1d3e57" stroke-width="2"/>'
+  + '<g stroke="#e8f6ff" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M14 96 q5 -4 10 0 M44 104 q5 -4 10 0 M86 98 q5 -4 10 0 M70 108 q4 -3 8 0"/></g>'
+  // pier posts
+  + '<g fill="#5c3b22" stroke="#2a1a0e" stroke-width="1.5"><rect x="44" y="76" width="5" height="26"/><rect x="66" y="76" width="5" height="24"/><rect x="88" y="76" width="5" height="26"/><rect x="108" y="76" width="5" height="22"/></g>'
+  + '<g stroke="#a9d3ee" stroke-width="1.2"><path d="M42 92 h9 M64 91 h9 M86 92 h9 M106 90 h9"/></g>'
+  // deck
+  + '<path d="M38 70 H116 V77 H38 Z" fill="#b5844f" stroke="#2a1a0e" stroke-width="2"/>'
+  + '<g stroke="#7a5430" stroke-width="1"><path d="M50 70 V77 M62 70 V77 M74 70 V77 M86 70 V77 M98 70 V77 M110 70 V77"/></g>'
+  // bollard and rope
+  + '<rect x="98" y="62" width="6" height="8" rx="1.5" fill="#3a2a1c" stroke="#1a110a" stroke-width="1.2"/>'
+  + '<ellipse cx="88" cy="68" rx="6" ry="2.4" fill="none" stroke="#d8c08a" stroke-width="2"/><ellipse cx="88" cy="66.5" rx="4" ry="1.6" fill="none" stroke="#d8c08a" stroke-width="1.8"/>'
+  // ground (land side)
+  + '<path d="M2 86 Q2 70 6 66 H42 V86 Z" fill="#a8a08f" stroke="#2b2620" stroke-width="2"/>'
+  + '<g stroke="#6b6356" stroke-width="1"><path d="M4 74 H42 M14 66 V74 M30 66 V74 M8 74 V86 M22 74 V86 M36 74 V86"/></g>'
+  // kura warehouse
+  + '<rect x="8" y="40" width="30" height="26" fill="#fbf7ec" stroke="#2b2620" stroke-width="2"/>'
+  + '<rect x="8" y="54" width="30" height="12" fill="#3a3842"/>'
+  + '<g stroke="#e9e5da" stroke-width="1.1"><path d="M8 54 L14 60 L20 54 L26 60 L32 54 L38 60 M8 66 L14 60 L20 66 L26 60 L32 66 L38 60"/></g>'
+  + '<rect x="18" y="44" width="10" height="7" fill="#2f2c35"/><path d="M23 44 V51" stroke="#fbf7ec" stroke-width="1"/>'
+  + '<path d="M3 42 L10 31 H36 L43 42 Z" fill="#3b3b48" stroke="#16161f" stroke-width="2" stroke-linejoin="round"/>'
+  + '<path d="M9 31 H37" stroke="#16161f" stroke-width="3" stroke-linecap="round"/>'
+  + '<g stroke="#5f5f70" stroke-width="1"><path d="M14 33 L10 41 M20 33 L18 41 M26 33 L28 41 M32 33 L36 41"/></g>'
+  // noren with anchor crest
+  + '<path d="M12 42 H34 V48 H12 Z" fill="#23447a"/>'
+  + '<g stroke="#fbf7ec" stroke-width="1.1" fill="none"><circle cx="23" cy="43.6" r=".9"/><path d="M23 44.5 V47.4 M21 45.4 H25 M20.6 46.4 Q23 48.6 25.4 46.4"/></g>'
+  // stone lantern (joyato)
+  + '<path d="M62 70 H76 L74 66 H64 Z" fill="#9a907f" stroke="#2b2620" stroke-width="1.5"/>'
+  + '<rect x="66" y="44" width="6" height="22" fill="#b3a996" stroke="#2b2620" stroke-width="1.5"/>'
+  + '<rect x="62" y="40" width="14" height="4" fill="#9a907f" stroke="#2b2620" stroke-width="1.5"/>'
+  + '<circle cx="69" cy="33" r="9" fill="#ffd75e" opacity=".35"/>'
+  + '<rect x="63.5" y="28" width="11" height="12" fill="#ffe27a" stroke="#2b2620" stroke-width="1.5"/>'
+  + '<path d="M69 28 V40" stroke="#2b2620" stroke-width="1"/>'
+  + '<path d="M59 28.5 L69 20 L79 28.5 Z" fill="#7c7466" stroke="#2b2620" stroke-width="1.5" stroke-linejoin="round"/>'
+  + '<circle cx="69" cy="18.5" r="2" fill="#7c7466" stroke="#2b2620" stroke-width="1.2"/>'
+  // pennant
+  + '<path d="M110 70 V36" stroke="#2b2620" stroke-width="1.8"/><path d="M110 37 Q117 39 119 42 Q114 44 110 45 Z" fill="#c8312f" stroke="#2b2620" stroke-width="1"/>'
+  + '</svg>',
+  
+  ship: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">'
+  // wake
+  + '<g stroke="#ffffff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".9"><path d="M4 100 q6 -4 12 0 q6 4 12 0 M90 103 q6 -4 12 0 q5 3 10 0 M30 108 q6 -3 12 0"/></g>'
+  // mast
+  + '<path d="M56 96 V8" stroke="#4a2f1a" stroke-width="3.2" stroke-linecap="round"/>'
+  // rigging
+  + '<g stroke="#4a2f1a" stroke-width=".9" opacity=".8"><path d="M56 10 L104 84 M56 10 L16 86"/></g>'
+  // sail with bamboo battens
+  + '<path d="M24 14 Q56 9 88 14 L86 72 Q56 77 26 72 Z" fill="#fbf6e6" stroke="#2b2620" stroke-width="2" stroke-linejoin="round"/>'
+  + '<g stroke="#cfc6ad" stroke-width="1"><path d="M32 13 V73 M40 12 V74 M48 11.5 V75 M64 11.5 V75 M72 12 V74 M80 13 V73"/></g>'
+  + '<path d="M24.5 30 Q56 26 87.5 30 M25 48 Q56 44 87 48" stroke="#2b2620" stroke-width="1.2" fill="none"/>'
+  // crest on sail
+  + '<circle cx="56" cy="44" r="10" fill="none" stroke="#23447a" stroke-width="2.6"/>'
+  + '<path d="M47.5 47 Q51 40 55 45 Q58 49 61.5 42 Q63.5 39 65 41" stroke="#23447a" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+  // top yard
+  + '<path d="M20 13 Q56 7 92 13" stroke="#4a2f1a" stroke-width="3" fill="none" stroke-linecap="round"/>'
+  // streamer
+  + '<path d="M56 8 Q66 5 74 9 Q66 11 56 12 Z" fill="#c8312f" stroke="#2b2620" stroke-width="1"/>'
+  // hull
+  + '<path d="M6 76 Q18 78 30 80 L94 80 Q104 74 114 60 Q112 82 100 94 Q60 100 24 96 Q12 90 6 76 Z" fill="#8a5631" stroke="#2a1a0e" stroke-width="2.4" stroke-linejoin="round"/>'
+  + '<path d="M12 84 Q60 90 106 80" stroke="#5f3a1e" stroke-width="1.6" fill="none"/>'
+  + '<path d="M18 90 Q60 95 100 88" stroke="#5f3a1e" stroke-width="1.4" fill="none"/>'
+  + '<path d="M8 77 Q20 79 30 80.5 L94 80.5 Q104 75 113 62" stroke="#c8312f" stroke-width="2.6" fill="none"/>'
+  // stern cabin
+  + '<path d="M12 78 V68 H30 V80" fill="#a06a3d" stroke="#2a1a0e" stroke-width="1.8"/>'
+  + '<rect x="16" y="71" width="9" height="5" fill="#2f2c35"/>'
+  + '<path d="M9 68 H33" stroke="#2a1a0e" stroke-width="2.4" stroke-linecap="round"/>'
+  // bow ornament
+  + '<path d="M112 61 L118 55" stroke="#2a1a0e" stroke-width="2.4" stroke-linecap="round"/>'
+  // water at hull
+  + '<path d="M4 98 Q20 92 36 98 T68 98 T100 98 T118 97" stroke="#e8f6ff" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+  + '</svg>'
+  };
+  var BLD_IMG = {};
+  function bldSrc(k) { return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(BLD_ART[k]); }
+  Object.keys(BLD_ART).forEach(function (k) {
+    var im = new Image(); im.onload = function () { if (world && !$("world").hidden) drawMap(); }; im.src = bldSrc(k); BLD_IMG[k] = im;
+  });
+  function bldIcon(k, cls) { var im = document.createElement("img"); im.src = bldSrc(k); im.alt = ""; im.className = cls || "bld-ic"; return im; }
   var SHOP = [
     { kind: "castle", ic: "🏯", name: "城", cost: 500, desc: "国に城があると、戦争（リアルタイム・非同期とも）で最初から1点を持って始まる。国に何個あっても1点。" },
     { kind: "port", ic: "⚓", name: "船場", cost: 600, desc: "5分おきに船が出港し、5分間海を航海して帰ってくる。帰ってくるたびに1両。海に面した領地にしか置けない。" }
@@ -3825,7 +3958,7 @@ body.has-tabs #tabs { display: flex; }
     var box = $("shopList"); box.innerHTML = "";
     SHOP.forEach(function (it) {
       var d = el("div", "shop-item");
-      d.appendChild(el("span", "ic", it.ic));
+      var icw = el("span", "ic"); icw.appendChild(bldIcon(it.kind, "bld-big")); d.appendChild(icw);
       var body = el("div"); var nm = el("p", "nm", it.name); nm.appendChild(el("span", "pr", it.cost + " 両")); body.appendChild(nm);
       body.appendChild(el("p", "ds", it.desc));
       var why = !player ? "ログインが必要" : !sh ? "" : owned.length >= cap ? "置ける数がいっぱい（領地をあと " + ((cap + 1) * 100 - sh.cells) + " マス広げると、もう1つ置ける）"
@@ -3840,8 +3973,8 @@ body.has-tabs #tabs { display: flex; }
     $("shopOwnBox").hidden = !owned.length;
     owned.forEach(function (b) {
       var age = b.age + (sh._t ? (Date.now() - sh._t) / 1000 : 0);
-      var t = b.kind === "castle" ? "🏯 城　（国の戦争で最初から1点）" : "⚓ 船場　これまでの稼ぎ " + Math.floor(age / 300) + " 両　次の帰港まで " + Math.ceil((300 - age % 300) / 60) + " 分";
-      ul.appendChild(el("li", "", t));
+      var t = b.kind === "castle" ? "城　（国の戦争で最初から1点）" : "船場　これまでの稼ぎ " + Math.floor(age / 300) + " 両　次の帰港まで " + Math.ceil((300 - age % 300) / 60) + " 分";
+      var li = el("li", "", ""); li.appendChild(bldIcon(b.kind)); li.appendChild(document.createTextNode(t)); ul.appendChild(li);
     });
   }
   async function buyBuilding(it) {
@@ -3852,7 +3985,7 @@ body.has-tabs #tabs { display: flex; }
       clearTimeout(syncTimer); await pushPlayer();   // 狩りで得た資金を先に保存する
       var r = await rpc("kb_buy", auth({ p_kind: it.kind }));
       if (r && r.ok) {
-        $("shopMsg").textContent = it.ic + " " + it.name + "を建てました！ 地図で見られます。";
+        $("shopMsg").textContent = it.name + "を建てました！ 地図で見られます。";
         await Promise.all([loadMe(), loadWorld()]); stampShop();
       } else {
         $("shopMsg").textContent = { cap: "置ける数がいっぱいです（領地100マスにつき1つ）。", gold: "資金が足りません。" }[r && r.err] || "買えませんでした。";
@@ -3884,7 +4017,7 @@ body.has-tabs #tabs { display: flex; }
       var best = -1, bd = 1e9;
       cand.forEach(function (i) {
         var x = i % MAP_W, y = (i / MAP_W) | 0, d = (x - sx) * (x - sx) + (y - sy) * (y - sy) + ((b[4] * 7919 + i * 31) % 97) * 0.01;
-        for (var u in used) { var ux = u % MAP_W, uy = (u / MAP_W) | 0; if (Math.abs(ux - x) < 4 && Math.abs(uy - y) < 4) d += 400; }
+        for (var u in used) { var ux = u % MAP_W, uy = (u / MAP_W) | 0; if (Math.abs(ux - x) < 13 && Math.abs(uy - y) < 13) d += 3000 - 10 * (Math.abs(ux - x) + Math.abs(uy - y)); }
         if (d < bd) { bd = d; best = i; }
       });
       if (best < 0) return;
@@ -3909,22 +4042,25 @@ body.has-tabs #tabs { display: flex; }
   }
   function drawBuildings(g) {
     var ps = bldPlaces(); if (!ps.length) return;
-    g.textAlign = "center"; g.textBaseline = "middle";
-    function badge(t, x, y, r, fs) {
-      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = "rgba(255,255,255,.92)"; g.fill();
-      g.lineWidth = 2; g.strokeStyle = "#1f1a33"; g.stroke();
-      g.fillStyle = "#000"; g.font = fs + "px sans-serif"; g.fillText(t, x, y + 1);
+    function put(k, x, y, w, flip) {
+      var im = BLD_IMG[k]; if (!im || !im.complete || !im.naturalWidth) return;
+      g.save(); g.translate(x, y); if (flip) g.scale(-1, 1); g.drawImage(im, -w / 2, -w / 2, w, w); g.restore();
     }
+    var now = Date.now();
+    ps.forEach(function (p) { if (p.kind === "port") {
+      var cx = (p.i % MAP_W) * CELL + CELL / 2, cy = ((p.i / MAP_W) | 0) * CELL + CELL / 2;
+      var age = p.age + (now - p.t0) / 1000, ph = (age % 300) / 300, d = 18 + Math.sin(Math.PI * ph) * Math.max(0, Math.min(80, p.reach - 22));
+      var head = ph < 0.5 ? p.dx : -p.dx, bob = Math.sin(now / 420 + p.i) * 1.6;
+      put("ship", cx + p.dx * d, cy + p.dy * d - 8 + bob, 50, head < 0);
+    } });
     ps.forEach(function (p) {
       var cx = (p.i % MAP_W) * CELL + CELL / 2, cy = ((p.i / MAP_W) | 0) * CELL + CELL / 2;
-      if (p.kind === "port") {
-        var age = p.age + (Date.now() - p.t0) / 1000, ph = (age % 300) / 300, d = 16 + Math.sin(Math.PI * ph) * Math.max(0, Math.min(70, p.reach - 20));
-        badge("⚓", cx, cy, 13, 18);
-        g.font = "28px sans-serif"; g.fillStyle = "#000"; g.fillText("⛵", cx + p.dx * d, cy + p.dy * d);
-      } else badge("🏯", cx, cy, 15, 22);
+      if (p.kind === "port") put("port", cx, cy - 10, 54, p.dx < 0);
+      else put("castle", cx, cy - 18, 64, false);
     });
   }
-  setInterval(function () { if (!$("world").hidden && world && (world.bld || []).some(function (b) { return b[2] === "port"; })) drawMap(); }, 1000);
+  setInterval(function () { if (!$("world").hidden && world && (world.bld || []).some(function (b) { return b[2] === "port"; })) drawMap(); }, 400);
+  (function () { var lg = $("bldLegend"); [["castle", "城"], ["port", "船場"], ["ship", "航海中の船"]].forEach(function (x) { var sp = el("span", "bld-legend", ""); sp.appendChild(bldIcon(x[0])); sp.appendChild(document.createTextNode(x[1])); lg.appendChild(sp); }); })();
   $("openHunt").addEventListener("click", function () { renderHunt(); show("hunt"); });
   $("huntBack").addEventListener("click", function () { renderHome(); show("home"); });
   $("openJodo").addEventListener("click", function () { renderJodoMenu(); show("jodo"); });
@@ -4901,6 +5037,7 @@ body.has-tabs #tabs { display: flex; }
     if (world) {
       var sx = {}, sy = {}, cn = {};
       world.cells.forEach(function (c) { var n = c[1]; sx[n] = (sx[n] || 0) + c[0] % MAP_W; sy[n] = (sy[n] || 0) + ((c[0] / MAP_W) | 0); cn[n] = (cn[n] || 0) + 1; });
+      drawBuildings(g);
       g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
       world.nations.forEach(function (n) {
         if (n.cap != null) {
@@ -4930,7 +5067,6 @@ body.has-tabs #tabs { display: flex; }
           g.fillStyle = "#1B1030"; g.fillText(nm, lx, ly);
         });
       });
-      drawBuildings(g);
     }
   }
 
