@@ -1137,7 +1137,7 @@ body.has-tabs #tabs { display: flex; }
     <div class="topbar"><button class="back" id="huntBack" type="button">← ホーム</button></div>
     <h2 class="home-h">狩り　<small>下線部の助動詞の意味と訳を選び、動物の体力を0にすると資金が手に入る</small></h2>
     <p class="hunt-gold" id="huntGold"></p>
-    <p class="acc-note">意味と訳の両方が合えば獲物に1撃。間違えると獲物の気性に応じて副交感神経が減り、0になると心が乱れて獲物に逃げられる（資金はもらえない）。正解を重ねると COMBO で副交感神経が戻る。途中でやめても位や資金は減らない。</p>
+    <p class="acc-note">意味と訳の両方が合えば獲物に1撃。間違えると獲物の気性に応じて獲物の副交感神経が減り、0になると獲物が興奮して逃げてしまう（資金はもらえない）。正解を重ねると COMBO で獲物の副交感神経が戻る。途中でやめても位や資金は減らない。</p>
     <div class="hunt-list" id="huntList"></div>
   </section>
 
@@ -1154,8 +1154,8 @@ body.has-tabs #tabs { display: flex; }
       <div class="gauge low" id="hpGauge" role="meter" aria-label="獲物の体力"><i id="hpFill"></i></div>
     </div>
     <div class="moodbox">
-      <div class="moodlabel"><span>あなたの副交感神経</span><span id="nvNum"></span></div>
-      <div class="gauge" id="nvGauge" role="meter" aria-label="あなたの副交感神経" aria-valuemin="0"><i id="nvFill"></i></div>
+      <div class="moodlabel"><span>獲物の副交感神経</span><span id="nvNum"></span></div>
+      <div class="gauge" id="nvGauge" role="meter" aria-label="獲物の副交感神経" aria-valuemin="0"><i id="nvFill"></i></div>
       <p class="combo" id="nvCombo"></p>
     </div>
     <div class="stage">
@@ -3676,7 +3676,7 @@ body.has-tabs #tabs { display: flex; }
       var b = document.createElement("button"); b.type = "button"; b.className = "mode";
       b.innerHTML = '<span class="sc-row"><span class="sc-pic"></span><span class="sc-body">' +
         '<span class="big">第' + (i + 1) + 'の獲物　' + esc(h.k) + '</span>' +
-        '<span class="sub">' + (h.f === "*" ? "すべての活用形の助動詞" : "下線部が" + h.f + "形の助動詞") + "（" + huntPool(h).length + "問）　気性：" + esc(h.temper) + "　体力 " + h.hp + "　1ミス 副交感神経 −" + h.penalty + "</span>" +
+        '<span class="sub">' + (h.f === "*" ? "すべての活用形の助動詞" : "下線部が" + h.f + "形の助動詞") + "（" + huntPool(h).length + "問）　気性：" + esc(h.temper) + "　体力 " + h.hp + "　1ミス 獲物の副交感神経 −" + h.penalty + "</span>" +
         '<span class="state">' + (hunt.kills[h.k] ? "狩った数 " + hunt.kills[h.k] + "（何度でも狩れます）" : "まだ狩っていない") + '</span>' +
         '<span class="gain">狩ると資金 +' + h.gold + ' 両</span></span></span>';
       var fig = document.createElement("span"); fig.className = "noble"; fig.setAttribute("data-mood", hunt.kills[h.k] ? "w" : "n"); fig.style.animation = "none";
@@ -3736,8 +3736,8 @@ body.has-tabs #tabs { display: flex; }
     jdRecord(hpSet[hpPos], ok);
     hpHist.push(ok);
     var before = nerve, nvDelta;
-    if (ok) { huntHp--; nvCombo++; nerve = Math.min(NERVE_MAX, nerve + COMBO_BASE + Math.min(nvCombo, COMBO_CAP)); nvDelta = (nerve === before ? "副交感神経は満タン" : "副交感神経 +" + (nerve - before)) + (nvCombo >= 2 ? "（COMBO ×" + nvCombo + "）" : ""); }
-    else { nvCombo = 0; nerve = Math.max(0, nerve - huntCur.penalty); nvDelta = "副交感神経 −" + (before - nerve); }
+    if (ok) { huntHp--; nvCombo++; nerve = Math.min(NERVE_MAX, nerve + COMBO_BASE + Math.min(nvCombo, COMBO_CAP)); nvDelta = (nerve === before ? "獲物の副交感神経は満タン" : "獲物の副交感神経 +" + (nerve - before)) + (nvCombo >= 2 ? "（COMBO ×" + nvCombo + "）" : ""); }
+    else { nvCombo = 0; nerve = Math.max(0, nerve - huntCur.penalty); nvDelta = "獲物の副交感神経 −" + (before - nerve); }
     hpMood(ok ? "w" : "h");
     var over = huntHp <= 0 || nerve <= 0;
     $("hpSay").textContent = over ? (huntHp <= 0 ? huntCur.dead : huntCur.flee) : pick(ok ? huntCur.ok : huntCur.ng);
@@ -3754,7 +3754,7 @@ body.has-tabs #tabs { display: flex; }
     var won = huntHp <= 0;
     if (won) { hunt.gold += huntCur.gold; hunt.kills[huntCur.k] = (hunt.kills[huntCur.k] | 0) + 1; saveHunt(); }
     $("hpVerdict").textContent = won ? "狩った！" : "逃げられた…";
-    $("hpDelta").textContent = won ? "資金 +" + huntCur.gold + " 両（所持 " + hunt.gold + " 両）" : "副交感神経が尽き、心が乱れて獲物に逃げられた。資金は手に入らなかった。間違えた問題は「助動詞の特訓」の「間違えた問題だけ」で復習できる。";
+    $("hpDelta").textContent = won ? "資金 +" + huntCur.gold + " 両（所持 " + hunt.gold + " 両）" : "獲物の副交感神経が尽き、獲物が興奮して逃げてしまった。資金は手に入らなかった。間違えた問題は「助動詞の特訓」の「間違えた問題だけ」で復習できる。";
     $("hpNext").parentNode.hidden = true; $("hpEndRow").hidden = false;
     $("hpAgain").textContent = "もう一度狩る";
     if (won) hpMood("w");
