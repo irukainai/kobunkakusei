@@ -979,3 +979,43 @@ begin
     insert into public.kb_meta values ('borders-fix-1');
   end if;
 end $$;
+
+-- ---------- いま空いている穴を埋める（一度だけ）：ひとつの国にしか接していない小さな空き地（海に面していても）を、その国の領地にする。
+-- 埋めた分は、その国の首都から遠いマスをけずって、面積は変えない ----------
+do $$
+declare s int; comp int[]; nb bigint[]; n bigint; v_cap int; kk int;
+begin
+  if not exists (select 1 from public.kb_meta where k = 'holes-1') then
+    create temp table _seen(i int primary key) on commit drop;
+    loop
+      select l.i into s from public.kb_land l
+       where l.i >= 0 and l.i < 23940 and not exists (select 1 from public.kb_cells c where c.i = l.i)
+         and not exists (select 1 from _seen z where z.i = l.i) order by l.i limit 1;
+      exit when s is null;
+      with recursive o(i) as (
+        select s
+        union
+        select l.i from o cross join (values (-190), (190), (-1), (1)) d(d)
+          join public.kb_land l on l.i = o.i + d.d
+         where (d.d in (-190, 190) or (o.i + d.d) / 190 = o.i / 190) and l.i < 23940
+           and not exists (select 1 from public.kb_cells c where c.i = l.i))
+      select array_agg(i) into comp from o;
+      insert into _seen select unnest(comp) on conflict do nothing;
+      select array_agg(distinct c.nation_id) into nb from unnest(comp) x cross join (values (-190), (190), (-1), (1)) d(d)
+        join public.kb_cells c on c.i = x + d.d where d.d in (-190, 190) or (x + d.d) / 190 = x / 190;
+      if array_length(comp, 1) <= 60 and array_length(nb, 1) = 1 then
+        n := nb[1];
+        select cap into v_cap from public.kb_nations where id = n;
+        insert into public.kb_cells(i, nation_id) select unnest(comp), n;
+        kk := array_length(comp, 1);
+        delete from public.kb_cells where i in (
+          select x.i from public.kb_cells x where x.nation_id = n and x.i <> v_cap and x.i < 23940 and not (x.i = any(comp))
+             -- 広い空き地に面した国境のマスだけをけずる（けずった跡が新しい穴にならないように）
+             and exists (select 1 from public.kb_land l where l.i in (x.i - 190, x.i + 190, x.i - 1, x.i + 1) and l.i < 23940
+                            and not exists (select 1 from public.kb_cells c where c.i = l.i) and not (l.i = any(comp)))
+           order by public._kb_d2(x.i, v_cap) desc, x.i desc limit kk);
+      end if;
+    end loop;
+    insert into public.kb_meta values ('holes-1');
+  end if;
+end $$;
