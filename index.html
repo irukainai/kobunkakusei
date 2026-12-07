@@ -3527,12 +3527,17 @@ body.has-tabs #tabs { display: flex; }
     return out;
   }
   function masteredCount() { return Q.filter(function (q) { var e = mem[q.w]; return e && retOf(e) >= DUE; }).length; }
+  // 苦手な単語：これまでに2回以上間違えたことがある単語（間違いの多い順）
+  function weakWords() {
+    return Q.filter(function (q) { var e = mem[q.w]; return e && e[5] >= 2; })
+      .sort(function (a, b) { return mem[b.w][5] - mem[a.w][5]; });
+  }
   function dueWords() {
     return Q.filter(function (q) { var e = mem[q.w]; return e && retOf(e) < DUE && !memLocked(e); })
       .sort(function (a, b) { return retOf(mem[a.w]) - retOf(mem[b.w]); });
   }
 
-  var SLOT_TYPES = ["due", "star", "chapter", "next"];
+  var SLOT_TYPES = ["due", "weak", "star", "chstar", "chapter", "next"];
   function loadSlots() {
     var def = [{ type: "star", ch: 0 }];
     try {
@@ -3557,6 +3562,15 @@ body.has-tabs #tabs { display: flex; }
       return { pool: dueWords(), urgent: true, label: "忘れかけの単語（定着度75%未満）",
         empty: "いま忘れかけの単語はありません。貴族戦や練習で解くと、ここに出るようになります。" };
     }
+    if (sl.type === "weak") {
+      return { pool: weakWords(), urgent: true, label: "苦手な単語（2回以上間違えたことがある単語）",
+        empty: "苦手な単語はまだありません。2回以上間違えた単語が、ここに集まります。" };
+    }
+    if (sl.type === "chstar") {
+      var cs = openChapters(), c2 = cs.indexOf(sl.ch) !== -1 ? sl.ch : cs[cs.length - 1];
+      return { pool: Q.filter(function (q) { return q.s === c2 && isStarred(q.w); }), label: "第" + (c2 + 1) + "章　" + STAGES[c2].name + "の問いのうち、★をつけた単語", ch: c2,
+        empty: "この章には★の単語がありません。単語帳でこの章の単語に★をつけてください。" };
+    }
     if (sl.type === "star") {
       return { pool: Q.filter(function (q) { return isStarred(q.w); }), label: "★をつけた単語",
         empty: "★の単語がありません。単語帳で★をつけてください。" };
@@ -3574,7 +3588,7 @@ body.has-tabs #tabs { display: flex; }
   function renderPractice() {
     var box = $("slotList");
     box.innerHTML = "";
-    var names = { due: "忘れかけ", star: "★の単語", chapter: "章を選ぶ", next: "次の貴族" };
+    var names = { due: "忘れかけ", weak: "苦手な単語", star: "★の単語", chstar: "章の★", chapter: "章を選ぶ", next: "次の貴族" };
     slots.forEach(function (sl, i) {
       var info = slotInfo(sl);
       var card = document.createElement("div");
@@ -3583,10 +3597,10 @@ body.has-tabs #tabs { display: flex; }
         return '<button type="button" data-t="' + t + '" aria-pressed="' + (sl.type === t) + '">' + names[t] + '</button>';
       }).join("");
       var sel = "";
-      if (sl.type === "chapter") {
+      if (sl.type === "chapter" || sl.type === "chstar") {
         sel = '<select id="slotCh' + i + '" aria-label="章を選ぶ">' + openChapters().map(function (c) {
-          var n = Q.filter(function (q) { return q.s === c; }).length;
-          return '<option value="' + c + '"' + (c === info.ch ? " selected" : "") + '>第' + (c + 1) + '章　' + esc(STAGES[c].name) + 'の問い（' + n + '語）</option>';
+          var n = Q.filter(function (q) { return q.s === c && (sl.type === "chapter" || isStarred(q.w)); }).length;
+          return '<option value="' + c + '"' + (c === info.ch ? " selected" : "") + '>第' + (c + 1) + '章　' + esc(STAGES[c].name) + 'の問い（' + (sl.type === "chstar" ? "★" : "") + n + '語）</option>';
         }).join("") + '</select>';
       }
       var words = info.pool.slice(0, 8).map(function (q) { return q.w; }).join("・") + (info.pool.length > 8 ? "…" : "");
