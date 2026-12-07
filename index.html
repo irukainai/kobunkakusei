@@ -436,6 +436,28 @@ h1 span { color: var(--purple); }
 @keyframes nkhand { from { transform: translateY(3px); } to { transform: translateY(-5px); } }
 @keyframes nkfire { 0%,100% { transform: rotate(-5deg) scale(1, 1); } 25% { transform: rotate(2deg) scale(.95, 1.07); } 50% { transform: rotate(5deg) scale(1.02, .97); } 75% { transform: rotate(-1deg) scale(.96, 1.05); } }
 @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+/* のりかず戦：手を前に突き出すと、背景が銀河になり、星がまたたく */
+#nkSky { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 1s ease, visibility 0s 1s; background: #07041a; overflow: hidden; }
+body.nk-sky #nkSky { opacity: 1; visibility: visible; transition: opacity 1s ease; }
+#nkSky svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#nkSky .nk-gal { transform-origin: 200px 330px; animation: nkspin 160s linear infinite; }
+#nkSky i { position: absolute; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 1px rgba(190, 210, 255, .9); animation: nktwk 3s ease-in-out infinite; }
+#nkSky i.x { background: none; box-shadow: none; width: 14px; height: 14px; border-radius: 0; }
+#nkSky i.x::before, #nkSky i.x::after { content: ""; position: absolute; left: 50%; top: 0; width: 2px; height: 100%; margin-left: -1px; background: linear-gradient(transparent, #fff, transparent); }
+#nkSky i.x::after { transform: rotate(90deg); }
+@keyframes nktwk { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .12; transform: scale(.4); } }
+#nkSky::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 70% 32%, #e9f6ff 0, rgba(127, 208, 255, .85) 18%, rgba(159, 134, 255, .4) 42%, transparent 70%); opacity: 0; }
+body.nk-flash #nkSky::after { animation: nkflash 1.1s ease-out forwards; }
+@keyframes nkflash { 0% { opacity: 0; transform: scale(.2); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(2.2); } }
+body.nk-sky .top h1, body.nk-sky #quiz .count, body.nk-sky #quiz .prompt, body.nk-sky .timer b { color: #f4efff; text-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
+body.nk-sky .top h1 span, body.nk-sky .eyebrow { color: #c9b6ff; }
+body.nk-sky #quiz .hint { background: rgba(255, 255, 255, .9); }
+#norikazu.nk-thrust .nk-hand { transform-box: view-box; transform-origin: 104px 118px; animation: nkthrust 1.6s cubic-bezier(.3, .1, .2, 1) 1 forwards; }
+#norikazu.nk-thrust .nk-fire { animation-duration: .5s; filter: drop-shadow(0 0 10px #7fd0ff) drop-shadow(0 0 18px #9f86ff); }
+#norikazu.nk-thrust { position: relative; z-index: 5; } #norikazu.nk-thrust svg { overflow: visible; }
+@keyframes nkthrust { 0% { transform: none; } 30% { transform: translate(-4px, 6px) scale(.9); } 50% { transform: translate(22px, -4px) scale(1.75); } 80% { transform: translate(22px, -4px) scale(1.75); } 100% { transform: none; } }
+#quiz.nk-wait .prompt, #quiz.nk-wait .choices, #quiz.nk-wait .hint { visibility: hidden; }
+
 
 /* stage cards with portraits */
 .sc-row { display: flex; align-items: center; gap: 14px; }
@@ -638,13 +660,46 @@ body.has-tabs #tabs { display: flex; }
   .rung { font-size: .8rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .noble[data-mood="h"], .noble[data-mood="w"], #awk .aura, #norikazu .nk-fire, #norikazu .nk-hand, #norikazu .nk-swirl, #norikazu .nk-swirl2, #norikazu .nk-stars > * { animation: none; }
+  .noble[data-mood="h"], .noble[data-mood="w"], #awk .aura, #norikazu .nk-fire, #norikazu .nk-hand, #norikazu .nk-swirl, #norikazu .nk-swirl2, #norikazu .nk-stars > *, #nkSky .nk-gal, #nkSky i, #norikazu.nk-thrust .nk-hand { animation: none; }
   .choice, .next, .again, .mode, .gauge i { transition: none; }
 }
 </style>
 <style>body { margin: 0; } img { max-width: 100%; }</style>
 </head>
 <body>
+<div id="nkSky" aria-hidden="true">
+  <svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <radialGradient id="nkSpace" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#2a1666"/><stop offset=".45" stop-color="#120a3a"/><stop offset="1" stop-color="#05031a"/></radialGradient>
+      <radialGradient id="nkCore" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fffbea"/><stop offset=".25" stop-color="#ffd9f4"/><stop offset=".6" stop-color="#b48cff" stop-opacity=".55"/><stop offset="1" stop-color="#6b4cff" stop-opacity="0"/></radialGradient>
+      <filter id="nkBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+      <filter id="nkBlur2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+    </defs>
+    <rect width="400" height="800" fill="url(#nkSpace)"/>
+    <g filter="url(#nkBlur)" opacity=".55">
+      <ellipse cx="70" cy="140" rx="120" ry="60" fill="#c0397a" transform="rotate(-20 70 140)"/>
+      <ellipse cx="340" cy="600" rx="140" ry="70" fill="#2b6fd6" transform="rotate(25 340 600)"/>
+      <ellipse cx="80" cy="640" rx="90" ry="50" fill="#6a2fc9"/>
+      <ellipse cx="330" cy="120" rx="80" ry="40" fill="#3a8fd0" opacity=".7"/>
+    </g>
+    <g class="nk-gal">
+      <g transform="translate(200 330) scale(1 .62) rotate(-18)">
+        <g filter="url(#nkBlur)" fill="none" stroke-linecap="round">
+          <path d="M0 0 C40 -10 80 20 90 70 C100 130 40 180 -40 170 C-120 160 -170 90 -160 10" stroke="#b07cff" stroke-width="26" opacity=".7"/>
+          <path d="M0 0 C-40 10 -80 -20 -90 -70 C-100 -130 -40 -180 40 -170 C120 -160 170 -90 160 -10" stroke="#ff8fd8" stroke-width="26" opacity=".6"/>
+        </g>
+        <g filter="url(#nkBlur2)" fill="none" stroke-linecap="round">
+          <path d="M0 0 C40 -10 80 20 90 70 C100 130 40 180 -40 170 C-120 160 -170 90 -160 10" stroke="#e4d6ff" stroke-width="5" opacity=".8"/>
+          <path d="M0 0 C-40 10 -80 -20 -90 -70 C-100 -130 -40 -180 40 -170 C120 -160 170 -90 160 -10" stroke="#ffe0f6" stroke-width="5" opacity=".75"/>
+          <path d="M10 -6 C60 -20 120 30 110 100" stroke="#8fe4ff" stroke-width="3" opacity=".7"/>
+          <path d="M-10 6 C-60 20 -120 -30 -110 -100" stroke="#8fe4ff" stroke-width="3" opacity=".7"/>
+        </g>
+        <circle r="70" fill="url(#nkCore)"/>
+        <circle r="14" fill="#fffdf2" filter="url(#nkBlur2)"/>
+      </g>
+    </g>
+  </svg>
+</div>
 <div class="wrap">
   <header class="top">
     <div>
@@ -3553,6 +3608,7 @@ body.has-tabs #tabs { display: flex; }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function show(id) {
+    if (id !== "quiz") nkReset();
     ["home", "stages", "ranking", "practice", "jodo", "hunt", "huntplay", "shop", "book", "curve", "world", "war", "quiz", "exercise", "result", "account"].forEach(function (s) { $(s).hidden = (s !== id); });
     $("badge").hidden = id === "home";
     var tabOf = { home: "battle", stages: "battle", exercise: "battle", world: "battle", practice: "practice", jodo: "practice", hunt: "battle", huntplay: "battle", shop: "battle", curve: "curve", book: "book", account: "account", ranking: "account" };
@@ -4667,7 +4723,32 @@ body.has-tabs #tabs { display: flex; }
     }
     buildProgress();
     show("quiz");
-    render();
+    nkReset();
+    if (battle && cfg.ta) nkIntro(); else render();
+  }
+  /* のりかず戦のはじまり：手を前に突き出す → 光が広がり、背景が銀河に → 問題がはじまる */
+  var nkTok = 0;
+  function nkReset() { nkTok++; document.body.classList.remove("nk-sky", "nk-flash"); $("norikazu").classList.remove("nk-thrust"); $("quiz").classList.remove("nk-wait"); }
+  function nkStars() {
+    var sky = $("nkSky"); if (sky.querySelector("i")) return;
+    for (var k = 0; k < 90; k++) {
+      var st = document.createElement("i"), big = k % 9 === 0, sz = big ? 14 : 1 + Math.random() * 2.4;
+      if (big) st.className = "x"; else { st.style.width = sz + "px"; st.style.height = sz + "px"; }
+      st.style.left = (Math.random() * 100).toFixed(2) + "%"; st.style.top = (Math.random() * 100).toFixed(2) + "%";
+      st.style.animationDuration = (1.6 + Math.random() * 3).toFixed(2) + "s"; st.style.animationDelay = (-Math.random() * 4).toFixed(2) + "s";
+      sky.appendChild(st);
+    }
+  }
+  function nkIntro() {
+    var tok = ++nkTok, reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    nkStars();
+    $("quiz").classList.add("nk-wait");
+    $("line").textContent = "……見せてあげよう。"; $("trans").hidden = true; $("reaction").hidden = true; $("panel").hidden = true;
+    $("tnum").textContent = "3:00"; $("tfill").style.width = "100%";
+    if (reduce) { document.body.classList.add("nk-sky"); $("quiz").classList.remove("nk-wait"); render(); return; }
+    $("norikazu").classList.add("nk-thrust");
+    setTimeout(function () { if (tok !== nkTok) return; document.body.classList.add("nk-sky", "nk-flash"); }, 780);
+    setTimeout(function () { if (tok !== nkTok) return; $("norikazu").classList.remove("nk-thrust"); document.body.classList.remove("nk-flash"); $("quiz").classList.remove("nk-wait"); render(); }, 1900);
   }
 
   // 漢字表記（空文字はふつう仮名で書く語）
