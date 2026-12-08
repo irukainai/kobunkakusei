@@ -284,10 +284,10 @@ create or replace function public._kb_rebalance(n bigint) returns void
 language plpgsql as $$
 declare v_cap int; v_delta int; w int; tgt int; cur int; k int; dl timestamptz;
 begin
-  -- 1回の通信で広げるのは合わせて約2秒まで（残りは次に開いたときに続きを広げる）
+  -- 1回の通信で広げるのは合わせて約0.5秒まで（通信は3秒で打ち切られるため。残りは次に開いたときに続きを広げる）
   dl := nullif(current_setting('kb.dl', true), '')::timestamptz;
   if dl is null then
-    dl := clock_timestamp() + interval '2 seconds';
+    dl := clock_timestamp() + interval '500 milliseconds';
     perform set_config('kb.dl', dl::text, true);
   end if;
   select cap, delta into v_cap, v_delta from kb_nations where id = n for update;
@@ -298,6 +298,7 @@ begin
   select coalesce(sum(_kb_ce(kb_players)),0) into w from kb_players where nation_id = n;
   tgt := greatest(1, w + v_delta);
   select count(*) into cur from kb_cells where nation_id = n;
+  if cur < tgt and clock_timestamp() > dl then return; end if;   -- 時間切れ：広げるのは次の通信で
   if cur <> tgt then
     -- 国の中の空いた穴を埋める（埋めた分は外側からけずって、面積は変えない）
     perform _kb_fill(n);
@@ -549,6 +550,7 @@ language plpgsql as $$
 declare p kb_players; nid bigint; res jsonb; pn bigint;
 begin
   p := _kb_auth(p_id, p_ph);
+  perform set_config('kb.dl', (clock_timestamp() + interval '500 milliseconds')::text, true);
   perform _kb_war_expire();
   nid := _kb_ensure_nation(p_id);
   perform _kb_rebalance(nid);
