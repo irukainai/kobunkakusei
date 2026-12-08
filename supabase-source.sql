@@ -1069,3 +1069,17 @@ begin
     insert into public.kb_meta values ('holes-1');
   end if;
 end $$;
+
+-- ---------- 海上鉄道の値下げ（1200両→400両）の差額を返す（一度だけ）：値下げ前に建てた海上鉄道1つにつき800両 ----------
+do $$
+declare r record;
+begin
+  if not exists (select 1 from public.kb_meta where k = 'rail-refund-1') then
+    for r in select b.owner, count(*) as c from public.kb_buildings b
+              where b.kind = 'rail' and b.built_at < timestamptz '2026-12-08 04:14:50+00' group by b.owner loop
+      update public.kb_players set gift_gold = gift_gold + 800 * r.c where id = r.owner;
+      insert into public.kb_log(to_id, k, txt) values (r.owner, 't', '🚂 海上鉄道が400両に値下げされたので、差額の ' || (800 * r.c) || ' 両をお返ししました（海上鉄道 ' || r.c || ' つ分）');
+    end loop;
+    insert into public.kb_meta values ('rail-refund-1');
+  end if;
+end $$;
