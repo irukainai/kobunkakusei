@@ -6321,7 +6321,7 @@ body.has-tabs #tabs { display: flex; }
         if (!k || !window.confirm("「" + (nn ? nn.name : "この国") + "」の領地を " + k + " マス、" + (k * 100) + " 両で買いますか？（代金はその国のメンバーに入ります）")) return;
         clearTimeout(syncTimer); await pushPlayer();   // 狩りで得た資金を先に保存する
         var r7 = await rpc("kb_buy_land", auth({ p_nation: +d.id, p_n: k }));
-        if (r7 && r7.ok) { wmsg("🪙 領地を " + r7.n + " マス買い取りました！（" + r7.cost + " 両）　10分以内なら「あなたの国」の下から取り消せます。"); await Promise.all([loadMe(), loadWorld()]); renderWorld(); }
+        if (r7 && r7.ok) { wmsg("🪙 領地を " + r7.n + " マス買い取りました！（" + r7.cost + " 両）　10分以内なら「あなたの国」の下から取り消せます。" + (r7.n > 300 ? "　たくさん買ったので、地図の領地は少しずつ（数十秒〜数分かけて）広がります。" : "")); await Promise.all([loadMe(), loadWorld()]); renderWorld(); }
         else wmsg(r7 && r7.err === "gold" ? "資金が足りません。" : r7 && r7.err === "max" ? "買えるのは " + r7.max + " マスまでです。" : "買えませんでした。");
       } else if (a === "unbuy") {
         if (!window.confirm(d.sname + " の領地 " + d.n + " マスの買い取りを取り消しますか？（領地は戻り、" + d.cost + " 両が返ってきます）")) return;

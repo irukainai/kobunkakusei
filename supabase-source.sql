@@ -242,7 +242,12 @@ language sql stable as $$
   select coalesce((select sum(_kb_ce(q)) from kb_players q where q.nation_id = n), 0) + (select delta from kb_nations where id = n)
            > (select count(*) from kb_cells where nation_id = n)
      and exists (select 1 from kb_players q where q.nation_id = n)
-     and exists (select 1 from kb_isles s where not exists (select 1 from kb_buildings b where b.slot = s.id));
+     and exists (select 1 from kb_isles s where not exists (select 1 from kb_buildings b where b.slot = s.id))
+     -- まだ広げている途中（となりに空いた土地がある）なら、鉄道はいらない
+     and not exists (select 1 from kb_cells m cross join (values (-190), (190), (-1), (1)) o(d)
+                       join kb_land l on l.i = m.i + o.d
+                      where m.nation_id = n and (o.d in (-190, 190) or (m.i + o.d) / 190 = m.i / 190)
+                        and not exists (select 1 from kb_cells c where c.i = l.i));
 $$;
 
 -- 国の中の空いた穴（海にも、ほかの国にも接していない空き地）を埋め、同じ数だけ首都から遠いマスをけずる
@@ -277,8 +282,14 @@ end $$;
 -- 国の面積を目標に合わせる（目標 = 仲間ごとの「正解100問につき1マス + 貴族撃破ボーナス」の合計 + 戦果）
 create or replace function public._kb_rebalance(n bigint) returns void
 language plpgsql as $$
-declare v_cap int; v_delta int; w int; tgt int; cur int; k int;
+declare v_cap int; v_delta int; w int; tgt int; cur int; k int; dl timestamptz;
 begin
+  -- 1回の通信で広げるのは合わせて約2秒まで（残りは次に開いたときに続きを広げる）
+  dl := nullif(current_setting('kb.dl', true), '')::timestamptz;
+  if dl is null then
+    dl := clock_timestamp() + interval '2 seconds';
+    perform set_config('kb.dl', dl::text, true);
+  end if;
   select cap, delta into v_cap, v_delta from kb_nations where id = n for update;
   if not found then return; end if;
   -- 国の名前は「リーダー（個人の領地がいちばん多い人）の名前＋の国」にそろえる
@@ -301,6 +312,7 @@ begin
       k := _kb_grow(n, least(tgt - cur, greatest(1, cur / 5)));
       exit when k = 0;
       cur := cur + k;
+      exit when clock_timestamp() > dl;
     end loop;
     perform _kb_unswallow(n);
   end if;
@@ -542,6 +554,14 @@ begin
   perform _kb_rebalance(nid);
   -- 開拓使のある国は、時間とともに目標の面積が増えるので、ここで広げておく
   for pn in select distinct q.nation_id from kb_buildings b join kb_players q on q.id = b.owner where b.kind = 'pioneer' and q.nation_id is not null loop
+    perform _kb_rebalance(pn);
+  end loop;
+  -- まだ目標の面積になっていない国（たくさん買い取ったときなど）も、時間の許すかぎり続きを広げる
+  for pn in select n.id from kb_nations n
+             where exists (select 1 from kb_players q where q.nation_id = n.id)
+               and (select coalesce(sum(_kb_ce(q)), 0) from kb_players q where q.nation_id = n.id) + n.delta
+                   <> (select count(*) from kb_cells c where c.nation_id = n.id) loop
+    exit when clock_timestamp() > current_setting('kb.dl', true)::timestamptz;
     perform _kb_rebalance(pn);
   end loop;
   select jsonb_build_object(
@@ -846,7 +866,7 @@ begin
     pj := jsonb_set(pj, array[ld], to_jsonb((pj->>ld)::int + cost - paid));
   end if;
   insert into kb_landbuys(buyer, bnation, snation, sname, n, cost, paid) values (p.id, nid, p_nation, sname, p_n, cost, pj) returning id into bid;
-  perform _kb_rebalance(nid); perform _kb_rebalance(p_nation);
+  perform _kb_rebalance(p_nation); perform _kb_rebalance(nid);   -- 売った国を先にけずって、空いた土地へ買った国が広がる
   insert into kb_log(to_id, k, txt) select q.id, 't', '🪙 ' || coalesce(bname, '国') || 'が、あなたの国の領地を ' || p_n || ' マス買い取りました（代金 ' || cost || ' 両は、取り分の割合でメンバーに入りました）' from kb_players q where q.nation_id = p_nation;
   insert into kb_log(to_id, k, txt) select q.id, 'l', '🪙 ' || coalesce(sname, '国') || 'の領地を ' || p_n || ' マス、' || cost || ' 両で買い取りました' from kb_players q where q.nation_id = nid;
   return jsonb_build_object('ok', true, 'n', p_n, 'cost', cost, 'id', bid);
