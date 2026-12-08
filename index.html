@@ -6105,7 +6105,8 @@ body.has-tabs #tabs { display: flex; }
     card.appendChild(el("p", "lab", "あなたの国：" + n.name));
     var sv = n.members.reduce(function (a, m) { return a + m.solved; }, 0);
     var fromWords = n.members.reduce(function (a, m) { return a + Math.floor(m.solved / 10); }, 0);
-    var fromNobles = n.members.reduce(function (a, m) { return a + (m.cells - 10 - Math.floor(m.solved / 10) - (m.gift || 0) - (m.pio || 0) - (m.bought || 0)); }, 0);
+    var fromNobles = n.members.reduce(function (a, m) { return a + (m.cells - 10 - Math.floor(m.solved / 10) - (m.gift || 0) - (m.pio || 0) - (m.bought || 0) - (m.wl || 0)); }, 0);
+    var fromWar = n.members.reduce(function (a, m) { return a + (m.wl || 0); }, 0);
     var fromBuy = n.members.reduce(function (a, m) { return a + (m.bought || 0); }, 0);
     var fromPio = n.members.reduce(function (a, m) { return a + (m.pio || 0); }, 0);
     var fromGift = n.members.reduce(function (a, m) { return a + (m.gift || 0); }, 0);
@@ -6117,7 +6118,8 @@ body.has-tabs #tabs { display: flex; }
     if (fromPio) rows.push(["開拓使", "10分で1マス", "+" + fromPio]);
     if (fromBuy) rows.push(["ショップで買った土地", "100マス × " + fromBuy / 100, "+" + fromBuy]);
     if (fromGift) rows.push(["特別な贈り物", "", "+" + fromGift]);
-    if (n.delta) rows.push(["戦果", "戦争で得た・失った領地", (n.delta > 0 ? "+" : "−") + Math.abs(n.delta)]);
+    if (fromWar) rows.push(["戦争の勝利", "戦った人の取り分", "+" + fromWar]);
+    if (n.delta) rows.push(["国全体の増減", "戦争で失った領地・買い取りなど", (n.delta > 0 ? "+" : "−") + Math.abs(n.delta)]);
     card.appendChild(bdTable(rows, ["合計", n.cells + " マス"]));
     card.appendChild(el("p", "bd-h", "メンバー"));
     card.appendChild(memTable(n.members.slice().sort(function (a, b) { return (b.share != null ? b.share : b.cells) - (a.share != null ? a.share : a.cells); }).map(function (m) {

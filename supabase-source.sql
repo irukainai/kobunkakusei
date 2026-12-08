@@ -111,6 +111,7 @@ create table if not exists public.kb_msgs (id bigserial primary key, to_id text 
 alter table public.kb_players add column if not exists spent int not null default 0;   -- ショップで使った資金
 alter table public.kb_players add column if not exists gift int not null default 0;    -- 特別に贈られた領土（マス）
 alter table public.kb_players add column if not exists gift_gold int not null default 0; -- 特別に贈られた資金（両）
+alter table public.kb_players add column if not exists wl int not null default 0; -- 戦争に勝って得た領地（戦ったプレイヤーの取り分）
 alter table public.kb_players add column if not exists bank int not null default 0;  -- 売った船場・気球のりばが、それまでに稼いだ資金
 alter table public.kb_players add column if not exists pio int not null default 0;
 alter table public.kb_players add column if not exists bought int not null default 0;   -- ショップで買った土地（マス）   -- 売った開拓使が、それまでに広げたマス
@@ -138,7 +139,7 @@ alter table public.kb_land add column if not exists isle bigint;   -- 海上鉄�
 create or replace function public._kb_pio(p public.kb_players) returns int
 language sql stable as $$ select p.pio + coalesce((select sum(floor(extract(epoch from now() - b.built_at) / 600))::int from kb_buildings b where b.owner = p.id and b.kind = 'pioneer'), 0); $$;
 create or replace function public._kb_ce(p public.kb_players) returns int
-language sql stable as $$ select 10 + p.solved / 10 + _kb_bonus(p.best_rank) + p.ex * 5 + p.gift + _kb_pio(p) + p.bought; $$;
+language sql stable as $$ select 10 + p.solved / 10 + _kb_bonus(p.best_rank) + p.ex * 5 + p.gift + _kb_pio(p) + p.bought + p.wl; $$;
 
 -- 国の実際の面積（戦果を含む）のうち、その人の取り分：個人の領地の割合で分ける。ランキングと地図の数が合うように
 create or replace function public._kb_share(p public.kb_players) returns int
@@ -387,7 +388,7 @@ end $$;
 -- 戦争を終わらせて、勝った国が負けた国の領域の30%を得る。負けた国に城があれば負けた国が失うのは10%、鉄柵があれば5%だけ。勝った国に鉄柵があれば、奪う領域も失う領域も10%ずつ増える
 create or replace function public._kb_war_finish(p_war bigint) returns void
 language plpgsql as $$
-declare w kb_wars; wn bigint; ln bigint; wc int; lc int; cnt int; n int := 0; m int := 0; win text; wf boolean;
+declare w kb_wars; wn bigint; ln bigint; wc int; lc int; cnt int; n int := 0; m int := 0; win text; wf boolean; fp text;
 begin
   select * into w from kb_wars where id = p_war for update;
   if not found or w.status in ('done','cancelled') then return; end if;
@@ -407,7 +408,13 @@ begin
                           case when cnt > 1 then 1 else 0 end), cnt - 1);
       if n > 0 then
         -- マスを直接移さず、面積だけを動かす（負けた国は外側から縮み、勝った国は自国のまわりに広がる。飛び地ができない）
-        update kb_nations set delta = delta + n where id = wn;
+        -- 得た領地は、戦ったプレイヤーの取り分にする（同盟でも、ほかのメンバーには分けない）
+        fp := case when win = 'att' then w.att_player else w.def_player end;
+        if fp is not null and exists (select 1 from kb_players where id = fp and nation_id = wn) then
+          update kb_players set wl = wl + n where id = fp;
+        else
+          update kb_nations set delta = delta + n where id = wn;
+        end if;
         update kb_nations set delta = delta - m where id = ln;
         perform _kb_rebalance(wn); perform _kb_rebalance(ln);
       end if;
@@ -573,7 +580,7 @@ begin
   select jsonb_build_object(
     'nation', (select jsonb_build_object('id', n.id, 'name', n.name, 'delta', n.delta,
         'cells', (select count(*) from kb_cells c where c.nation_id = n.id),
-        'members', (select jsonb_agg(jsonb_build_object('name', q.name, 'solved', q.solved, 'best', q.best_rank, 'cells', _kb_ce(q), 'share', _kb_share(q), 'ex', q.ex, 'gift', q.gift, 'pio', _kb_pio(q), 'bought', q.bought, 'a', extract(epoch from now() - q.last_seen)::int) order by q.name)
+        'members', (select jsonb_agg(jsonb_build_object('name', q.name, 'solved', q.solved, 'best', q.best_rank, 'cells', _kb_ce(q), 'share', _kb_share(q), 'ex', q.ex, 'gift', q.gift, 'pio', _kb_pio(q), 'bought', q.bought, 'wl', q.wl, 'a', extract(epoch from now() - q.last_seen)::int) order by q.name)
                       from kb_players q where q.nation_id = n.id)) from kb_nations n where n.id = nid),
     'invites', coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'nation', n.name, 'from', v.from_pname) order by v.id)
                 from kb_invites v join kb_nations n on n.id = v.from_nation
@@ -1255,5 +1262,23 @@ begin
     insert into public.kb_log(to_id, k, txt) select p.id, 't', '🗺 地図を、ベラコキョの国がカルテルの国の領地を買い取る前の配置に戻しました'
       from public.kb_players p where p.nation_id in (select id from _rs);
     insert into public.kb_meta values ('restore-0848-1');
+  end if;
+end $$;
+
+-- ---------- これまでの戦争で得た領地も、戦ったプレイヤーの取り分にする（一度だけ）。いまもその国にいる人だけ。国の面積は変わらない ----------
+do $$
+declare r record;
+begin
+  if not exists (select 1 from public.kb_meta where k = 'war-wl-1') then
+    for r in select p.id pid, p.nation_id nid, sum(w.loot)::int n
+               from public.kb_wars w join public.kb_players p on p.id = case when w.winner = 'att' then w.att_player else w.def_player end
+              where w.status = 'done' and w.winner in ('att', 'def') and w.loot > 0
+                and p.nation_id = case when w.winner = 'att' then w.att_nation else w.def_nation end
+              group by p.id, p.nation_id loop
+      update public.kb_players set wl = wl + r.n where id = r.pid;
+      update public.kb_nations set delta = delta - r.n where id = r.nid;
+      insert into public.kb_log(to_id, k, txt) values (r.pid, 't', '⚔ これまでの戦争で得た領地 ' || r.n || ' マスが、あなたの取り分になりました');
+    end loop;
+    insert into public.kb_meta values ('war-wl-1');
   end if;
 end $$;
