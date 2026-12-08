@@ -811,6 +811,39 @@ select jsonb_build_object('name', r.name,
 from kb_players r where r.id = p_id and r.ph = p_ph;
 $$;
 
+-- 他の国の領地を買う（1マス100両）。買った国は広がり、売った国は外側から縮む。代金は売った国のメンバーに、取り分の割合で入る。売る国には10マスは残す
+create or replace function public.kb_buy_land(p_id text, p_ph text, p_nation bigint, p_n int) returns jsonb
+language plpgsql as $$
+declare p kb_players; nid bigint; cnt int; mx int; cost int; w int; paid int := 0; r record; got int; ld text; sname text; bname text;
+begin
+  p := _kb_auth(p_id, p_ph);
+  select * into p from kb_players where id = p.id for update;
+  nid := _kb_ensure_nation(p_id);
+  if p_nation is null or p_nation = nid or p_n is null or p_n < 1 then return '{"err":"bad"}'; end if;
+  perform 1 from kb_nations where id = p_nation for update;
+  if not found or not exists (select 1 from kb_players where nation_id = p_nation) then return '{"err":"bad"}'; end if;
+  select count(*) into cnt from kb_cells where nation_id = p_nation;
+  mx := greatest(0, cnt - 10);
+  if p_n > mx then return jsonb_build_object('err', 'max', 'max', mx); end if;
+  cost := p_n * 100;
+  if _kb_gold(p) < cost then return '{"err":"gold"}'; end if;
+  update kb_players set spent = spent + cost where id = p.id;
+  update kb_nations set delta = delta + p_n where id = nid returning name into bname;
+  update kb_nations set delta = delta - p_n where id = p_nation returning name into sname;
+  -- 代金を売った国のメンバーへ（取り分の割合。端数はリーダーへ）
+  select sum(_kb_ce(q)) into w from kb_players q where q.nation_id = p_nation;
+  for r in select q.id, _kb_ce(q) as c from kb_players q where q.nation_id = p_nation order by _kb_ce(q) desc, q.name loop
+    if ld is null then ld := r.id; end if;
+    got := case when w > 0 then floor(cost::numeric * r.c / w)::int else 0 end;
+    update kb_players set gift_gold = gift_gold + got where id = r.id; paid := paid + got;
+  end loop;
+  if cost > paid then update kb_players set gift_gold = gift_gold + (cost - paid) where id = ld; end if;
+  perform _kb_rebalance(nid); perform _kb_rebalance(p_nation);
+  insert into kb_log(to_id, k, txt) select q.id, 't', '🪙 ' || coalesce(bname, '国') || 'が、あなたの国の領地を ' || p_n || ' マス買い取りました（代金 ' || cost || ' 両は、取り分の割合でメンバーに入りました）' from kb_players q where q.nation_id = p_nation;
+  insert into kb_log(to_id, k, txt) select q.id, 'l', '🪙 ' || coalesce(sname, '国') || 'の領地を ' || p_n || ' マス、' || cost || ' 両で買い取りました' from kb_players q where q.nation_id = nid;
+  return jsonb_build_object('ok', true, 'n', p_n, 'cost', cost);
+end $$;
+
 -- アプリで過ごした時間を記録する（端末が1分ごとにまとめて送る。1回に送れるのは各10分まで）
 create or replace function public.kb_act(p_id text, p_ph text, p_s jsonb) returns void
 language plpgsql as $$
