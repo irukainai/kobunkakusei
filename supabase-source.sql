@@ -1168,3 +1168,14 @@ begin
     insert into public.kb_meta values ('gift-berakokyo-gold-1');
   end if;
 end $$;
+
+-- ---------- 450両の贈り物：あとから登録した人にも配り、これから登録する人には最初から入れる ----------
+do $$
+begin
+  alter table public.kb_players alter column gift_gold set default 450;
+  if not exists (select 1 from public.kb_meta where k = 'gift-all-450-2') then
+    insert into public.kb_log(to_id, k, txt) select id, 't', '🎁 450両が贈られました' from public.kb_players where created_at > '2026-12-07 04:00+00';
+    update public.kb_players set gift_gold = gift_gold + 450 where created_at > '2026-12-07 04:00+00';
+    insert into public.kb_meta values ('gift-all-450-2');
+  end if;
+end $$;
