@@ -1,5 +1,4 @@
--- 調べるだけ（読み取り専用）：時間制限と、関数ごとの実行時間
+-- 調べるだけ（読み取り専用）：ベラコキョの国が広がっているか
 \pset pager off
-select rolname, rolconfig from pg_roles where rolname in ('anon','authenticated','authenticator','postgres');
-select calls, round(mean_exec_time) as mean_ms, round(max_exec_time) as max_ms, left(regexp_replace(query,'\s+',' ','g'),90) q
-  from extensions.pg_stat_statements where query ilike '%kb_me%' or query ilike '%kb_world%' or query ilike '%kb_buy_land%' order by max_exec_time desc limit 15;
+select now(), (select count(*) from kb_cells where nation_id=32) as cells, (select coalesce(sum(public._kb_ce(q)),0) from kb_players q where q.nation_id=32) + delta as tgt, ex from kb_nations where id=32;
+select max(last_seen) from kb_players;
