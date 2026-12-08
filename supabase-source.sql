@@ -365,10 +365,10 @@ begin
   return nid;
 end $$;
 
--- 戦争を終わらせて、勝った国が負けた国の領域の30%を得る。負けた国に城があれば負けた国が失うのは10%、鉄柵があれば1%だけ
+-- 戦争を終わらせて、勝った国が負けた国の領域の30%を得る。負けた国に城があれば負けた国が失うのは10%、鉄柵があれば5%だけ。勝った国に鉄柵があれば、奪う領域も失う領域も10%ずつ増える
 create or replace function public._kb_war_finish(p_war bigint) returns void
 language plpgsql as $$
-declare w kb_wars; wn bigint; ln bigint; wc int; lc int; cnt int; n int := 0; m int := 0; win text;
+declare w kb_wars; wn bigint; ln bigint; wc int; lc int; cnt int; n int := 0; m int := 0; win text; wf boolean;
 begin
   select * into w from kb_wars where id = p_war for update;
   if not found or w.status in ('done','cancelled') then return; end if;
@@ -379,10 +379,13 @@ begin
     select cap into wc from kb_nations where id = wn;
     select cap, (select count(*) from kb_cells where nation_id = ln) into lc, cnt from kb_nations where id = ln;
     if wc is not null and lc is not null then
-      n := least(greatest(floor(cnt * 0.30)::int, case when cnt > 1 then 1 else 0 end), cnt - 1);
-      m := case when exists (select 1 from kb_buildings b join kb_players q on q.id = b.owner where q.nation_id = ln and b.kind = 'fence')
-                  then least(greatest(floor(cnt * 0.01)::int, case when cnt > 1 then 1 else 0 end), cnt - 1)
-                when _kb_castle(ln) = 1 then least(greatest(floor(cnt * 0.10)::int, case when cnt > 1 then 1 else 0 end), cnt - 1) else n end;
+      -- 勝った国に鉄柵があれば、さらに10%多く奪い（40%）、負けた国も10%多く失う
+      -- 負けた国が失う割合：守りなし30%・城10%・鉄柵5%（どちらもあれば鉄柵）。勝った国の鉄柵で、それぞれ +10%
+      wf := exists (select 1 from kb_buildings b join kb_players q on q.id = b.owner where q.nation_id = wn and b.kind = 'fence');
+      n := least(greatest(floor(cnt * (case when wf then 0.40 else 0.30 end))::int, case when cnt > 1 then 1 else 0 end), cnt - 1);
+      m := least(greatest(floor(cnt * ((case when exists (select 1 from kb_buildings b join kb_players q on q.id = b.owner where q.nation_id = ln and b.kind = 'fence') then 0.05
+                                            when _kb_castle(ln) = 1 then 0.10 else 0.30 end) + case when wf then 0.10 else 0 end))::int,
+                          case when cnt > 1 then 1 else 0 end), cnt - 1);
       if n > 0 then
         -- マスを直接移さず、面積だけを動かす（負けた国は外側から縮み、勝った国は自国のまわりに広がる。飛び地ができない）
         update kb_nations set delta = delta + n where id = wn;
