@@ -103,6 +103,7 @@ create table if not exists public.kb_log (          -- お知らせの履歴（k
   id bigserial primary key, to_id text not null references public.kb_players(id) on delete cascade,
   k text not null, txt text not null, created_at timestamptz not null default now()
 );
+create table if not exists public.kb_landbuys (id bigserial primary key, buyer text not null references public.kb_players(id) on delete cascade, bnation bigint, snation bigint, sname text, n int not null, cost int not null, paid jsonb not null default '{}', created_at timestamptz not null default now(), undone boolean not null default false);   -- 他の国の領地の買い取り（10分以内なら取り消せる）
 create table if not exists public.kb_act (player text not null references public.kb_players(id) on delete cascade, day date not null, cat text not null, sec int not null default 0, primary key (player, day, cat));   -- プレイヤーごと・日ごとの、アプリで過ごした時間（問題・復習・戦闘・待機・その他）
 create table if not exists public.kb_msgs (id bigserial primary key, to_id text not null references public.kb_players(id) on delete cascade, title text not null, body text not null, created_at timestamptz not null default now());   -- 運営からの個別のメッセージ（消えない）
 
@@ -556,6 +557,8 @@ begin
     'msgs', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'title', m.title, 'body', m.body) order by m.id) from kb_msgs m where m.to_id = p_id), '[]'::jsonb),
     'forced', coalesce(_kb_forced(nid), false),
     'need_rail', coalesce(_kb_need_rail(nid), false),
+    'landbuys', coalesce((select jsonb_agg(jsonb_build_object('id', b.id, 'sname', b.sname, 'n', b.n, 'cost', b.cost, 'left', 600 - extract(epoch from now() - b.created_at)::int) order by b.id desc)
+                 from kb_landbuys b where b.buyer = p_id and not b.undone and b.created_at > now() - interval '10 minutes'), '[]'::jsonb),
     'shop', jsonb_build_object('gold', _kb_gold(p), 'cap', _kb_ce(p) / 200, 'cells', _kb_ce(p),
         'hunt', case when p.data->'hunt'->>'gold' ~ '^[0-9]{1,9}$' then (p.data->'hunt'->>'gold')::int else 0 end,
         'castle', _kb_castle(nid),
@@ -814,7 +817,7 @@ $$;
 -- 他の国の領地を買う（1マス100両）。買った国は広がり、売った国は外側から縮む。代金は売った国のメンバーに、取り分の割合で入る。売る国には10マスは残す
 create or replace function public.kb_buy_land(p_id text, p_ph text, p_nation bigint, p_n int) returns jsonb
 language plpgsql as $$
-declare p kb_players; nid bigint; cnt int; mx int; cost int; w int; paid int := 0; r record; got int; ld text; sname text; bname text;
+declare p kb_players; nid bigint; cnt int; mx int; cost int; w int; paid int := 0; r record; got int; ld text; sname text; bname text; pj jsonb := '{}'; bid bigint;
 begin
   p := _kb_auth(p_id, p_ph);
   select * into p from kb_players where id = p.id for update;
@@ -836,12 +839,40 @@ begin
     if ld is null then ld := r.id; end if;
     got := case when w > 0 then floor(cost::numeric * r.c / w)::int else 0 end;
     update kb_players set gift_gold = gift_gold + got where id = r.id; paid := paid + got;
+    pj := pj || jsonb_build_object(r.id, got);
   end loop;
-  if cost > paid then update kb_players set gift_gold = gift_gold + (cost - paid) where id = ld; end if;
+  if cost > paid then
+    update kb_players set gift_gold = gift_gold + (cost - paid) where id = ld;
+    pj := jsonb_set(pj, array[ld], to_jsonb((pj->>ld)::int + cost - paid));
+  end if;
+  insert into kb_landbuys(buyer, bnation, snation, sname, n, cost, paid) values (p.id, nid, p_nation, sname, p_n, cost, pj) returning id into bid;
   perform _kb_rebalance(nid); perform _kb_rebalance(p_nation);
   insert into kb_log(to_id, k, txt) select q.id, 't', '🪙 ' || coalesce(bname, '国') || 'が、あなたの国の領地を ' || p_n || ' マス買い取りました（代金 ' || cost || ' 両は、取り分の割合でメンバーに入りました）' from kb_players q where q.nation_id = p_nation;
   insert into kb_log(to_id, k, txt) select q.id, 'l', '🪙 ' || coalesce(sname, '国') || 'の領地を ' || p_n || ' マス、' || cost || ' 両で買い取りました' from kb_players q where q.nation_id = nid;
-  return jsonb_build_object('ok', true, 'n', p_n, 'cost', cost);
+  return jsonb_build_object('ok', true, 'n', p_n, 'cost', cost, 'id', bid);
+end $$;
+
+-- 領地の買い取りを取り消す（買った人だけ・10分以内）。領地を戻し、代金を返し、売った国のメンバーに入った代金を引き戻す
+create or replace function public.kb_buy_land_undo(p_id text, p_ph text, p_buy bigint) returns jsonb
+language plpgsql as $$
+declare p kb_players; b kb_landbuys; k text; bname text;
+begin
+  p := _kb_auth(p_id, p_ph);
+  select * into b from kb_landbuys where id = p_buy and buyer = p.id for update;
+  if not found or b.undone then return '{"err":"gone"}'; end if;
+  if b.created_at < now() - interval '10 minutes' then return '{"err":"late"}'; end if;
+  update kb_landbuys set undone = true where id = b.id;
+  update kb_players set spent = spent - b.cost where id = p.id;
+  for k in select jsonb_object_keys(b.paid) loop
+    update kb_players set gift_gold = gift_gold - (b.paid->>k)::int where id = k;
+  end loop;
+  update kb_nations set delta = delta - b.n where id = b.bnation returning name into bname;
+  update kb_nations set delta = delta + b.n where id = b.snation;
+  if b.bnation is not null then perform _kb_rebalance(b.bnation); end if;
+  if b.snation is not null then perform _kb_rebalance(b.snation); end if;
+  insert into kb_log(to_id, k, txt) select q.id, 't', '↩ ' || coalesce(bname, '国') || 'が、あなたの国の領地 ' || b.n || ' マスの買い取りを取り消しました（領地は戻り、受け取った代金は返されました）' from kb_players q where q.nation_id = b.snation;
+  insert into kb_log(to_id, k, txt) values (p.id, 'l', '↩ ' || coalesce(b.sname, '国') || 'の領地 ' || b.n || ' マスの買い取りを取り消しました（' || b.cost || ' 両が戻りました）');
+  return jsonb_build_object('ok', true, 'n', b.n, 'cost', b.cost);
 end $$;
 
 -- アプリで過ごした時間を記録する（端末が1分ごとにまとめて送る。1回に送れるのは各10分まで）
