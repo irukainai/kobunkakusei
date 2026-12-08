@@ -1,4 +1,4 @@
--- 調べるだけ（読み取り専用）：海上鉄道の差額の返金
+-- 調べるだけ（読み取り専用）：ベラコキョへの贈り物と、土地の購入
 \pset pager off
-select p.name, l.txt, l.created_at from kb_log l join kb_players p on p.id = l.to_id where l.txt like '🚂 海上鉄道が400両に値下げ%' order by p.name;
-select p.name, count(*) as rails, min(b.built_at) from kb_buildings b join kb_players p on p.id = b.owner where b.kind = 'rail' group by p.name;
+select name, gift_gold, public._kb_gold(p) as gold_now, bought from kb_players p where name = 'ベラコキョ';
+select k from kb_meta where k = 'gift-berakokyo-gold-1';

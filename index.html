@@ -4157,6 +4157,16 @@ body.has-tabs #tabs { display: flex; }
   $("hpBack").addEventListener("click", function () { renderHunt(); show("hunt"); });
   /* ---------- ショップ：城（戦争で最初から1点）・船場（5分ごとに船が出て1両） ---------- */
   var BLD_ART = {
+  land: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">'
+  + '<ellipse cx="60" cy="108" rx="52" ry="6" fill="#000" opacity=".2"/>'
+  + '<path d="M10 78 L60 54 L110 78 L60 102 Z" fill="#7cc35a" stroke="#1b1030" stroke-width="3" stroke-linejoin="round"/>'
+  + '<path d="M10 78 L10 86 L60 110 L60 102 Z" fill="#8a5a33" stroke="#1b1030" stroke-width="3" stroke-linejoin="round"/>'
+  + '<path d="M110 78 L110 86 L60 110 L60 102 Z" fill="#6e4426" stroke="#1b1030" stroke-width="3" stroke-linejoin="round"/>'
+  + '<g stroke="#4f9a3a" stroke-width="2" stroke-linecap="round"><path d="M35 78 L60 66 M47 84 L72 72 M59 90 L84 78"/></g>'
+  + '<path d="M60 76 V22" stroke="#1b1030" stroke-width="4" stroke-linecap="round"/>'
+  + '<path d="M62 22 H104 L96 34 L104 46 H62 Z" fill="#e0b335" stroke="#1b1030" stroke-width="3" stroke-linejoin="round"/>'
+  + '<text x="82" y="40" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="15" fill="#1b1030">100</text>'
+  + '</svg>',
   fence: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">'
   + '<ellipse cx="60" cy="112" rx="54" ry="5" fill="#000" opacity=".22"/>'
   // stone footing
@@ -4314,6 +4324,7 @@ body.has-tabs #tabs { display: flex; }
   });
   function bldIcon(k, cls) { var im = document.createElement("img"); im.src = bldSrc(k); im.alt = ""; im.className = cls || "bld-ic"; return im; }
   var SHOP = [
+    { kind: "land", name: "土地100マス", cost: 300, desc: "あなたの領地が100マス増える（建物ではないので、置ける数に関係なく何度でも買える。売ることはできない）。" },
     { kind: "castle", ic: "🏯", name: "城", cost: 500, desc: "国に城があると、戦争（リアルタイム・非同期とも）で最初から1点を持って始まる。さらに、戦争に負けても失う領域は10%だけ（勝った相手は30%を得る）。国に何個あっても効果は同じ。" },
     { kind: "port", ic: "⚓", name: "船場", cost: 600, desc: "5分おきに船が出港し、島のまわりを一周して帰ってくる。帰ってくるたびに1両。海に面した国にしか置けない（国が海から離れると、気球のりばに変わる）。" },
     { kind: "balloon", art: "balloonport", name: "気球のりば", cost: 600, desc: "5分おきに気球が空へ飛び立ち、国の上空をめぐって帰ってくる。帰ってくるたびに1両。海に面していない国にしか置けない（国が海に面すると、船場に変わる）。" },
@@ -4363,12 +4374,12 @@ body.has-tabs #tabs { display: flex; }
       var icw = el("span", "ic"); icw.appendChild(bldIcon(it.art || it.kind, "bld-big")); d.appendChild(icw);
       var body = el("div"); var nm = el("p", "nm", it.name); nm.appendChild(el("span", "pr", it.cost + " 両")); body.appendChild(nm);
       body.appendChild(el("p", "ds", it.desc));
-      var why = !player ? "ログインが必要" : !sh ? "" : owned.length >= cap && !(it.kind === "rail" && meInfo && meInfo.need_rail) ? "置ける数がいっぱい（領地をあと " + ((cap + 1) * 200 - sh.cells) + " マス広げると、もう1つ置ける）"
+      var why = !player ? "ログインが必要" : !sh ? "" : owned.length >= cap && it.kind !== "land" && !(it.kind === "rail" && meInfo && meInfo.need_rail) ? "置ける数がいっぱい（領地をあと " + ((cap + 1) * 200 - sh.cells) + " マス広げると、もう1つ置ける）"
         : goldNow() < it.cost ? "資金が足りない（あと " + (it.cost - goldNow()) + " 両）" : it.kind === "port" && world && !coast ? "あなたの国は海に面していない"
         : it.kind === "balloon" && world && coast ? "あなたの国は海に面している（船場を選んでください）"
         : it.kind === "fence" && world && myNationId() && (world.bld || []).some(function (b) { return b[0] === myNationId() && b[2] === "fence"; }) ? "あなたの国にはもう鉄柵がある（国に1つまで）"
         : it.kind === "rail" && world && (world.bld || []).filter(function (b) { return b[2] === "rail"; }).length >= ISLE_MAX ? "海に島を置ける場所がもうない" : "";
-      var b = btn("買って国に置く", "buy"); b.disabled = !!why || shopBusy || !sh;
+      var b = btn(it.kind === "land" ? "買う" : "買って国に置く", "buy"); b.disabled = !!why || shopBusy || !sh;
       b.addEventListener("click", function () { buyBuilding(it); });
       body.appendChild(b);
       if (why) body.appendChild(el("p", "why", why));
@@ -4391,13 +4402,13 @@ body.has-tabs #tabs { display: flex; }
   }
   async function buyBuilding(it) {
     if (shopBusy || !player) return;
-    if (!confirm(it.name + "を " + it.cost + " 両で買って、自分の国に置きますか？")) return;
+    if (!confirm(it.kind === "land" ? "土地100マスを " + it.cost + " 両で買いますか？" : it.name + "を " + it.cost + " 両で買って、自分の国に置きますか？")) return;
     shopBusy = true; renderShop(); $("shopMsg").textContent = "建てています…";
     try {
       clearTimeout(syncTimer); await pushPlayer();   // 狩りで得た資金を先に保存する
       var r = await rpc("kb_buy", auth({ p_kind: it.kind }));
       if (r && r.ok) {
-        $("shopMsg").textContent = it.name + "を建てました！ 地図で見られます。";
+        $("shopMsg").textContent = it.kind === "land" ? "土地100マスを買いました！ 領地が広がりました。" : it.name + "を建てました！ 地図で見られます。";
         await Promise.all([loadMe(), loadWorld()]); stampShop();
       } else {
         $("shopMsg").textContent = { cap: "置ける数がいっぱいです（領地200マスにつき1つ）。", gold: "資金が足りません。", sea: "海に島を置ける場所がもうありません。", dup: "鉄柵は国に1つまでです。" }[r && r.err] || "買えませんでした。";
@@ -6081,7 +6092,8 @@ body.has-tabs #tabs { display: flex; }
     card.appendChild(el("p", "lab", "あなたの国：" + n.name));
     var sv = n.members.reduce(function (a, m) { return a + m.solved; }, 0);
     var fromWords = n.members.reduce(function (a, m) { return a + Math.floor(m.solved / 10); }, 0);
-    var fromNobles = n.members.reduce(function (a, m) { return a + (m.cells - 10 - Math.floor(m.solved / 10) - (m.gift || 0) - (m.pio || 0)); }, 0);
+    var fromNobles = n.members.reduce(function (a, m) { return a + (m.cells - 10 - Math.floor(m.solved / 10) - (m.gift || 0) - (m.pio || 0) - (m.bought || 0)); }, 0);
+    var fromBuy = n.members.reduce(function (a, m) { return a + (m.bought || 0); }, 0);
     var fromPio = n.members.reduce(function (a, m) { return a + (m.pio || 0); }, 0);
     var fromGift = n.members.reduce(function (a, m) { return a + (m.gift || 0); }, 0);
     var ld2 = leaderOf(n.members); card.appendChild(el("p", "sub", "面積 " + n.cells + " マス" + (ld2 ? "　👑 リーダー：" + memName(ld2) : "")));
@@ -6090,6 +6102,7 @@ body.has-tabs #tabs { display: flex; }
     rows.push(["正解", sv + " 問（10問で1マス）", "+" + fromWords]);
     rows.push(["貴族の撃破", "", "+" + fromNobles]);
     if (fromPio) rows.push(["開拓使", "10分で1マス", "+" + fromPio]);
+    if (fromBuy) rows.push(["ショップで買った土地", "100マス × " + fromBuy / 100, "+" + fromBuy]);
     if (fromGift) rows.push(["特別な贈り物", "", "+" + fromGift]);
     if (n.delta) rows.push(["戦果", "戦争で得た・失った領地", (n.delta > 0 ? "+" : "−") + Math.abs(n.delta)]);
     card.appendChild(bdTable(rows, ["合計", n.cells + " マス"]));

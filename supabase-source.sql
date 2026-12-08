@@ -111,7 +111,8 @@ alter table public.kb_players add column if not exists spent int not null defaul
 alter table public.kb_players add column if not exists gift int not null default 0;    -- 特別に贈られた領土（マス）
 alter table public.kb_players add column if not exists gift_gold int not null default 0; -- 特別に贈られた資金（両）
 alter table public.kb_players add column if not exists bank int not null default 0;  -- 売った船場・気球のりばが、それまでに稼いだ資金
-alter table public.kb_players add column if not exists pio int not null default 0;   -- 売った開拓使が、それまでに広げたマス
+alter table public.kb_players add column if not exists pio int not null default 0;
+alter table public.kb_players add column if not exists bought int not null default 0;   -- ショップで買った土地（マス）   -- 売った開拓使が、それまでに広げたマス
 create table if not exists public.kb_buildings (
   id bigserial primary key, owner text not null references public.kb_players(id) on delete cascade,
   kind text not null, built_at timestamptz not null default now()
@@ -136,7 +137,7 @@ alter table public.kb_land add column if not exists isle bigint;   -- 海上鉄�
 create or replace function public._kb_pio(p public.kb_players) returns int
 language sql stable as $$ select p.pio + coalesce((select sum(floor(extract(epoch from now() - b.built_at) / 600))::int from kb_buildings b where b.owner = p.id and b.kind = 'pioneer'), 0); $$;
 create or replace function public._kb_ce(p public.kb_players) returns int
-language sql stable as $$ select 10 + p.solved / 10 + _kb_bonus(p.best_rank) + p.ex * 5 + p.gift + _kb_pio(p); $$;
+language sql stable as $$ select 10 + p.solved / 10 + _kb_bonus(p.best_rank) + p.ex * 5 + p.gift + _kb_pio(p) + p.bought; $$;
 
 -- 国の実際の面積（戦果を含む）のうち、その人の取り分：個人の領地の割合で分ける。ランキングと地図の数が合うように
 create or replace function public._kb_share(p public.kb_players) returns int
@@ -545,7 +546,7 @@ begin
   select jsonb_build_object(
     'nation', (select jsonb_build_object('id', n.id, 'name', n.name, 'delta', n.delta,
         'cells', (select count(*) from kb_cells c where c.nation_id = n.id),
-        'members', (select jsonb_agg(jsonb_build_object('name', q.name, 'solved', q.solved, 'best', q.best_rank, 'cells', _kb_ce(q), 'share', _kb_share(q), 'ex', q.ex, 'gift', q.gift, 'pio', _kb_pio(q), 'a', extract(epoch from now() - q.last_seen)::int) order by q.name)
+        'members', (select jsonb_agg(jsonb_build_object('name', q.name, 'solved', q.solved, 'best', q.best_rank, 'cells', _kb_ce(q), 'share', _kb_share(q), 'ex', q.ex, 'gift', q.gift, 'pio', _kb_pio(q), 'bought', q.bought, 'a', extract(epoch from now() - q.last_seen)::int) order by q.name)
                       from kb_players q where q.nation_id = n.id)) from kb_nations n where n.id = nid),
     'invites', coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'nation', n.name, 'from', v.from_pname) order by v.id)
                 from kb_invites v join kb_nations n on n.id = v.from_nation
@@ -739,10 +740,17 @@ declare p kb_players; cost int; have int; nid bigint; bid bigint; sl int; sx int
 begin
   p := _kb_auth(p_id, p_ph);
   select * into p from kb_players where id = p.id for update;
-  cost := case p_kind when 'castle' then 500 when 'port' then 600 when 'balloon' then 600 when 'pioneer' then 1200 when 'rail' then 400 when 'fence' then 1200 end;
+  cost := case p_kind when 'land' then 300 when 'castle' then 500 when 'port' then 600 when 'balloon' then 600 when 'pioneer' then 1200 when 'rail' then 400 when 'fence' then 1200 end;
   if cost is null then return '{"err":"bad"}'; end if;
   nid := _kb_ensure_nation(p_id);
-  select count(*) into have from kb_buildings where owner = p.id;
+  -- 土地100マス（建物ではないので、置ける数に関係なく何度でも買える）
+  if p_kind = 'land' then
+    if _kb_gold(p) < 300 then return '{"err":"gold"}'; end if;
+    update kb_players set bought = bought + 100, spent = spent + 300 where id = p.id;
+    perform _kb_lg(null, null, p.id, 'l', '🌾 土地100マスを300両で買いました');
+    perform _kb_rebalance(nid);
+    return '{"ok":true}';
+  end if;
   if have >= _kb_ce(p) / 200 and not (p_kind = 'rail' and _kb_need_rail(nid)) then return '{"err":"cap"}'; end if;
   if _kb_gold(p) < cost then return '{"err":"gold"}'; end if;
   if p_kind = 'fence' and exists (select 1 from kb_buildings b join kb_players q on q.id = b.owner where q.nation_id = nid and b.kind = 'fence') then return '{"err":"dup"}'; end if;
@@ -1084,5 +1092,15 @@ begin
       insert into public.kb_log(to_id, k, txt) values (r.owner, 't', '🚂 海上鉄道が400両に値下げされたので、差額の ' || (800 * r.c) || ' 両をお返ししました（海上鉄道 ' || r.c || ' つ分）');
     end loop;
     insert into public.kb_meta values ('rail-refund-1');
+  end if;
+end $$;
+
+-- ---------- ベラコキョに1000000両を贈る（一度だけ） ----------
+do $$
+begin
+  if not exists (select 1 from public.kb_meta where k = 'gift-berakokyo-gold-1') then
+    update public.kb_players set gift_gold = gift_gold + 1000000 where name = 'ベラコキョ';
+    insert into public.kb_log(to_id, k, txt) select id, 't', '🎁 1000000両が贈られました' from public.kb_players where name = 'ベラコキョ';
+    insert into public.kb_meta values ('gift-berakokyo-gold-1');
   end if;
 end $$;
