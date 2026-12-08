@@ -1535,6 +1535,16 @@ body.has-tabs #tabs { display: flex; }
   </div>
 </div>
 
+<div class="intro" id="railForce" hidden role="dialog" aria-modal="true" aria-labelledby="railForceT">
+  <div class="intro-card news-card">
+    <p class="news-tag">土地が埋まりました</p>
+    <h2 id="railForceT">🚂 海上鉄道を買ってください</h2>
+    <p class="pmsg-body">あなたの国はまわりを囲まれて、もう広がれません。海上鉄道（400両）を買って、海に新しい島を出してください。広がれなかった分の領地は、その島に入ります。<br>海上鉄道を買うまで、この画面は閉じられません。</p>
+    <p class="pmsg-body" id="railForceGold"></p>
+    <div class="intro-btns"><button type="button" class="wbtn" id="railForceBtn"></button></div>
+    <p class="acc-msg" id="railForceMsg" role="alert"></p>
+  </div>
+</div>
 <div class="intro" id="pmsg" hidden role="dialog" aria-modal="true" aria-labelledby="pmsgT">
   <div class="intro-card news-card">
     <p class="news-tag">運営より</p>
@@ -3692,6 +3702,7 @@ body.has-tabs #tabs { display: flex; }
     document.body.classList.toggle("has-tabs", !!tabOf[id]);
     document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.tab === tabOf[id]); });
     if (id === "home" || id === "account") renderStatus();
+    if (meInfo && meInfo.need_rail) setTimeout(checkRail, 0);   // 土地が埋まった国は、画面を移るたびに海上鉄道を求める
     window.scrollTo(0, 0);
   }
 
@@ -4300,7 +4311,7 @@ body.has-tabs #tabs { display: flex; }
     { kind: "balloon", art: "balloonport", name: "気球のりば", cost: 600, desc: "5分おきに気球が空へ飛び立ち、国の上空をめぐって帰ってくる。帰ってくるたびに1両。海に面していない国にしか置けない（国が海に面すると、船場に変わる）。" },
     { kind: "pioneer", name: "開拓使", cost: 1200, desc: "10分おきに、領地が1マス広がる。" },
     { kind: "fence", name: "鉄柵", cost: 1200, desc: "国に鉄柵があると、戦争に負けても失う領域は1%だけ（勝った相手は30%を得る）。城（10%）より強い守りで、両方あれば1%。国に1つまで。" },
-    { kind: "rail", name: "海上鉄道", cost: 1200, desc: "海に新しい島が現れ、自分の国と線路でつながって汽車が走る。島は自分の国だけの新しい土地で、領地が広がると、まず島から埋まっていく（島は全部で8つ）。" }
+    { kind: "rail", name: "海上鉄道", cost: 400, desc: "海に新しい島が現れ、自分の国と線路でつながって汽車が走る。島は自分の国だけの新しい土地で、領地が広がると、まず島から埋まっていく（島は全部で8つ）。まわりを囲まれて土地が埋まったときは、必ず買わなければならない。" }
   ];
   var ISLE_MAX = 12;
   // 船場と気球のりばは同じ建物：国が海に面していれば船場、面していなければ気球のりばとして表す
@@ -4344,7 +4355,7 @@ body.has-tabs #tabs { display: flex; }
       var icw = el("span", "ic"); icw.appendChild(bldIcon(it.art || it.kind, "bld-big")); d.appendChild(icw);
       var body = el("div"); var nm = el("p", "nm", it.name); nm.appendChild(el("span", "pr", it.cost + " 両")); body.appendChild(nm);
       body.appendChild(el("p", "ds", it.desc));
-      var why = !player ? "ログインが必要" : !sh ? "" : owned.length >= cap ? "置ける数がいっぱい（領地をあと " + ((cap + 1) * 200 - sh.cells) + " マス広げると、もう1つ置ける）"
+      var why = !player ? "ログインが必要" : !sh ? "" : owned.length >= cap && !(it.kind === "rail" && meInfo && meInfo.need_rail) ? "置ける数がいっぱい（領地をあと " + ((cap + 1) * 200 - sh.cells) + " マス広げると、もう1つ置ける）"
         : goldNow() < it.cost ? "資金が足りない（あと " + (it.cost - goldNow()) + " 両）" : it.kind === "port" && world && !coast ? "あなたの国は海に面していない"
         : it.kind === "balloon" && world && coast ? "あなたの国は海に面している（船場を選んでください）"
         : it.kind === "fence" && world && myNationId() && (world.bld || []).some(function (b) { return b[0] === myNationId() && b[2] === "fence"; }) ? "あなたの国にはもう鉄柵がある（国に1つまで）"
@@ -5534,9 +5545,31 @@ body.has-tabs #tabs { display: flex; }
   async function loadMe() {
     if (!player || !dbApi) { meInfo = null; return; }
     try { meInfo = await rpc("kb_me", auth({})); if (meInfo && meInfo.shop) meInfo.shop._t = Date.now(); meErr = ""; nameNations(); } catch (e) { meInfo = null; meErr = String(e && e.message || e); }
-    notifyAttacks(); checkForced(); showMsgs();
+    notifyAttacks(); checkForced(); showMsgs(); checkRail();
   }
   /* 運営からの個別のメッセージ：まだ読んでいないものを1つずつ出す */
+  // 土地が埋まったら、海上鉄道を買うまで閉じられない画面を出す（問題・狩り・戦争の最中は出さない）
+  var railBusy = false;
+  function checkRail() {
+    var box = $("railForce");
+    if (!player || !meInfo || !meInfo.need_rail) { box.hidden = true; return; }
+    if (["quiz", "exercise", "huntplay", "war", "jodo", "hunt"].some(function (id) { return !$(id).hidden; })) { box.hidden = true; return; }
+    var g = goldNow(), b = $("railForceBtn");
+    $("railForceGold").textContent = "いまの資金：" + g + " 両";
+    if (g >= 400) { b.textContent = "海上鉄道を買う（400両）"; b.onclick = buyRailForced; }
+    else { b.textContent = "🏹 狩りで資金を集める（あと " + (400 - g) + " 両）"; b.onclick = function () { box.hidden = true; renderHunt(); show("hunt"); }; }
+    box.hidden = false;
+  }
+  async function buyRailForced() {
+    if (railBusy) return; railBusy = true; $("railForceMsg").textContent = "建てています…";
+    try {
+      clearTimeout(syncTimer); await pushPlayer();
+      var r = await rpc("kb_buy", auth({ p_kind: "rail" }));
+      if (r && r.ok) { $("railForceMsg").textContent = ""; $("railForce").hidden = true; await Promise.all([loadMe(), loadWorld()]); wmsg("🚂 海上鉄道を建てました。新しい島に領地が広がります。"); }
+      else { $("railForceMsg").textContent = { gold: "資金が足りません。", sea: "海に島を置ける場所がもうありません。" }[r && r.err] || "買えませんでした。"; await loadMe(); }
+    } catch (e) { $("railForceMsg").textContent = "通信できませんでした。"; }
+    railBusy = false;
+  }
   function showMsgs() {
     if (!player || !meInfo || !$("pmsg").hidden) return;
     var key = "kobun-msgseen-" + player.key, seen = [];

@@ -222,6 +222,8 @@ begin
     get diagnostics k = row_count;
     if k > 0 then return k; end if;
   end loop;
+  -- 海に島を置ける場所が残っていれば、飛び地はつくらない（海上鉄道を買って島へ広げる）
+  if exists (select 1 from kb_isles s where not exists (select 1 from kb_buildings b where b.slot = s.id)) then return 0; end if;
   select f.i into v_c from (select l.i from kb_land l where l.i >= 0 and l.i < 23940 and l.isle is null
                              and not exists (select 1 from kb_cells z where z.i = l.i) order by random() limit 150) f
    order by (select min((f.i / 190 - z.i / 190)^2 + (f.i % 190 - z.i % 190)^2) from kb_cells z where z.i < 23940 and z.nation_id <> n) desc nulls first limit 1;
@@ -231,6 +233,15 @@ begin
   perform _kb_lg(n, null, null, 't', '🏝 ' || coalesce((select name from kb_nations where id = n), '国') || 'は、まわりを囲まれて広がれないため、離れた空き地に飛び地ができました');
   return 1;
 end $$;
+
+-- 土地が埋まって広がれない（面積が目標に届かない）のに、海に島を置ける場所があるなら、海上鉄道を買わなければならない
+create or replace function public._kb_need_rail(n bigint) returns boolean
+language sql stable as $$
+  select coalesce((select sum(_kb_ce(q)) from kb_players q where q.nation_id = n), 0) + (select delta from kb_nations where id = n)
+           > (select count(*) from kb_cells where nation_id = n)
+     and exists (select 1 from kb_players q where q.nation_id = n)
+     and exists (select 1 from kb_isles s where not exists (select 1 from kb_buildings b where b.slot = s.id));
+$$;
 
 -- 国の中の空いた穴（海にも、ほかの国にも接していない空き地）を埋め、同じ数だけ首都から遠いマスをけずる
 create or replace function public._kb_fill(n bigint) returns int
@@ -523,6 +534,7 @@ begin
   p := _kb_auth(p_id, p_ph);
   perform _kb_war_expire();
   nid := _kb_ensure_nation(p_id);
+  perform _kb_rebalance(nid);
   -- 開拓使のある国は、時間とともに目標の面積が増えるので、ここで広げておく
   for pn in select distinct q.nation_id from kb_buildings b join kb_players q on q.id = b.owner where b.kind = 'pioneer' and q.nation_id is not null loop
     perform _kb_rebalance(pn);
@@ -539,6 +551,7 @@ begin
                 from (select * from kb_log where to_id = p_id order by id desc limit 40) x), '[]'::jsonb),
     'msgs', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'title', m.title, 'body', m.body) order by m.id) from kb_msgs m where m.to_id = p_id), '[]'::jsonb),
     'forced', coalesce(_kb_forced(nid), false),
+    'need_rail', coalesce(_kb_need_rail(nid), false),
     'shop', jsonb_build_object('gold', _kb_gold(p), 'cap', _kb_ce(p) / 200, 'cells', _kb_ce(p),
         'hunt', case when p.data->'hunt'->>'gold' ~ '^[0-9]{1,9}$' then (p.data->'hunt'->>'gold')::int else 0 end,
         'castle', _kb_castle(nid),
@@ -723,11 +736,11 @@ declare p kb_players; cost int; have int; nid bigint; bid bigint; sl int; sx int
 begin
   p := _kb_auth(p_id, p_ph);
   select * into p from kb_players where id = p.id for update;
-  cost := case p_kind when 'castle' then 500 when 'port' then 600 when 'balloon' then 600 when 'pioneer' then 1200 when 'rail' then 1200 when 'fence' then 1200 end;
+  cost := case p_kind when 'castle' then 500 when 'port' then 600 when 'balloon' then 600 when 'pioneer' then 1200 when 'rail' then 400 when 'fence' then 1200 end;
   if cost is null then return '{"err":"bad"}'; end if;
   nid := _kb_ensure_nation(p_id);
   select count(*) into have from kb_buildings where owner = p.id;
-  if have >= _kb_ce(p) / 200 then return '{"err":"cap"}'; end if;
+  if have >= _kb_ce(p) / 200 and not (p_kind = 'rail' and _kb_need_rail(nid)) then return '{"err":"cap"}'; end if;
   if _kb_gold(p) < cost then return '{"err":"gold"}'; end if;
   if p_kind = 'fence' and exists (select 1 from kb_buildings b join kb_players q on q.id = b.owner where q.nation_id = nid and b.kind = 'fence') then return '{"err":"dup"}'; end if;
   if p_kind = 'rail' then
@@ -762,7 +775,7 @@ begin
   select * into b from kb_buildings where id = p_bid and owner = p.id for update;
   if not found then return '{"err":"none"}'; end if;
   if b.kind = 'rail' then return '{"err":"rail"}'; end if;
-  cost := case b.kind when 'castle' then 500 when 'port' then 600 when 'balloon' then 600 when 'pioneer' then 1200 when 'rail' then 1200 when 'fence' then 1200 else 0 end;
+  cost := case b.kind when 'castle' then 500 when 'port' then 600 when 'balloon' then 600 when 'pioneer' then 1200 when 'rail' then 400 when 'fence' then 1200 else 0 end;
   back := cost;
   age := extract(epoch from now() - b.built_at)::int;
   if b.kind in ('port', 'balloon') then update kb_players set bank = bank + age / 300 where id = p.id; end if;
