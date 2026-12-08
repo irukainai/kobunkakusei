@@ -6046,19 +6046,6 @@ body.has-tabs #tabs { display: flex; }
       row.appendChild(btn("リアルタイムで挑む", "declare", { id: n.id, mode: "live" }));
       row.appendChild(btn("非同期で挑む", "declare", { id: n.id, mode: "async" }, "sub"));
       box.appendChild(row);
-      // お金で領地を買う（1マス100両）
-      var mx = Math.max(0, n.cells - 10), bl = el("div", "buyland");
-      bl.appendChild(el("p", "bd-h", "🪙 領地を買う（1マス 100 両・代金はこの国のメンバーに入る・10分以内なら取り消せる）"));
-      if (!mx) bl.appendChild(el("p", "acc-note", "この国はもう小さいので買えません（10マスは残します）。"));
-      else {
-        var r2 = el("div", "inv"), inp = el("input"); inp.type = "number"; inp.min = "1"; inp.max = String(mx); inp.value = String(Math.min(10, mx)); inp.inputMode = "numeric"; inp.setAttribute("aria-label", "買うマス数");
-        var bb = btn("", "buyland", { id: n.id });
-        function upd() { var k = Math.max(1, Math.min(mx, parseInt(inp.value, 10) || 0)); bb.textContent = k + " マス買う（" + (k * 100) + " 両）"; bb.dataset.n = String(k); bb.disabled = goldNow() < k * 100; }
-        inp.addEventListener("input", upd); upd();
-        r2.appendChild(inp); r2.appendChild(bb); bl.appendChild(r2);
-        bl.appendChild(el("p", "acc-note", "いまの資金 " + goldNow() + " 両。最大 " + mx + " マスまで（この国に10マスは残します）。"));
-      }
-      box.appendChild(bl);
     } else box.appendChild(el("div", "acc-note", "戦争を挑むには、ホームでログインしてください。"));
   }
 

@@ -853,6 +853,7 @@ language plpgsql as $$
 declare p kb_players; nid bigint; cnt int; mx int; cost int; w int; paid int := 0; r record; got int; ld text; sname text; bname text; pj jsonb := '{}'; bid bigint; bcap int; scap int; cs int[];
 begin
   p := _kb_auth(p_id, p_ph);
+  return '{"err":"off"}';   -- 他の国の領地を買う機能はなくした（取り消しはそのまま使える）
   select * into p from kb_players where id = p.id for update;
   nid := _kb_ensure_nation(p_id);
   if p_nation is null or p_nation = nid or p_n is null or p_n < 1 then return '{"err":"bad"}'; end if;
