@@ -1,5 +1,5 @@
--- 調べるだけ（読み取り専用）：地図を戻したあと
+-- 調べるだけ（読み取り専用）：戦争で得た領地の取り分
 \pset pager off
-select k from kb_meta where k = 'restore-0848-1';
-select n.id, n.name, n.cap, n.ex, (select count(*) from kb_cells where nation_id=n.id) cells, (select coalesce(sum(public._kb_ce(q)),0) from kb_players q where q.nation_id=n.id) + delta tgt from kb_nations n order by id;
-select txt, created_at from kb_log where created_at > '2026-12-08 09:00+00' and (txt like '%🏕%' or txt like '%🗺%') order by id desc limit 10;
+select k from kb_meta where k = 'war-wl-1';
+select p.name, n.name nation, p.wl, public._kb_share(p) share from kb_players p join kb_nations n on n.id = p.nation_id where p.wl > 0 or p.nation_id in (select nation_id from kb_players group by 1 having count(*) > 1) order by n.name, p.name;
+select n.name, n.delta, (select count(*) from kb_cells where nation_id=n.id) cells, (select coalesce(sum(public._kb_ce(q)),0) from kb_players q where q.nation_id=n.id) + n.delta tgt from kb_nations n where id in (select nation_id from kb_players where wl > 0);
