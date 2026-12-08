@@ -1535,6 +1535,14 @@ body.has-tabs #tabs { display: flex; }
   </div>
 </div>
 
+<div class="intro" id="btResume" hidden role="dialog" aria-modal="true" aria-labelledby="btResumeT">
+  <div class="intro-card news-card">
+    <p class="news-tag">⚔ 戦いの途中です</p>
+    <h2 id="btResumeT"></h2>
+    <p class="pmsg-body" id="btResumeBody"></p>
+    <div class="intro-btns"><button type="button" class="wbtn" id="btGo">続きから</button><button type="button" class="wbtn bad" id="btQuit"></button></div>
+  </div>
+</div>
 <div class="intro" id="railForce" hidden role="dialog" aria-modal="true" aria-labelledby="railForceT">
   <div class="intro-card news-card">
     <p class="news-tag">土地が埋まりました</p>
@@ -4821,7 +4829,11 @@ body.has-tabs #tabs { display: flex; }
     });
     idx = 0; score = 0; results = []; mood = MOOD_START; combo = 0; dead = false; promoted = false;
     taOver = false; taLeft = TA_TOTAL * 1000;
-    var battle = m === "battle";
+    setupQuiz();
+    if (m === "battle" && cfg.ta) nkIntro(); else render();
+  }
+  function setupQuiz() {
+    var m = mode, si = stageIdx, battle = m === "battle";
     $("moodbox").hidden = !battle || !!(cfg && cfg.ta);
     $("progress").hidden = !!(battle && cfg.ta);
     $("back").hidden = battle;
@@ -4839,7 +4851,53 @@ body.has-tabs #tabs { display: flex; }
     buildProgress();
     show("quiz");
     nkReset();
-    if (battle && cfg.ta) nkIntro(); else render();
+  }
+  /* ---------- 貴族戦の途中でページを読み直したとき：「続きから」か「打ち首」 ---------- */
+  var BT_KEY = "kobun-battle", resumeDeadline = 0;
+  function saveBattle() {
+    if (mode !== "battle" || !cfg) return;
+    try {
+      localStorage.setItem(BT_KEY, JSON.stringify({ si: stageIdx, order: order.map(function (q) { return Q.indexOf(q); }), variants: variants,
+        idx: idx, score: score, results: results, mood: mood, combo: combo, dead: dead, taLeft: taLeft, taOver: taOver,
+        deadline: deadline, answered: answered, t: Date.now() }));
+    } catch (e) {}
+  }
+  function clearBattle() { try { localStorage.removeItem(BT_KEY); } catch (e) {} }
+  function loadBattle() {
+    try {
+      var b = JSON.parse(localStorage.getItem(BT_KEY) || "null");
+      if (!b || !STAGES[b.si] || !Array.isArray(b.order) || b.order.some(function (k) { return !Q[k]; }) || Date.now() - b.t > 3 * 86400000) { clearBattle(); return null; }
+      return b;
+    } catch (e) { clearBattle(); return null; }
+  }
+  function restoreBattle(b) {
+    stopTimer();
+    mode = "battle"; stageIdx = b.si; cfg = STAGES[b.si];
+    order = b.order.map(function (k) { return Q[k]; }); variants = b.variants;
+    idx = b.idx; score = b.score; results = b.results || []; mood = b.mood; combo = b.combo; dead = !!b.dead; promoted = false;
+    taLeft = b.taLeft; taOver = !!b.taOver;
+    setupQuiz();
+    if (cfg.ta) document.body.classList.add("nk-sky");
+  }
+  function checkBattleResume() {
+    var b = loadBattle(); if (!b) return;
+    var st = STAGES[b.si];
+    $("btResumeT").textContent = dispName(st, b.si) + "と戦闘中";
+    $("btResumeBody").textContent = st.ta
+      ? "勝負の途中でページが読み直されました（第 " + (b.idx + 1) + " 問・正解 " + b.score + " 問）。続きからにすると、残り時間は読み直していた間も減っています。"
+      : "戦いの途中でページが読み直されました（第 " + (b.idx + 1) + " 問 / 全 " + b.order.length + " 問・機嫌 " + b.mood + "）。続きからにすると、その問いの残り時間は読み直していた間も減っています。";
+    $("btQuit").textContent = st.ta ? "ここで勝負を終える" : (st.noDemote || b.si > rank ? "負けを認める" : "打ち首になる（位が2つ下がる）");
+    $("btResume").hidden = false;
+    $("btGo").onclick = function () {
+      $("btResume").hidden = true; restoreBattle(b);
+      if (b.answered || b.dead || b.taOver) { if (b.dead || b.taOver || b.idx + 1 >= b.order.length) showResult(); else { idx++; render(); } }
+      else { resumeDeadline = b.deadline; render(); }
+    };
+    $("btQuit").onclick = function () {
+      $("btResume").hidden = true; restoreBattle(b);
+      if (cfg.ta) { taOver = true; } else dead = true;
+      showResult();
+    };
   }
   /* のりかず戦のはじまり：手を前に突き出す → 光が広がり、背景が銀河に → 問題がはじまる */
   var nkTok = 0;
@@ -5031,7 +5089,8 @@ body.has-tabs #tabs { display: flex; }
   function startTimer() {
     stopTimer();
     if (mode !== "battle") return;
-    deadline = Date.now() + (cfg.ta ? taLeft : cfg.limit * 1000);
+    deadline = resumeDeadline || Date.now() + (cfg.ta ? taLeft : cfg.limit * 1000);
+    resumeDeadline = 0;
     $("timer").className = "timer";
     tick();
     timerId = setInterval(tick, 100);
@@ -5096,6 +5155,7 @@ body.has-tabs #tabs { display: flex; }
       box.appendChild(b);
     });
     startTimer();
+    saveBattle();
   }
 
   function reveal() {
@@ -5192,6 +5252,7 @@ body.has-tabs #tabs { display: flex; }
     $("meaning").innerHTML = '<span class="w">' + esc(q.w) + '</span>' + kanjiHtml(q.w) + '<br>' + esc(q.m);
     $("note").textContent = q.note;
     paintPanelStar();
+    saveBattle();
     var last = idx + 1 >= order.length || taOver;
     $("next").textContent = dead ? "沙汰を聞く" : (last ? "結果を見る" : "次の問いへ");
     var panel = $("panel");
@@ -5233,6 +5294,7 @@ body.has-tabs #tabs { display: flex; }
   }
   function showResult() {
     stopTimer();
+    if (mode === "battle") clearBattle();
     $("taRank").hidden = true;
     var total = order.length;
     var card = $("rankCard");
@@ -6830,6 +6892,7 @@ body.has-tabs #tabs { display: flex; }
   renderHome();
   show("home");
   initOnline();
+  checkBattleResume();
 })();
 </script>
 </body>
