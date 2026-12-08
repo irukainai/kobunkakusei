@@ -951,6 +951,7 @@ body.has-tabs #tabs { display: flex; }
     <h2 class="home-h">雑用じいと練習　<small>編成はブラウザに保存されます</small></h2>
     <button class="mode jd-card" id="openJodo" type="button"><span class="big">🖋 助動詞の特訓</span><span class="sub" id="jdSub">例文の下線部の助動詞について、意味と訳を選ぶ</span></button>
     <div class="modes" id="slotList"></div>
+    <button class="mode jd-card" id="openEndless" type="button"><span class="big">♾ 無限練習</span><span class="sub">全部の単語から、終わりなく出題。1周しても続く・制限時間なし。やめるときは「← ホーム」</span></button>
   </section>
 
   <!-- BOOK -->
@@ -1596,7 +1597,8 @@ body.has-tabs #tabs { display: flex; }
   var MOOD_START = MOOD_MAX;
   var COMBO_BASE = 5;      // mood recovered on a correct answer, plus up to COMBO_CAP from the combo
   var COMBO_CAP = 10;
-  var PRACTICE_MAX = 20;   // 練習1回の最大問題数
+  var PRACTICE_MAX = 20;
+  var endless = false;   // 無限練習（1周しても終わらない・制限時間なし）   // 練習1回の最大問題数
   var SLOT_KEY = "kobun-slots";
   var WORD_RATE = 0.75;    // 「それは〜ってことだよね」形式（古語を選ぶ）の出題割合
   var STAR_KEY = "kobun-stars";
@@ -4673,6 +4675,7 @@ body.has-tabs #tabs { display: flex; }
   (function () { var lg = $("bldLegend"); [["castle", "城"], ["port", "船場"], ["ship", "船"], ["balloonport", "気球のりば"], ["balloon", "気球"], ["pioneer", "開拓使"], ["rail", "海上鉄道"]].forEach(function (x) { var sp = el("span", "bld-legend", ""); sp.appendChild(bldIcon(x[0])); sp.appendChild(document.createTextNode(x[1])); lg.appendChild(sp); }); })();
   $("openHunt").addEventListener("click", function () { renderHunt(); show("hunt"); });
   $("huntBack").addEventListener("click", function () { renderHome(); show("home"); });
+  $("openEndless").addEventListener("click", function () { start("practice", 0, null, true); });
   $("openJodo").addEventListener("click", function () { renderJodoMenu(); show("jodo"); });
   $("jdBack").addEventListener("click", function () { if (!$("jdMenu").hidden) { renderPractice(); show("practice"); } else renderJodoMenu(); });
   $("jdNext").addEventListener("click", function () {
@@ -4821,19 +4824,20 @@ body.has-tabs #tabs { display: flex; }
   }
 
   /* start */
-  function start(m, si, customPool) {
-    if (m === "practice" && customPool) lastPool = customPool;
+  function start(m, si, customPool, isEndless) {
+    endless = m === "practice" && !!isEndless;
+    if (m === "practice" && customPool && !endless) lastPool = customPool;
     stopTimer();
     mode = m;
     stageIdx = si;
     cfg = m === "battle" ? STAGES[si] : null;
     if (m === "battle" && rank < si && !allOpen()) return;
     if (m === "battle" && met.indexOf(si) === -1) { met.push(si); saveMet(); }
-    var pool = m === "practice"
+    var pool = endless ? Q.slice() : m === "practice"
       ? (lastPool || [])
       : shuffle(cfg.range ? Q.filter(function (q) { return q.n >= cfg.range[0] && q.n < cfg.range[1]; }) : Q.filter(function (q) { return q.s === si; })).slice(0, cfg.count);
     if (!pool.length) return;
-    order = m === "practice" ? (pool.urgent ? shuffle(pool.slice(0, PRACTICE_MAX)) : shuffle(pool).slice(0, PRACTICE_MAX)) : pool;
+    order = endless ? shuffle(pool) : m === "practice" ? (pool.urgent ? shuffle(pool.slice(0, PRACTICE_MAX)) : shuffle(pool).slice(0, PRACTICE_MAX)) : pool;
     variants = order.map(function (q) {
       if (m === "practice") return Math.random() < 0.5 ? "def" : "rev";   // 単語→意味 / 意味→単語
       return wordEligible(q) && Math.random() < WORD_RATE ? "word" : "mean";
@@ -4846,7 +4850,7 @@ body.has-tabs #tabs { display: flex; }
   function setupQuiz() {
     var m = mode, si = stageIdx, battle = m === "battle";
     $("moodbox").hidden = !battle || !!(cfg && cfg.ta);
-    $("progress").hidden = !!(battle && cfg.ta);
+    $("progress").hidden = !!(battle && cfg.ta) || endless;
     $("back").hidden = battle;
     $("timer").hidden = !battle;
     actor = battle ? CHARS[cfg.kind] : $("jii");
@@ -4857,7 +4861,7 @@ body.has-tabs #tabs { display: flex; }
       $("stageline").textContent = cfg.ta ? "対 " + dispName(cfg, si) + "（" + cfg.temper + "）　3分で何問正解できるか。正解で +" + TA_GAIN + "秒、間違えると −1分"
         : "対 " + dispName(cfg, si) + "（" + cfg.who + "・" + cfg.temper + "）　制限 " + cfg.limit + "秒　1ミス −" + cfg.penalty;
     } else {
-      $("stageline").textContent = "練習：雑用じいと復習（最大" + PRACTICE_MAX + "問）";
+      $("stageline").textContent = endless ? "♾ 無限練習：全部の単語から終わりなく出題（制限時間なし）" : "練習：雑用じいと復習（最大" + PRACTICE_MAX + "問）";
     }
     buildProgress();
     show("quiz");
@@ -5123,7 +5127,7 @@ body.has-tabs #tabs { display: flex; }
     answered = false; hinted = false;
     var q = order[idx];
     current = q;
-    $("count").textContent = mode === "battle" && cfg.ta ? "第 " + (idx + 1) + " 問　正解 " + score + " 問" : "第 " + (idx + 1) + " 問 / 全 " + order.length + " 問";
+    $("count").textContent = endless ? "第 " + (idx + 1) + " 問　正解 " + score + " 問（" + (Math.floor(idx / Q.length) + 1) + " 周目）" : mode === "battle" && cfg.ta ? "第 " + (idx + 1) + " 問　正解 " + score + " 問" : "第 " + (idx + 1) + " 問 / 全 " + order.length + " 問";
     paintProgress();
     paintMood();
     actor.setAttribute("data-mood", mood < MOOD_MAX * 0.35 && mode === "battle" && !cfg.ta ? "a" : "n");
@@ -5273,6 +5277,12 @@ body.has-tabs #tabs { display: flex; }
   }
 
   function next() {
+    if (endless && idx + 1 >= order.length) {
+      // 1周したら、また全部の単語を混ぜ直して続ける（直前の単語がすぐ出ないように）
+      var more = shuffle(Q.slice());
+      if (more.length > 1 && more[0] === order[order.length - 1]) more.push(more.shift());
+      more.forEach(function (q) { order.push(q); variants.push(Math.random() < 0.5 ? "def" : "rev"); });
+    }
     if (dead || taOver || idx + 1 >= order.length) showResult();
     else { idx++; render(); window.scrollTo(0, 0); }
   }
