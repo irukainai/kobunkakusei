@@ -103,7 +103,7 @@ create table if not exists public.kb_log (          -- お知らせの履歴（k
   id bigserial primary key, to_id text not null references public.kb_players(id) on delete cascade,
   k text not null, txt text not null, created_at timestamptz not null default now()
 );
-create table if not exists public.kb_landbuys (id bigserial primary key, buyer text not null references public.kb_players(id) on delete cascade, bnation bigint, snation bigint, sname text, n int not null, cost int not null, paid jsonb not null default '{}', created_at timestamptz not null default now(), undone boolean not null default false);   -- 他の国の領地の買い取り（10分以内なら取り消せる）
+create table if not exists public.kb_landbuys (id bigserial primary key, buyer text not null references public.kb_players(id) on delete cascade, bnation bigint, snation bigint, sname text, n int not null, cost int not null, paid jsonb not null default '{}', created_at timestamptz not null default now(), undone boolean not null default false, cells int[]);   -- 他の国の領地の買い取り（10分以内なら取り消せる）
 create table if not exists public.kb_act (player text not null references public.kb_players(id) on delete cascade, day date not null, cat text not null, sec int not null default 0, primary key (player, day, cat));   -- プレイヤーごと・日ごとの、アプリで過ごした時間（問題・復習・戦闘・待機・その他）
 create table if not exists public.kb_msgs (id bigserial primary key, to_id text not null references public.kb_players(id) on delete cascade, title text not null, body text not null, created_at timestamptz not null default now());   -- 運営からの個別のメッセージ（消えない）
 
@@ -322,7 +322,7 @@ end $$;
 -- 国 n が広がって、となりの国を囲んでしまったら（空き地に接しておらず、陸のとなりが n だけ）、その国を空いた土地へ引っ越させる
 create or replace function public._kb_unswallow(n bigint) returns void
 language plpgsql as $$
-declare m bigint; c int; nm text; moved boolean := false;
+declare m bigint; c int; nm text; moved boolean := false; dl0 text;
 begin
   for m in
     select distinct o.nation_id from kb_cells a cross join (values (-190), (190), (-1), (1)) d(d)
@@ -344,7 +344,11 @@ begin
       insert into kb_cells(i, nation_id) values (c, m);
       update kb_nations set cap = c where id = m returning name into nm;
       perform _kb_lg(m, null, null, 't', '🏕 ' || coalesce(nm, '国') || 'は、まわりの国に囲まれたため、新しい土地へ移りました');
+      -- 引っ越した国は、時間の制限なしにすぐ元の広さまで広げる（1マスのままだと、また囲まれてしまう）
+      dl0 := current_setting('kb.dl', true);
+      perform set_config('kb.dl', 'infinity', true);
       perform _kb_rebalance(m);
+      perform set_config('kb.dl', coalesce(dl0, ''), true);
       moved := true;
     end if;
   end loop;
@@ -839,7 +843,7 @@ $$;
 -- 他の国の領地を買う（1マス100両）。買った国は広がり、売った国は外側から縮む。代金は売った国のメンバーに、取り分の割合で入る。売る国には10マスは残す
 create or replace function public.kb_buy_land(p_id text, p_ph text, p_nation bigint, p_n int) returns jsonb
 language plpgsql as $$
-declare p kb_players; nid bigint; cnt int; mx int; cost int; w int; paid int := 0; r record; got int; ld text; sname text; bname text; pj jsonb := '{}'; bid bigint;
+declare p kb_players; nid bigint; cnt int; mx int; cost int; w int; paid int := 0; r record; got int; ld text; sname text; bname text; pj jsonb := '{}'; bid bigint; bcap int; scap int; cs int[];
 begin
   p := _kb_auth(p_id, p_ph);
   select * into p from kb_players where id = p.id for update;
@@ -867,8 +871,13 @@ begin
     update kb_players set gift_gold = gift_gold + (cost - paid) where id = ld;
     pj := jsonb_set(pj, array[ld], to_jsonb((pj->>ld)::int + cost - paid));
   end if;
-  insert into kb_landbuys(buyer, bnation, snation, sname, n, cost, paid) values (p.id, nid, p_nation, sname, p_n, cost, pj) returning id into bid;
-  perform _kb_rebalance(p_nation); perform _kb_rebalance(nid);   -- 売った国を先にけずって、空いた土地へ買った国が広がる
+  -- 売った国のマスのうち、買った国の首都に近いほうから、そのまま持ち主を変える（ほかの国は動かない。取り消せばそのマスを返す）
+  select cap into bcap from kb_nations where id = nid;
+  select cap into scap from kb_nations where id = p_nation;
+  with t as (select i from kb_cells where nation_id = p_nation and i <> scap order by (i >= 23940), _kb_d2(i, bcap), i limit p_n),
+       u as (update kb_cells c set nation_id = nid from t where c.i = t.i returning c.i)
+  select array_agg(i) into cs from u;
+  insert into kb_landbuys(buyer, bnation, snation, sname, n, cost, paid, cells) values (p.id, nid, p_nation, sname, p_n, cost, pj, cs) returning id into bid;
   insert into kb_log(to_id, k, txt) select q.id, 't', '🪙 ' || coalesce(bname, '国') || 'が、あなたの国の領地を ' || p_n || ' マス買い取りました（代金 ' || cost || ' 両は、取り分の割合でメンバーに入りました）' from kb_players q where q.nation_id = p_nation;
   insert into kb_log(to_id, k, txt) select q.id, 'l', '🪙 ' || coalesce(sname, '国') || 'の領地を ' || p_n || ' マス、' || cost || ' 両で買い取りました' from kb_players q where q.nation_id = nid;
   return jsonb_build_object('ok', true, 'n', p_n, 'cost', cost, 'id', bid);
@@ -890,6 +899,10 @@ begin
   end loop;
   update kb_nations set delta = delta - b.n where id = b.bnation returning name into bname;
   update kb_nations set delta = delta + b.n where id = b.snation;
+  -- 買い取ったマスを、そのまま売った国へ返す（戦争などでもう持っていないマスの分は、下で面積を合わせる）
+  if b.cells is not null and b.snation is not null then
+    update kb_cells set nation_id = b.snation where i = any(b.cells) and nation_id = b.bnation;
+  end if;
   if b.bnation is not null then perform _kb_rebalance(b.bnation); end if;
   if b.snation is not null then perform _kb_rebalance(b.snation); end if;
   insert into kb_log(to_id, k, txt) select q.id, 't', '↩ ' || coalesce(bname, '国') || 'が、あなたの国の領地 ' || b.n || ' マスの買い取りを取り消しました（領地は戻り、受け取った代金は返されました）' from kb_players q where q.nation_id = b.snation;
@@ -1199,5 +1212,48 @@ begin
     insert into public.kb_log(to_id, k, txt) select id, 't', '🎁 450両が贈られました' from public.kb_players where created_at > '2026-12-07 04:00+00';
     update public.kb_players set gift_gold = gift_gold + 450 where created_at > '2026-12-07 04:00+00';
     insert into public.kb_meta values ('gift-all-450-2');
+  end if;
+end $$;
+
+-- ---------- 地図を、ベラコキョの国がカルテルの国の領地を買い取る（12/8 08:48）前の配置に戻す（一度だけ）----------
+-- 引っ越しさせられた国を元の首都へ戻し、関わった国（カルテル・ベラコキョ・引っ越した4国）だけを、元の首都からいっしょに広げ直す。ほかの国の領地はそのまま
+do $$
+declare r record; more boolean; kk int; v_c int;
+begin
+  if not exists (select 1 from public.kb_meta where k = 'restore-0848-1') then
+    perform set_config('kb.dl', 'infinity', true);
+    create temp table _rs(id bigint primary key, cap int) on commit drop;
+    insert into _rs values (3, null), (32, null), (5, 22894), (6, 20271), (9, 19421), (21, 20446);
+    delete from _rs where not exists (select 1 from public.kb_nations q where q.id = _rs.id);
+    update public.kb_nations q set cap = s.cap from _rs s where q.id = s.id and s.cap is not null;
+    update public.kb_nations set ex = '{}' where id in (select id from _rs);
+    delete from public.kb_cells where nation_id in (select id from _rs) and i < 23940;
+    -- 首都のマスを置く（ほかの国がいるときは、いちばん近い空いた陸地へ）
+    for r in select q.id, q.cap from public.kb_nations q where q.id in (select id from _rs) order by q.id loop
+      if exists (select 1 from public.kb_cells c where c.i = r.cap) then
+        select l.i into v_c from public.kb_land l where l.i >= 0 and l.i < 23940 and l.isle is null
+           and not exists (select 1 from public.kb_cells c where c.i = l.i)
+         order by (l.i / 190 - r.cap / 190)^2 + (l.i % 190 - r.cap % 190)^2, l.i limit 1;
+        update public.kb_nations set cap = v_c where id = r.id;
+      else v_c := r.cap; end if;
+      insert into public.kb_cells(i, nation_id) values (v_c, r.id);
+    end loop;
+    create temp table _rt on commit drop as
+      select q.id, greatest(1, coalesce((select sum(public._kb_ce(p)) from public.kb_players p where p.nation_id = q.id), 0) + q.delta) as tgt
+        from public.kb_nations q where q.id in (select id from _rs);
+    loop
+      more := false;
+      for r in select t.id, t.tgt, (select count(*) from public.kb_cells c where c.nation_id = t.id) as cur from _rt t order by t.id loop
+        if r.cur < r.tgt then
+          kk := public._kb_grow(r.id, least(r.tgt - r.cur, greatest(1, r.tgt / 40))::int, false);
+          if kk > 0 then more := true; end if;
+        end if;
+      end loop;
+      exit when not more;
+    end loop;
+    for r in select id from _rt order by id loop perform public._kb_fill(r.id); end loop;
+    insert into public.kb_log(to_id, k, txt) select p.id, 't', '🗺 地図を、ベラコキョの国がカルテルの国の領地を買い取る前の配置に戻しました'
+      from public.kb_players p where p.nation_id in (select id from _rs);
+    insert into public.kb_meta values ('restore-0848-1');
   end if;
 end $$;
