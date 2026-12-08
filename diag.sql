@@ -1,5 +1,4 @@
--- 調べるだけ（読み取り専用）：ベラコキョへの贈り物と、土地の購入
+-- 調べるだけ（読み取り専用）：全員450両の贈り物
 \pset pager off
-select name, gift_gold, public._kb_gold(p) as gold_now, bought from kb_players p where name = 'ベラコキョ';
-select k from kb_meta where k = 'gift-berakokyo-gold-1';
--- 再実行
+select k from kb_meta where k = 'gift-all-450-1';
+select name, created_at, gift_gold, public._kb_gold(p) as gold_now from kb_players p order by created_at;
