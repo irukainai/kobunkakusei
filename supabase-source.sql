@@ -299,24 +299,20 @@ begin
   select coalesce(sum(_kb_ce(kb_players)),0) into w from kb_players where nation_id = n;
   tgt := greatest(1, w + v_delta);
   select count(*) into cur from kb_cells where nation_id = n;
-  if cur < tgt and clock_timestamp() > dl then return; end if;   -- 時間切れ：広げるのは次の通信で
-  if cur <> tgt then
-    -- 国の中の空いた穴を埋める（埋めた分は外側からけずって、面積は変えない）
-    perform _kb_fill(n);
-    select count(*) into cur from kb_cells where nation_id = n;
-  end if;
   if cur > tgt then
     delete from kb_cells where i in (
       select i from kb_cells where nation_id = n and i <> v_cap order by _kb_d2(i, v_cap) desc, i desc limit cur - tgt);
     update kb_nations set ex = array(select e from unnest(ex) e where exists (select 1 from kb_cells c where c.i = e and c.nation_id = n)) where id = n and ex <> '{}';
-  else
-    while cur < tgt loop
-      k := _kb_grow(n, least(tgt - cur, greatest(1, cur / 5)));
-      exit when k = 0;
-      cur := cur + k;
-      exit when clock_timestamp() > dl;
+  elsif cur < tgt then
+    -- 時間の許すかぎり広げる（残りは次の通信で）。国の中の穴は、まわりから広げるときに先に埋まる
+    k := 0;
+    while cur < tgt and clock_timestamp() < dl loop
+      w := _kb_grow(n, least(tgt - cur, greatest(1, cur / 5)));
+      exit when w = 0;
+      cur := cur + w; k := k + w;
     end loop;
-    perform _kb_unswallow(n);
+    -- 広がったときだけ、となりの国を囲んでいないか調べる
+    if k > 0 then perform _kb_unswallow(n); end if;
   end if;
 end $$;
 
@@ -1281,5 +1277,18 @@ begin
       insert into public.kb_log(to_id, k, txt) values (r.pid, 't', '⚔ これまでの戦争で得た領地 ' || r.n || ' マスが、あなたの取り分になりました');
     end loop;
     insert into public.kb_meta values ('war-wl-1');
+  end if;
+end $$;
+
+-- ---------- 追いつかなかった国の領地を、時間の制限なしに目標の広さまで広げる（一度だけ） ----------
+do $$
+declare n bigint;
+begin
+  if not exists (select 1 from public.kb_meta where k = 'catchup-1') then
+    perform set_config('kb.dl', 'infinity', true);
+    for n in select id from public.kb_nations q where exists (select 1 from public.kb_players p where p.nation_id = q.id) order by id loop
+      perform public._kb_rebalance(n);
+    end loop;
+    insert into public.kb_meta values ('catchup-1');
   end if;
 end $$;
