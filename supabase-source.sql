@@ -1292,3 +1292,52 @@ begin
     insert into public.kb_meta values ('catchup-1');
   end if;
 end $$;
+
+-- ---------- 本土を広げる（一度だけ）：楕円の本土のまわりの海を、角の丸い四角に近い形の陸地にする（約5200マス増える）。
+-- いまの陸地・島・マス番号は変えない。そのあと、足りない国を新しい土地へ広げる（まわりを囲まれた国は、近い新しい土地に飛び地をつくる） ----------
+do $$
+declare r record; more boolean; kk int; v_c int; rnd int := 0;
+begin
+  if not exists (select 1 from public.kb_meta where k = 'mainland-2') then
+    perform set_config('kb.dl', 'infinity', true);
+    insert into public.kb_land(i)
+    select y*190 + x from generate_series(0,189) x, generate_series(0,125) y
+     where power(abs(x-94.5)/91.0, 4) + power(abs(y-62.5)/59.5, 4) + 0.06*sin(x*0.21) + 0.06*cos(y*0.27) + 0.05*sin((x-y)*0.16) < 1.0
+    on conflict do nothing;
+    create temp table _mt on commit drop as
+      select q.id, greatest(1, coalesce((select sum(public._kb_ce(p)) from public.kb_players p where p.nation_id = q.id), 0) + q.delta) as tgt
+        from public.kb_nations q where exists (select 1 from public.kb_players p where p.nation_id = q.id);
+    loop
+      rnd := rnd + 1;
+      -- みんな少しずつ順番に広げる（先に広げた国だけが新しい土地を取らないように）
+      loop
+        more := false;
+        for r in select t.id, t.tgt, (select count(*) from public.kb_cells c where c.nation_id = t.id) as cur from _mt t order by t.id loop
+          if r.cur < r.tgt then
+            kk := public._kb_grow(r.id, least(r.tgt - r.cur, greatest(1, r.tgt / 40))::int, false);
+            if kk > 0 then more := true; end if;
+          end if;
+        end loop;
+        exit when not more;
+      end loop;
+      exit when rnd > 3;
+      -- まだ足りない国（まわりを囲まれている）は、首都にいちばん近い空いた陸地に飛び地をつくって、そこから広げる
+      more := false;
+      for r in select t.id, n.cap from _mt t join public.kb_nations n on n.id = t.id
+                where (select count(*) from public.kb_cells c where c.nation_id = t.id) < t.tgt order by t.id loop
+        select l.i into v_c from public.kb_land l where l.i >= 0 and l.i < 23940 and l.isle is null
+           and not exists (select 1 from public.kb_cells c where c.i = l.i)
+         order by (l.i / 190 - r.cap / 190)^2 + (l.i % 190 - r.cap % 190)^2, l.i limit 1;
+        if v_c is not null then
+          insert into public.kb_cells(i, nation_id) values (v_c, r.id);
+          update public.kb_nations set ex = array_append(ex, v_c) where id = r.id;
+          more := true;
+        end if;
+      end loop;
+      exit when not more;
+    end loop;
+    for r in select id from _mt order by id loop perform public._kb_unswallow(r.id); end loop;
+    insert into public.kb_log(to_id, k, txt) select p.id, 't', '🗺 本土が広がりました（海だったところが陸地に）。足りなかった領地は、新しい土地へ広がりました' from public.kb_players p;
+    insert into public.kb_meta values ('mainland-2');
+  end if;
+end $$;
