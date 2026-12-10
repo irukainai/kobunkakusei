@@ -125,6 +125,7 @@ alter table public.kb_buildings add column if not exists ra int;
 alter table public.kb_buildings add column if not exists rb int;
 -- 海上鉄道で現れる島（本土の東西南北と四隅の沖、8か所）。本土の半分ほどの大きさ
 -- 島 k のマス番号は 23940 + (k-1)*19000 + ly*190 + lx（横190・縦100の区画）。地図では (ox+lx, oy+ly) に描く
+-- 本土は 0〜42939（横190・縦226）。区画1（23940〜42939）は本土の南の続きとして使う（島1は区画9へ移した）
 create table if not exists public.kb_isles (id int primary key, c int not null, cells int[] not null);
 alter table public.kb_isles add column if not exists ox int;
 alter table public.kb_isles add column if not exists oy int;
@@ -227,9 +228,9 @@ begin
   end loop;
   -- 海に島を置ける場所が残っていれば、飛び地はつくらない（海上鉄道を買って島へ広げる）
   if exists (select 1 from kb_isles s where not exists (select 1 from kb_buildings b where b.slot = s.id)) then return 0; end if;
-  select f.i into v_c from (select l.i from kb_land l where l.i >= 0 and l.i < 23940 and l.isle is null
+  select f.i into v_c from (select l.i from kb_land l where l.i >= 0 and l.i < 42940 and l.isle is null
                              and not exists (select 1 from kb_cells z where z.i = l.i) order by random() limit 150) f
-   order by (select min((f.i / 190 - z.i / 190)^2 + (f.i % 190 - z.i % 190)^2) from kb_cells z where z.i < 23940 and z.nation_id <> n) desc nulls first limit 1;
+   order by (select min((f.i / 190 - z.cap / 190)^2 + (f.i % 190 - z.cap % 190)^2) from kb_nations z where z.cap is not null and z.id <> n) desc nulls first limit 1;
   if v_c is null then return 0; end if;
   insert into kb_cells(i, nation_id) values (v_c, n);
   update kb_nations set ex = array_append(ex, v_c) where id = n;
@@ -258,24 +259,24 @@ declare k int; v_cap int;
 begin
   select cap into v_cap from kb_nations where id = n;
   with recursive o(i) as (
-    select l.i from kb_land l where l.i >= 0 and l.i < 23940 and not exists (select 1 from kb_cells c where c.i = l.i)
+    select l.i from kb_land l where l.i >= 0 and l.i < 42940 and not exists (select 1 from kb_cells c where c.i = l.i)
        and exists (select 1 from (values (-190), (190), (-1), (1)) d(d)
-                     left join kb_land q on q.i = l.i + d.d and q.i < 23940
+                     left join kb_land q on q.i = l.i + d.d and q.i < 42940
                      left join kb_cells c on c.i = l.i + d.d
                     where not (d.d in (-190, 190) or (l.i + d.d) / 190 = l.i / 190) or q.i is null or c.nation_id <> n)
     union
     select l.i from o cross join (values (-190), (190), (-1), (1)) d(d)
       join kb_land l on l.i = o.i + d.d
-     where (d.d in (-190, 190) or (o.i + d.d) / 190 = o.i / 190) and l.i < 23940
+     where (d.d in (-190, 190) or (o.i + d.d) / 190 = o.i / 190) and l.i < 42940
        and not exists (select 1 from kb_cells c where c.i = l.i))
   -- 外とつながらない空き地は、まわりがすべてこの国なので、穴として埋める
   insert into kb_cells(i, nation_id)
-  select h.i, n from (select l.i from kb_land l where l.i >= 0 and l.i < 23940 and not exists (select 1 from kb_cells c where c.i = l.i)
+  select h.i, n from (select l.i from kb_land l where l.i >= 0 and l.i < 42940 and not exists (select 1 from kb_cells c where c.i = l.i)
                       except select o.i from o) h;
   get diagnostics k = row_count;
   if k > 0 then
     delete from kb_cells where i in (
-      select i from kb_cells where nation_id = n and i <> v_cap and i < 23940 order by _kb_d2(i, v_cap) desc, i desc limit k);
+      select i from kb_cells where nation_id = n and i <> v_cap and i < 42940 order by _kb_d2(i, v_cap) desc, i desc limit k);
   end if;
   return k;
 end $$;
@@ -324,20 +325,21 @@ begin
   for m in
     select distinct o.nation_id from kb_cells a cross join (values (-190), (190), (-1), (1)) d(d)
       join kb_cells o on o.i = a.i + d.d
-     where a.nation_id = n and a.i < 23940 and o.nation_id <> n and (d.d in (-190, 190) or (a.i + d.d) / 190 = a.i / 190)
+     where a.nation_id = n and a.i < 42940 and o.nation_id <> n and (d.d in (-190, 190) or (a.i + d.d) / 190 = a.i / 190)
   loop
-    if not exists (
+    -- 引っ越しさせるのは小さな国だけ（大きな国は、海と1つの国にしか接していなくても動かさない）
+    if (select count(*) from kb_cells where nation_id = m) <= 200 and not exists (
       select 1 from kb_cells x cross join (values (-190), (190), (-1), (1)) d(d)
         join kb_land l on l.i = x.i + d.d
         left join kb_cells y on y.i = l.i
-       where x.nation_id = m and x.i < 23940 and l.i >= 0 and l.i < 23940 and (d.d in (-190, 190) or (x.i + d.d) / 190 = x.i / 190)
+       where x.nation_id = m and x.i < 42940 and l.i >= 0 and l.i < 42940 and (d.d in (-190, 190) or (x.i + d.d) / 190 = x.i / 190)
          and (y.i is null or y.nation_id not in (n, m))) then
       -- 空いた陸地のうち、ほかの国からいちばん離れたところ
-      select f.i into c from (select l.i from kb_land l where l.i >= 0 and l.i < 23940 and l.isle is null
+      select f.i into c from (select l.i from kb_land l where l.i >= 0 and l.i < 42940 and l.isle is null
                                  and not exists (select 1 from kb_cells z where z.i = l.i) order by random() limit 300) f
-       order by (select min((f.i / 190 - z.i / 190)^2 + (f.i % 190 - z.i % 190)^2) from kb_cells z where z.i < 23940) desc nulls first limit 1;
+       order by (select min((f.i / 190 - z.cap / 190)^2 + (f.i % 190 - z.cap % 190)^2) from kb_nations z where z.cap is not null and z.id <> m) desc nulls first limit 1;   -- ほかの国の首都からいちばん遠いところ
       if c is null then continue; end if;
-      delete from kb_cells where nation_id = m and i < 23940;
+      delete from kb_cells where nation_id = m and i < 42940;
       insert into kb_cells(i, nation_id) values (c, m);
       update kb_nations set cap = c where id = m returning name into nm;
       perform _kb_lg(m, null, null, 't', '🏕 ' || coalesce(nm, '国') || 'は、まわりの国に囲まれたため、新しい土地へ移りました');
@@ -349,8 +351,7 @@ begin
       moved := true;
     end if;
   end loop;
-  -- 引っ越した国のあとにできた穴を埋める
-  if moved then perform _kb_fill(n); end if;
+  -- 引っ越した国のあとの穴は、まわりの国が広がるときに埋まる
 end $$;
 
 -- 新しい国を作る（首都は、ほかの首都から遠い空きマス）
@@ -790,9 +791,9 @@ begin
     -- 空いている島のうち、自国にいちばん近いもの
     -- 空いている島のうち、自国（本土の領地）にいちばん近いもの。距離は地図の上での位置で測る
     select s.id, s.ox, s.oy into sl, sx, sy from kb_isles s where not exists (select 1 from kb_buildings b where b.slot = s.id)
-     order by (select min((c.i / 190 - (s.oy + 50))^2 + (c.i % 190 - (s.ox + 95))^2) from kb_cells c where c.nation_id = nid and c.i < 23940), s.id limit 1;
+     order by (select min((c.i / 190 - (s.oy + 50))^2 + (c.i % 190 - (s.ox + 95))^2) from kb_cells c where c.nation_id = nid and c.i < 42940), s.id limit 1;
     if sl is null then return '{"err":"sea"}'; end if;
-    select c.i into v_ra from kb_cells c where c.nation_id = nid and c.i < 23940 order by (c.i / 190 - (sy + 50))^2 + (c.i % 190 - (sx + 95))^2, c.i limit 1;
+    select c.i into v_ra from kb_cells c where c.nation_id = nid and c.i < 42940 order by (c.i / 190 - (sy + 50))^2 + (c.i % 190 - (sx + 95))^2, c.i limit 1;
     if v_ra is null then return '{"err":"bad"}'; end if;
     select x into v_rb from kb_isles s, unnest(s.cells) x where s.id = sl
      order by (sy + (x - 23940 - (sl - 1) * 19000) / 190 - v_ra / 190)^2 + (sx + (x - 23940 - (sl - 1) * 19000) % 190 - v_ra % 190)^2, x limit 1;
@@ -878,7 +879,7 @@ begin
   -- 売った国のマスのうち、買った国の首都に近いほうから、そのまま持ち主を変える（ほかの国は動かない。取り消せばそのマスを返す）
   select cap into bcap from kb_nations where id = nid;
   select cap into scap from kb_nations where id = p_nation;
-  with t as (select i from kb_cells where nation_id = p_nation and i <> scap order by (i >= 23940), _kb_d2(i, bcap), i limit p_n),
+  with t as (select i from kb_cells where nation_id = p_nation and i <> scap order by (i >= 42940), _kb_d2(i, bcap), i limit p_n),
        u as (update kb_cells c set nation_id = nid from t where c.i = t.i returning c.i)
   select array_agg(i) into cs from u;
   insert into kb_landbuys(buyer, bnation, snation, sname, n, cost, paid, cells) values (p.id, nid, p_nation, sname, p_n, cost, pj, cs) returning id into bid;
@@ -1339,5 +1340,30 @@ begin
     for r in select id from _mt order by id loop perform public._kb_unswallow(r.id); end loop;
     insert into public.kb_log(to_id, k, txt) select p.id, 't', '🗺 本土が広がりました（海だったところが陸地に）。足りなかった領地は、新しい土地へ広がりました' from public.kb_players p;
     insert into public.kb_meta values ('mainland-2');
+  end if;
+end $$;
+
+-- ---------- 本土を約2倍にする（一度だけ）：本土を南へ100行のばし（横190・縦226）、角の丸い四角に近い形の陸地にする。
+-- 区画1にあった島（島1）は区画9へ移す（地図の上の位置・海上鉄道・領地はそのまま）。島3は、広がった本土と重ならないよう南へずらす ----------
+do $$
+begin
+  if not exists (select 1 from public.kb_meta where k = 'mainland-3') then
+    perform set_config('kb.dl', 'infinity', true);
+    if exists (select 1 from public.kb_isles where id = 1) and not exists (select 1 from public.kb_isles where id = 9) then
+      insert into public.kb_isles(id, c, ox, oy, cells) select 9, c, ox, oy, array(select x + 152000 from unnest(cells) x order by 1) from public.kb_isles where id = 1;
+      update public.kb_buildings set slot = 9, rb = rb + 152000 where kind = 'rail' and slot = 1;
+      insert into public.kb_land(i, isle) select i + 152000, isle from public.kb_land where i between 23940 and 42939;
+      update public.kb_cells set i = i + 152000 where i between 23940 and 42939;
+      delete from public.kb_land where i between 23940 and 42939;
+      update public.kb_nations set ex = array(select case when e between 23940 and 42939 then e + 152000 else e end from unnest(ex) e) where ex <> '{}';
+      delete from public.kb_isles where id = 1;
+    end if;
+    update public.kb_isles set oy = 260 where id = 3;
+    insert into public.kb_land(i)
+    select y*190 + x from generate_series(0,189) x, generate_series(0,225) y
+     where power(abs(x-94.5)/91.5, 4) + power(abs(y-112.5)/110.0, 4) + 0.05*sin(x*0.21) + 0.05*cos(y*0.19) + 0.04*sin((x-y)*0.16) < 1.0
+    on conflict do nothing;
+    insert into public.kb_log(to_id, k, txt) select p.id, 't', '🗺 本土が約2倍に広がりました（南へ大きくのびました）' from public.kb_players p;
+    insert into public.kb_meta values ('mainland-3');
   end if;
 end $$;

@@ -4447,7 +4447,7 @@ body.has-tabs #tabs { display: flex; }
         // 島のマス（線路の着くマスからつながる島のマス）の中心にヤシの木
         var seen = {}, qq = [b[6]], px = 0, py = 0, pc = 0; seen[b[6]] = 1;
         while (qq.length) { var c0 = qq.pop(); px += cellX(c0); py += cellY(c0); pc++;
-          [1, -1, MAP_W, -MAP_W].forEach(function (d) { var c1 = c0 + d; if (!seen[c1] && c1 >= ISLE_BASE && land(c1) && (d === MAP_W || d === -MAP_W || ((c1 / MAP_W) | 0) === ((c0 / MAP_W) | 0))) { seen[c1] = 1; qq.push(c1); } }); }
+          [1, -1, MAP_W, -MAP_W].forEach(function (d) { var c1 = c0 + d; if (!seen[c1] && c1 >= MAIN_N && land(c1) && (d === MAP_W || d === -MAP_W || ((c1 / MAP_W) | 0) === ((c0 / MAP_W) | 0))) { seen[c1] = 1; qq.push(c1); } }); }
         if (pc) rp.palm = [px / pc, py / pc];
         out.push(rp); return;
       }
@@ -5554,16 +5554,18 @@ body.has-tabs #tabs { display: flex; }
   $("openDue").addEventListener("click", startDue);
 
   /* ---------- 天下取り：地図・同盟・戦争 ---------- */
-  var MAP_W = 190, MAP_H = 126, CELL = 4, WAR_NQ = 10, WAR_MS = 12000, TA_MS = 60000, TA_PEN = 20000;
+  var MAP_W = 190, MAP_H = 226, CELL = 4, WAR_NQ = 10, WAR_MS = 12000, TA_MS = 60000, TA_PEN = 20000;
 
   // 海上鉄道の島：マス番号は 23940 + (k-1)*19000 + ly*190 + lx。地図の上では本土の沖 (ox+lx, oy+ly) に描く
   var ISLE_BASE = 23940, ISLE_SZ = 19000, ISLE_ROWS = 100,
-      ISLE_POS = [null, [215, 13], [-215, 13], [0, 160], [0, -134], [215, 160], [-215, 160], [215, -134], [-215, -134]];
-  function cellX(i) { if (i < ISLE_BASE) return i % MAP_W; var k = ((i - ISLE_BASE) / ISLE_SZ | 0) + 1, r = (i - ISLE_BASE) % ISLE_SZ; return (ISLE_POS[k] || [0, 0])[0] + r % MAP_W; }
-  function cellY(i) { if (i < ISLE_BASE) return (i / MAP_W) | 0; var k = ((i - ISLE_BASE) / ISLE_SZ | 0) + 1, r = (i - ISLE_BASE) % ISLE_SZ; return (ISLE_POS[k] || [0, 0])[1] + ((r / MAP_W) | 0); }
+      ISLE_POS = [null, null, [-215, 13], [0, 260], [0, -134], [215, 160], [-215, 160], [215, -134], [-215, -134], [215, 13]],
+      MAIN_N = MAP_W * MAP_H;   // 本土のマス（0〜42939）。区画1は本土の南の続きとして使い、島1は区画9へ移した
+  function cellX(i) { if (i < MAIN_N) return i % MAP_W; var k = ((i - ISLE_BASE) / ISLE_SZ | 0) + 1, r = (i - ISLE_BASE) % ISLE_SZ; return (ISLE_POS[k] || [0, 0])[0] + r % MAP_W; }
+  function cellY(i) { if (i < MAIN_N) return (i / MAP_W) | 0; var k = ((i - ISLE_BASE) / ISLE_SZ | 0) + 1, r = (i - ISLE_BASE) % ISLE_SZ; return (ISLE_POS[k] || [0, 0])[1] + ((r / MAP_W) | 0); }
   function cellAt(x, y) {
     if (x >= 0 && x < MAP_W && y >= 0 && y < MAP_H) return y * MAP_W + x;
     for (var k = 1; k < ISLE_POS.length; k++) {
+      if (!ISLE_POS[k]) continue;
       var lx = x - ISLE_POS[k][0], ly = y - ISLE_POS[k][1];
       if (lx >= 0 && lx < MAP_W && ly >= 0 && ly < ISLE_ROWS) { var j = ISLE_BASE + (k - 1) * ISLE_SZ + ly * MAP_W + lx; return landMask && j < landMask.length ? j : -1; }
     }
@@ -5576,7 +5578,7 @@ body.has-tabs #tabs { display: flex; }
     if (wbMask === landMask && wbCache) return wbCache;
     var b = [0, 0, MAP_W, MAP_H], any = false;
     for (var k = 1; landMask && k < ISLE_POS.length; k++) {
-      var s0 = ISLE_BASE + (k - 1) * ISLE_SZ; if (s0 >= landMask.length) break;
+      var s0 = ISLE_BASE + (k - 1) * ISLE_SZ; if (s0 >= landMask.length) break; if (!ISLE_POS[k]) continue;
       var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       for (var j = s0; j < Math.min(landMask.length, s0 + ISLE_SZ); j++) if (landMask.charAt(j) === "1") { var x = cellX(j), y = cellY(j); if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
       if (x1 < x0) continue;
@@ -5784,7 +5786,7 @@ body.has-tabs #tabs { display: flex; }
       while (qi < q.length) {
         var i = q[qi++], r = Math.floor(i / MAP_W); x += cellX(i); y += cellY(i);
         [i - MAP_W, i + MAP_W, i - 1, i + 1].forEach(function (j) {
-          if (seen[j] || own[j] !== n.id || j >= ISLE_BASE) return;
+          if (seen[j] || own[j] !== n.id || j >= MAIN_N) return;
           if ((j === i - 1 || j === i + 1) && Math.floor(j / MAP_W) !== r) return;
           seen[j] = 1; q.push(j);
         });
@@ -5800,7 +5802,7 @@ body.has-tabs #tabs { display: flex; }
     if (K <= 1) return splitCore(n, cl, fl);
     var own = {}, r;
     cl.forEach(function (i) { own[i] = 1; });
-    function blk(i) { return i < ISLE_BASE ? 0 : 1 + Math.floor((i - ISLE_BASE) / ISLE_SZ); }
+    function blk(i) { return i < MAIN_N ? 0 : 1 + Math.floor((i - ISLE_BASE) / ISLE_SZ); }
     function comp(s0, seen) {
       var q = [s0], qi = 0; seen[s0] = 1;
       while (qi < q.length) {
@@ -5837,7 +5839,7 @@ body.has-tabs #tabs { display: flex; }
     var K = fl.length, own = {}, arr = {}, cnt = fl.map(function () { return 0; });
     cl.forEach(function (i) { own[i] = 1; });
     if (K <= 1) { cl.forEach(function (i) { arr[i] = 0; }); cnt[0] = cl.length; return { arr: arr, cnt: cnt }; }
-    function blk(i) { return i < ISLE_BASE ? 0 : 1 + Math.floor((i - ISLE_BASE) / ISLE_SZ); }
+    function blk(i) { return i < MAIN_N ? 0 : 1 + Math.floor((i - ISLE_BASE) / ISLE_SZ); }
     function nb(i) { var o = [], r = Math.floor(i / MAP_W); [i - MAP_W, i + MAP_W].forEach(function (j) { if (own[j] && blk(j) === blk(i)) o.push(j); }); [i - 1, i + 1].forEach(function (j) { if (own[j] && Math.floor(j / MAP_W) === r) o.push(j); }); return o; }
     function hs(x, y) { var h = Math.sin(x * 127.1 + y * 311.7 + n.id * 17.13) * 43758.5453; return h - Math.floor(h); }
     function vn(x, y) { var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
