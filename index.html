@@ -602,6 +602,14 @@ body.has-tabs #tabs { display: flex; }
 .map-zoom button { width: 36px; height: 36px; border: 2px solid var(--ink); background: #fff; color: var(--ink); font: 900 1.25rem/1 var(--f-body); box-shadow: 2px 2px 0 var(--ink); cursor: pointer; padding: 0; }
 .map-zoom button.wide { font-size: .72rem; }
 .map-zoom button:disabled { opacity: .4; cursor: default; }
+/* 地図の大画面表示（画面いっぱいに地図を出す） */
+.map-wrap.big { position: fixed; inset: 0; z-index: 300; background: #9CC9E8; display: flex; align-items: center; justify-content: center; }
+.map-wrap.big #mapCv { width: 100vw; height: 100vh; height: 100dvh; border: 0; }
+.map-wrap.big .map-zoom { top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); }
+.map-wrap.big .map-zoom button { width: 44px; height: 44px; }
+.map-wrap.big .mapinfo { position: absolute; left: 10px; right: 70px; bottom: calc(10px + env(safe-area-inset-bottom)); margin: 0; max-height: 40vh; overflow: auto;
+  background: rgba(255,255,255,.94); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 8px 10px; }
+body.map-big { overflow: hidden; }
 .map-hint { margin: 6px 0 0; font-size: .78rem; }
 .mapinfo { margin-top: 10px; font-size: .9rem; font-weight: 700; }
 .mapinfo b.nn { font-family: var(--f-display); font-weight: 400; font-size: 1.15rem; }
@@ -923,7 +931,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
     <div class="ccard rankcard"><p class="rk-h">👑 国ランキング<small>領地の大きい順（50マス以上）</small></p><ol class="nlist" id="nationList"></ol><button class="wbtn sub" id="nationAll" type="button" hidden></button></div>
     <div class="ccard">
       <div class="map-wrap"><canvas id="mapCv" width="1140" height="437" role="img" aria-label="世界地図のかたちの大陸の地図"></canvas>
-        <div class="map-zoom"><button type="button" id="mapZoomIn" aria-label="拡大">＋</button><button type="button" id="mapZoomOut" aria-label="縮小" disabled>−</button><button type="button" id="mapZoomReset" class="wide" hidden>全体</button></div></div>
+        <div class="map-zoom"><button type="button" id="mapZoomIn" aria-label="拡大">＋</button><button type="button" id="mapZoomOut" aria-label="縮小" disabled>−</button><button type="button" id="mapZoomReset" class="wide" hidden>全体</button><button type="button" id="mapFull" class="wide" aria-label="地図を大画面で表示" aria-pressed="false">大画面</button></div></div>
       <div class="calm-row"><p class="acc-note map-hint" style="margin:0">＋−ボタン・ピンチ・ホイールで拡大、ドラッグで移動できます。</p>
         <button class="wbtn sub calm-btn" id="calmBtn2" type="button" aria-pressed="false">動きを減らす：オフ</button></div>
       <div class="shop-top" style="margin:8px 0 0"><button class="wbtn sub" id="worldShop" type="button">🏪 ショップ（建物を建てる）</button><span class="acc-note" id="bldLegend" style="margin:0"></span></div>
@@ -6590,7 +6598,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
   $("worldBack").addEventListener("click", function () { renderHome(); show("home"); });
   // 地図の拡大・移動（ボタン・ホイール・ピンチ・ドラッグ）。z=1（「全体」）で本土がちょうど収まる。島は縮小か移動で見る
   var mapMoved = false, MAP_CW = 1140, MAP_CH = 437;   // 地図の画面（キャンバス）の大きさ。世界地図全体がちょうど収まる
-  function mapFit() { return MAP_CW / (MAP_W * CELL); }
+  function mapFit() { return Math.max(MAP_CW / (MAP_W * CELL), MAP_CH / (MAP_H * CELL)); }   // 画面いっぱいに地図を出す（大画面で縦長のときは、左右に動かして見る）
   function mapScale() { return mapFit() * mapView.z; }
   function mapZmax() { return 16; }
   function mapZmin() { var WB = worldBox(), F = mapFit(); return Math.min(1, MAP_CW / (WB.w * CELL * F), MAP_CH / (WB.h * CELL * F)); }
@@ -6611,16 +6619,42 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
     V.y = vh >= wh ? y0 - (vh - wh) / 2 : Math.max(y0, Math.min(y0 + wh - vh, V.y));
   }
   (function () {
-    var cv = $("mapCv"), W = MAP_CW, H = MAP_CH, pts = {}, drag = null, pinch = null;
+    var cv = $("mapCv"), pts = {}, drag = null, pinch = null;
     function clamp() {
       if (landMask) mapClamp();
       mapUi();
     }
-    function local(cx, cy) { var r = cv.getBoundingClientRect(); return [(cx - r.left) / r.width * W, (cy - r.top) / r.height * H]; }
+    function local(cx, cy) { var r = cv.getBoundingClientRect(); return [(cx - r.left) / r.width * MAP_CW, (cy - r.top) / r.height * MAP_CH]; }
     function zoomAt(f, sx, sy) { if (!landMask) return; var V = mapView, S = mapScale(), mx = V.x + sx / S, my = V.y + sy / S; V.z *= f; clamp(); S = mapScale(); V.x = mx - sx / S; V.y = my - sy / S; clamp(); drawMap(); }
-    $("mapZoomIn").addEventListener("click", function () { zoomAt(1.6, W / 2, H / 2); });
-    $("mapZoomOut").addEventListener("click", function () { zoomAt(1 / 1.6, W / 2, H / 2); });
+    $("mapZoomIn").addEventListener("click", function () { zoomAt(1.6, MAP_CW / 2, MAP_CH / 2); });
+    $("mapZoomOut").addEventListener("click", function () { zoomAt(1 / 1.6, MAP_CW / 2, MAP_CH / 2); });
     $("mapZoomReset").addEventListener("click", function () { mapHome(); clamp(); drawMap(); });
+    // 大画面：地図を画面いっぱいに出す（全画面にできるブラウザでは全画面にする）。キャンバスも画面の細かさに合わせて大きくする
+    var wrap = cv.parentNode, info = $("mapInfo"), infoHome = info.parentNode, infoNext = info.nextSibling;
+    function fitBig() {
+      if (!wrap.classList.contains("big")) return;
+      var d = Math.min(2, window.devicePixelRatio || 1), w = window.innerWidth, h = window.innerHeight, k = Math.min(d, 4096 / Math.max(w, h));
+      var cx = mapView.x + MAP_CW / mapScale() / 2, cy = mapView.y + MAP_CH / mapScale() / 2;
+      MAP_CW = cv.width = Math.round(w * k); MAP_CH = cv.height = Math.round(h * k);
+      var S = mapScale(); mapView.x = cx - MAP_CW / S / 2; mapView.y = cy - MAP_CH / S / 2; clamp(); drawMap();
+    }
+    function setBig(on) {
+      if (on === wrap.classList.contains("big")) return;
+      wrap.classList.toggle("big", on); document.body.classList.toggle("map-big", on);
+      $("mapFull").textContent = on ? "戻る" : "大画面"; $("mapFull").setAttribute("aria-pressed", on ? "true" : "false");
+      if (on) { wrap.appendChild(info); fitBig(); if (wrap.requestFullscreen) wrap.requestFullscreen().catch(function () {}); }
+      else {
+        infoHome.insertBefore(info, infoNext);
+        var cx = mapView.x + MAP_CW / mapScale() / 2, cy = mapView.y + MAP_CH / mapScale() / 2;
+        MAP_CW = cv.width = 1140; MAP_CH = cv.height = 437;
+        var S = mapScale(); mapView.x = cx - MAP_CW / S / 2; mapView.y = cy - MAP_CH / S / 2; clamp(); drawMap();
+        if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+      }
+    }
+    $("mapFull").addEventListener("click", function () { setBig(!wrap.classList.contains("big")); });
+    document.addEventListener("fullscreenchange", function () { if (!document.fullscreenElement && wrap.classList.contains("big")) setBig(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && wrap.classList.contains("big")) setBig(false); });
+    window.addEventListener("resize", function () { setTimeout(fitBig, 60); });
     cv.addEventListener("wheel", function (e) { e.preventDefault(); var p = local(e.clientX, e.clientY); zoomAt(Math.exp(-e.deltaY * 0.0015), p[0], p[1]); }, { passive: false });
     function ids() { return Object.keys(pts); }
     function startPinch() {
