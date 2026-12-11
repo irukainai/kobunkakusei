@@ -30,7 +30,7 @@ chunks.append(_re.search(r"create table if not exists kb_log\(.*?\);", m).group(
 chunks.append(_re.search(r"create table if not exists kb_msgs ?\(.*?\);", m).group(0))
 chunks.append(_re.search(r"create table if not exists kb_act ?\(.*?\);", m).group(0))
 chunks.append(_re.search(r"create table if not exists kb_landbuys ?\(.*?\);", m).group(0))
-chunks.append("alter table kb_landbuys add column if not exists cells int[];")
+chunks.append("alter table kb_landbuys add column if not exists cells int[];alter table kb_land add column if not exists g int;")
 chunks.append("drop function if exists _kb_grow(bigint,int);drop function if exists _kb_d2(int,int);drop function if exists kb_save(text,text,int,int,bigint,jsonb,int,int);")
 chunks.append("drop function if exists kb_decline(text,text,bigint);drop function if exists kb_invite(text,text,text);drop function if exists kb_accept(text,text,bigint);drop function if exists kb_war_declare(text,text,bigint,text);drop function if exists kb_me(text,text);drop function if exists kb_world();drop function if exists kb_link(text,text);")
 for nm in names:

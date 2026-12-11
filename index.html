@@ -922,12 +922,12 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
     <h2 class="home-h">天下取り　<small>正解数と貴族の撃破で領土が広がる</small></h2>
     <div class="ccard rankcard"><p class="rk-h">👑 国ランキング<small>領地の大きい順（50マス以上）</small></p><ol class="nlist" id="nationList"></ol><button class="wbtn sub" id="nationAll" type="button" hidden></button></div>
     <div class="ccard">
-      <div class="map-wrap"><canvas id="mapCv" width="760" height="504" role="img" aria-label="架空の大陸の地図"></canvas>
+      <div class="map-wrap"><canvas id="mapCv" width="1140" height="437" role="img" aria-label="世界地図のかたちの大陸の地図"></canvas>
         <div class="map-zoom"><button type="button" id="mapZoomIn" aria-label="拡大">＋</button><button type="button" id="mapZoomOut" aria-label="縮小" disabled>−</button><button type="button" id="mapZoomReset" class="wide" hidden>全体</button></div></div>
       <div class="calm-row"><p class="acc-note map-hint" style="margin:0">＋−ボタン・ピンチ・ホイールで拡大、ドラッグで移動できます。</p>
         <button class="wbtn sub calm-btn" id="calmBtn2" type="button" aria-pressed="false">動きを減らす：オフ</button></div>
       <div class="shop-top" style="margin:8px 0 0"><button class="wbtn sub" id="worldShop" type="button">🏪 ショップ（建物を建てる）</button><span class="acc-note" id="bldLegend" style="margin:0"></span></div>
-      <div class="mapinfo" id="mapInfo">地図の国や建物をタップすると、くわしく見られます（自分の建物は売ることもできます。海上鉄道は売れません）。</div>
+      <div class="mapinfo" id="mapInfo">地図の国や建物をタップすると、くわしく見られます（自分の建物は売ることもできます）。</div>
     </div>
     <p class="acc-msg" id="worldMsg" role="status"></p>
     <div id="worldMe"></div>
@@ -1591,19 +1591,13 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 <div class="intro" id="news" hidden role="dialog" aria-modal="true" aria-labelledby="newsT">
   <div class="intro-card news-card">
     <p class="news-tag">UPDATE</p>
-    <h2 id="newsT">「？？？」戦 上位3人の国に特別なエフェクト</h2>
-    <p class="news-lead">「？？？」戦ランキングの上位3人の国が、天下取りの地図で特別な姿になりました。</p>
-    <div class="news-fx" aria-hidden="true">
-      <div class="fx fx-galaxy"><i></i><i></i><i></i><b>1位</b><span>銀河</span></div>
-      <div class="fx fx-gold"><i></i><i></i><b>2位</b><span>金</span></div>
-      <div class="fx fx-crystal"><i></i><i></i><b>3位</b><span>クリスタル</span></div>
-    </div>
+    <h2 id="newsT">天下取りの地図が世界地図に</h2>
+    <p class="news-lead">海の島がなくなり、本土が世界地図のかたちになりました。陸地はこれまでの約1.85倍です。</p>
     <ul>
-      <li><b>🌌 1位：銀河</b>　星雲と天の川、無数の星。中心で渦巻き銀河が回り、流れ星が横切ります。</li>
-      <li><b>👑 2位：金</b>　磨いた金に金箔のきらめき。白い光の帯が走り、星がまたたきます。</li>
-      <li><b>💎 3位：白いクリスタル</b>　宝石を削ったような面が光を受けてきらめき、虹色の光が走ります。</li>
-      <li><b>🏆 順位で入れ替わる</b>　ランキングが変わると、エフェクトも入れ替わります。上位の人が同じ国にいるときは、次の順位の別の国へ回ります。</li>
-      <li><b>🌙 動きを減らす</b>　地図の下とアカウント画面に、動きを止めるボタン（視差効果を減らす）を用意しました。</li>
+      <li><b>🌏 世界地図</b>　太平洋を真ん中にした世界地図です。ユーラシア・アフリカ・アメリカ・オーストラリアなど、大陸ごとに広がっています。</li>
+      <li><b>🏳 国は新しい場所へ</b>　すべての国が、大陸の上の新しい場所に移りました。国の広さ（マス数）はこれまでと同じです。</li>
+      <li><b>🚂 島と海上鉄道はなくなりました</b>　海上鉄道を持っていた人には代金（400両）を返しました。島にあった領地は本土に戻りました。</li>
+      <li><b>🔍 拡大して見よう</b>　地図が広くなったので、＋ボタン・ホイール・ピンチで大きく拡大できます。</li>
     </ul>
     <div class="intro-btns">
       <button type="button" class="wbtn" id="newsGo">天下取りへ行く</button>
@@ -4360,8 +4354,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
     { kind: "port", ic: "⚓", name: "船場", cost: 600, desc: "5分おきに船が出港し、島のまわりを一周して帰ってくる。帰ってくるたびに1両。海に面した国にしか置けない（国が海から離れると、気球のりばに変わる）。" },
     { kind: "balloon", art: "balloonport", name: "気球のりば", cost: 600, desc: "5分おきに気球が空へ飛び立ち、国の上空をめぐって帰ってくる。帰ってくるたびに1両。海に面していない国にしか置けない（国が海に面すると、船場に変わる）。" },
     { kind: "pioneer", name: "開拓使", cost: 1200, desc: "10分おきに、領地が1マス広がる。" },
-    { kind: "fence", name: "鉄柵", cost: 1200, desc: "守り：戦争に負けても、失う領域は5%だけ（城は10%。両方あれば5%）。攻め：戦争に勝つと、相手の領域を40%奪える（ふつうは30%）。このとき相手が失う領域も10%増える（守りなしなら40%、城なら20%、鉄柵なら15%）。国に1つまで。" },
-    { kind: "rail", name: "海上鉄道", cost: 400, desc: "海に新しい島が現れ、自分の国と線路でつながって汽車が走る。島は自分の国だけの新しい土地で、領地が広がると、まず島から埋まっていく（島は全部で8つ）。まわりを囲まれて土地が埋まったときは、必ず買わなければならない。" }
+    { kind: "fence", name: "鉄柵", cost: 1200, desc: "守り：戦争に負けても、失う領域は5%だけ（城は10%。両方あれば5%）。攻め：戦争に勝つと、相手の領域を40%奪える（ふつうは30%）。このとき相手が失う領域も10%増える（守りなしなら40%、城なら20%、鉄柵なら15%）。国に1つまで。" }
   ];
   var ISLE_MAX = 12;
   // 船場と気球のりばは同じ建物：国が海に面していれば船場、面していなければ気球のりばとして表す
@@ -4701,7 +4694,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
     });
   }
   setInterval(function () { if (!$("world").hidden && world && !calmOn() && (world.bld || []).some(function (b) { return b[2] === "port" || b[2] === "balloon" || b[2] === "rail"; })) drawMap(); }, 120);
-  (function () { var lg = $("bldLegend"); [["castle", "城"], ["port", "船場"], ["ship", "船"], ["balloonport", "気球のりば"], ["balloon", "気球"], ["pioneer", "開拓使"], ["rail", "海上鉄道"]].forEach(function (x) { var sp = el("span", "bld-legend", ""); sp.appendChild(bldIcon(x[0])); sp.appendChild(document.createTextNode(x[1])); lg.appendChild(sp); }); })();
+  (function () { var lg = $("bldLegend"); [["castle", "城"], ["port", "船場"], ["ship", "船"], ["balloonport", "気球のりば"], ["balloon", "気球"], ["pioneer", "開拓使"]].forEach(function (x) { var sp = el("span", "bld-legend", ""); sp.appendChild(bldIcon(x[0])); sp.appendChild(document.createTextNode(x[1])); lg.appendChild(sp); }); })();
   $("openHunt").addEventListener("click", function () { renderHunt(); show("hunt"); });
   $("huntBack").addEventListener("click", function () { renderHome(); show("home"); });
   $("openEndless").addEventListener("click", function () { start("practice", 0, null, true); });
@@ -5583,12 +5576,12 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
   $("openDue").addEventListener("click", startDue);
 
   /* ---------- 天下取り：地図・同盟・戦争 ---------- */
-  var MAP_W = 190, MAP_H = 226, CELL = 4, WAR_NQ = 10, WAR_MS = 12000, TA_MS = 60000, TA_PEN = 20000;
+  var MAP_W = 760, MAP_H = 291, CELL = 4, WAR_NQ = 10, WAR_MS = 12000, TA_MS = 60000, TA_PEN = 20000;
 
   // 海上鉄道の島：マス番号は 23940 + (k-1)*19000 + ly*190 + lx。地図の上では本土の沖 (ox+lx, oy+ly) に描く
   var ISLE_BASE = 23940, ISLE_SZ = 19000, ISLE_ROWS = 100,
-      ISLE_POS = [null, null, [-215, 13], [0, 260], [0, -134], [215, 160], [-215, 160], [215, -134], [-215, -134], [215, 13]],
-      MAIN_N = MAP_W * MAP_H;   // 本土のマス（0〜42939）。区画1は本土の南の続きとして使い、島1は区画9へ移した
+      ISLE_POS = [],
+      MAIN_N = MAP_W * MAP_H;   // 世界地図のかたちの本土（横760・縦291）。海上鉄道の島はなくなった
   function cellX(i) { if (i < MAIN_N) return i % MAP_W; var k = ((i - ISLE_BASE) / ISLE_SZ | 0) + 1, r = (i - ISLE_BASE) % ISLE_SZ; return (ISLE_POS[k] || [0, 0])[0] + r % MAP_W; }
   function cellY(i) { if (i < MAIN_N) return (i / MAP_W) | 0; var k = ((i - ISLE_BASE) / ISLE_SZ | 0) + 1, r = (i - ISLE_BASE) % ISLE_SZ; return (ISLE_POS[k] || [0, 0])[1] + ((r / MAP_W) | 0); }
   function cellAt(x, y) {
@@ -5672,7 +5665,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
   var railBusy = false;
   function checkRail() {
     var box = $("railForce");
-    if (!player || !meInfo || !meInfo.need_rail) { box.hidden = true; return; }
+    if (true) { box.hidden = true; return; }   // 海上鉄道（島）はなくなったので、この画面は出さない
     if (["quiz", "exercise", "huntplay", "war", "jodo", "hunt"].some(function (id) { return !$(id).hidden; })) { box.hidden = true; return; }
     var g = goldNow(), b = $("railForceBtn");
     $("railForceGold").textContent = "いまの資金：" + g + " 両";
@@ -5947,7 +5940,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
   var mapView = { z: 1, x: 0, y: 0, box: "" }, baseCv = document.createElement("canvas"), baseKey = "", BASE_S = 3;
   function buildBase(mine) {
     var N = landMask.length, i, x, y, WB = worldBox();
-    BASE_S = Math.min(3, 4096 / (Math.max(WB.w, WB.h) * CELL));
+    BASE_S = Math.min(3, 8192 / (Math.max(WB.w, WB.h) * CELL), Math.sqrt(12e6 / (WB.w * WB.h * CELL * CELL)));   // 拡大してもにじまないよう細かく描く（スマホで重くなりすぎない大きさまで）
     baseCv.width = Math.ceil(WB.w * CELL * BASE_S); baseCv.height = Math.ceil(WB.h * CELL * BASE_S);
     var g = baseCv.getContext("2d"); g.setTransform(BASE_S, 0, 0, BASE_S, -WB.x * CELL * BASE_S, -WB.y * CELL * BASE_S);
     g.clearRect(WB.x * CELL, WB.y * CELL, WB.w * CELL, WB.h * CELL);
@@ -6333,7 +6326,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
     var key = (world ? world._t : 0) + "|" + selNation + "|" + (tapMem ? tapMem.nid + ":" + tapMem.k : "") + "|" + mine + "|" + landMask.length;
     if (key !== baseKey) { buildBase(mine); baseKey = key; }
     mapClamp(); mapUi();
-    var V = mapView, S = mapScale(), LZ = 1 / Math.sqrt(S);
+    var V = mapView, S = mapScale(), LZ = 1.05 / (mapFit() * Math.sqrt(V.z));   // 文字や建物の大きさ（地図全体のときに読める大きさ。拡大するとゆっくり小さく）
     g.setTransform(S, 0, 0, S, -V.x * S, -V.y * S);
     g.drawImage(baseCv, WB.x * CELL, WB.y * CELL, WB.w * CELL, WB.h * CELL);
     drawThemes(g, S, LZ);
@@ -6421,7 +6414,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
     box.innerHTML = "";
     if (selBld != null) { var bp = bldPlaces().filter(function (q) { return q.id === selBld; })[0]; if (bp) { renderBldInfo(bp); return; } selBld = null; }
     var n = selNation ? nationById(selNation) : null;
-    if (!n) { box.textContent = "地図の国や建物をタップすると、くわしく見られます（自分の建物は売ることもできます。海上鉄道は売れません）。"; return; }
+    if (!n) { box.textContent = "地図の国や建物をタップすると、くわしく見られます（自分の建物は売ることもできます）。"; return; }
     var t = el("div"); var b = el("b", "nn", n.name); t.appendChild(b);
     t.appendChild(document.createTextNode("　" + n.cells + "マス・正解 " + n.solved + "問"));
     box.appendChild(t);
@@ -6596,11 +6589,11 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
   });
   $("worldBack").addEventListener("click", function () { renderHome(); show("home"); });
   // 地図の拡大・移動（ボタン・ホイール・ピンチ・ドラッグ）。z=1（「全体」）で本土がちょうど収まる。島は縮小か移動で見る
-  var mapMoved = false, MAP_CW = MAP_W * CELL, MAP_CH = MAP_H * CELL;
-  function mapFit() { return 1; }
+  var mapMoved = false, MAP_CW = 1140, MAP_CH = 437;   // 地図の画面（キャンバス）の大きさ。世界地図全体がちょうど収まる
+  function mapFit() { return MAP_CW / (MAP_W * CELL); }
   function mapScale() { return mapFit() * mapView.z; }
-  function mapZmax() { return 6; }
-  function mapZmin() { var WB = worldBox(); return Math.min(1, MAP_CW / (WB.w * CELL), MAP_CH / (WB.h * CELL)); }
+  function mapZmax() { return 16; }
+  function mapZmin() { var WB = worldBox(), F = mapFit(); return Math.min(1, MAP_CW / (WB.w * CELL * F), MAP_CH / (WB.h * CELL * F)); }
   function mapHome() { mapView.z = 1; mapView.x = 0; mapView.y = 0; }
   function mapAtHome() { var V = mapView; return Math.abs(V.z - 1) < .001 && Math.abs(V.x) < 1 && Math.abs(V.y) < 1; }
   function mapPannable() { var WB = worldBox(), S = mapScale(); return MAP_CW / S < WB.w * CELL - 1 || MAP_CH / S < WB.h * CELL - 1; }
@@ -7097,7 +7090,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 
   document.addEventListener("click", function () { if (player && !window.__askedN) { window.__askedN = 1; askNotify(); } });
   var INTRO_KEY = "kobun-intro-done";
-  var NEWS_KEY = "kobun-news-20261211";
+  var NEWS_KEY = "kobun-news-20261211w";
   function closeIntro() { $("intro").hidden = true; try { localStorage.setItem(INTRO_KEY, "1"); localStorage.setItem(NEWS_KEY, "1"); } catch (e) {} }
   /* アップデートのお知らせ：一度だけ表示（はじめての人には遊び方を出すので、お知らせは出さない） */
   function closeNews() { $("news").hidden = true; try { localStorage.setItem(NEWS_KEY, "1"); } catch (e) {} }
