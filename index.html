@@ -6341,7 +6341,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
       }
       var sx = world._sum.sx, sy = world._sum.sy, cn = world._sum.cn;
       var LP = labelPos();
-      drawBuildings(g, LZ * Math.min(1, 0.62 + (V.z - 1) * 0.19));   // いちばん縮小したときは小さめ、拡大するにつれて元の大きさへ
+      drawBuildings(g, 0.5 * LZ * Math.min(1, 0.62 + (V.z - 1) * 0.19));   // 建物は小さめ（いちばん縮小したときはさらに小さく、拡大するにつれて少し大きく）
       g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
       world.nations.forEach(function (n) {
         if (n.cap != null) {
