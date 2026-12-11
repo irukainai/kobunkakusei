@@ -202,30 +202,27 @@ begin
   return r;
 end $$;
 
--- 国を lim マスまで広げる。①海上鉄道の島 ②首都に近い本土 ③飛び地のまわり の順。
+-- 国を lim マスまで広げる。①首都に近い本土 ②飛び地のまわり の順。
 -- まわりを他国に囲まれてどこにも広がれないときは、空いた陸地（ほかの国からいちばん離れたところ）に飛び地をつくる
+-- （大きな国でも速いように、まず国のふちのとなりの空いた陸地だけを集めてから、距離を測る。p_isl は使わない）
 create or replace function public._kb_grow(n bigint, lim int, p_isl boolean default true) returns int
 language plpgsql as $$
 declare k int; v_cap int; v_ex int[]; v_c int;
 begin
   select cap, ex into v_cap, v_ex from kb_nations where id = n;
-  for pass in case when p_isl then 1 else 2 end..3 loop
-    -- となりの空いたマスのうち、近いほうから4分の1ずつ（全部を一度に広げると、ひし形に角張る）
-    with cand as (
-      select t.i, case when rl.rb is not null then _kb_d2(t.i, rl.rb) else least(z.dc, z.de) end as cost
-        from (select distinct m.i + o.d as i from kb_cells m cross join (values (-760), (760), (-1), (1)) o(d)
-               where m.nation_id = n and (o.d in (-760, 760) or (m.i + o.d) / 760 = m.i / 760)
-              union select b.rb from kb_buildings b join kb_players q on q.id = b.owner where q.nation_id = n and b.kind = 'rail' and b.rb is not null) t
-        join kb_land l on l.i = t.i
-        left join kb_buildings rl on rl.id = l.isle
-        cross join lateral (select _kb_d2(t.i, v_cap) as dc, coalesce((select min(_kb_d2(t.i, e)) from unnest(v_ex) e), 1e18) as de) z
-       where not exists (select 1 from kb_cells c where c.i = t.i)
-         and case pass when 1 then rl.rb is not null when 2 then rl.rb is null and z.dc <= z.de else rl.rb is null and z.dc > z.de end)
-    insert into kb_cells(i, nation_id)
-    select i, n from cand order by cost, i limit (select greatest(1, least(lim, count(*) / 4)) from cand);
-    get diagnostics k = row_count;
-    if k > 0 then return k; end if;
-  end loop;
+  with fr as materialized (
+    select distinct m.i + o.d as i from kb_cells m cross join (values (-760), (760), (-1), (1)) o(d)
+     where m.nation_id = n and (o.d in (-760, 760) or (m.i + o.d) / 760 = m.i / 760)
+       and exists (select 1 from kb_land l where l.i = m.i + o.d)
+       and not exists (select 1 from kb_cells c where c.i = m.i + o.d)),
+  cand as materialized (
+    select fr.i, _kb_d2(fr.i, v_cap) as dc, coalesce((select min(_kb_d2(fr.i, e)) from unnest(v_ex) e), 1e18) as de from fr),
+  -- 首都に近いマスがあればそちらだけ、なければ飛び地のまわり。となりの空いたマスのうち、近いほうから4分の1ずつ（全部を一度に広げると、ひし形に角張る）
+  pick as (select i, least(dc, de) as cost from cand where (dc <= de) = (select bool_or(dc <= de) from cand))
+  insert into kb_cells(i, nation_id)
+  select i, n from pick order by cost, i limit (select greatest(1, least(lim, count(*) / 4)) from pick);
+  get diagnostics k = row_count;
+  if k > 0 then return k; end if;
   -- 海に島を置ける場所が残っていれば、飛び地はつくらない（海上鉄道を買って島へ広げる）
   if exists (select 1 from kb_isles s where not exists (select 1 from kb_buildings b where b.slot = s.id)) then return 0; end if;
   select f.i into v_c from (select l.i from kb_land l where l.i >= 0 and l.i < 221160 and l.isle is null
@@ -241,15 +238,7 @@ end $$;
 -- 土地が埋まって広がれない（面積が目標に届かない）のに、海に島を置ける場所があるなら、海上鉄道を買わなければならない
 create or replace function public._kb_need_rail(n bigint) returns boolean
 language sql stable as $$
-  select coalesce((select sum(_kb_ce(q)) from kb_players q where q.nation_id = n), 0) + (select delta from kb_nations where id = n)
-           > (select count(*) from kb_cells where nation_id = n)
-     and exists (select 1 from kb_players q where q.nation_id = n)
-     and exists (select 1 from kb_isles s where not exists (select 1 from kb_buildings b where b.slot = s.id))
-     -- まだ広げている途中（となりに空いた土地がある）なら、鉄道はいらない
-     and not exists (select 1 from kb_cells m cross join (values (-760), (760), (-1), (1)) o(d)
-                       join kb_land l on l.i = m.i + o.d
-                      where m.nation_id = n and (o.d in (-760, 760) or (m.i + o.d) / 760 = m.i / 760)
-                        and not exists (select 1 from kb_cells c where c.i = l.i));
+  select false;   -- 海上鉄道（島）はなくなったので、買う必要はない
 $$;
 
 -- 国の中の空いた穴（海にも、ほかの国にも接していない空き地）を埋め、同じ数だけ首都から遠いマスをけずる
