@@ -705,6 +705,10 @@ body.has-tabs #tabs { display: flex; }
   .bubble { padding: 14px 12px 12px; }
   .rung { font-size: .8rem; }
 }
+/* 動きを減らす（視差効果を減らす）：アニメーションと切り替えの動きを止める */
+body.calm *, body.calm *::before, body.calm *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+.calm-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.calm-btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 @media (prefers-reduced-motion: reduce) {
   .noble[data-mood="h"], .noble[data-mood="w"], #awk .aura, #norikazu .nk-fire, #norikazu .nk-hand, #norikazu .nk-swirl, #norikazu .nk-swirl2, #norikazu .nk-stars > *, #nkSky .nk-gal, #nkSky i, #norikazu.nk-thrust .nk-hand { animation: none; }
   .choice, .next, .again, .mode, .gauge i { transition: none; }
@@ -853,6 +857,11 @@ body.has-tabs #tabs { display: flex; }
         <p class="acc-msg" id="delMsg" role="alert"></p>
       </div>
     </section>
+    <div class="ccard">
+      <p class="lab">表示の設定</p>
+      <div class="calm-row"><span class="acc-note" style="margin:0">動きを減らす（視差効果を減らす）：光の帯・星のまたたき・流れ星などのアニメーションを止めます。</span>
+        <button class="wbtn sub calm-btn" id="calmBtn" type="button" aria-pressed="false">オフ</button></div>
+    </div>
     <div class="ccard" id="actAdmin" hidden>
       <p class="lab">📊 プレイヤーの過ごした時間 <small>（歯学部の王だけに見えています）</small></p>
       <div class="seg" id="actSeg" role="group" aria-label="期間"><button type="button" data-d="1" aria-pressed="true">今日</button><button type="button" data-d="7" aria-pressed="false">7日間</button><button type="button" data-d="0" aria-pressed="false">全期間</button></div>
@@ -899,7 +908,8 @@ body.has-tabs #tabs { display: flex; }
     <div class="ccard">
       <div class="map-wrap"><canvas id="mapCv" width="760" height="504" role="img" aria-label="架空の大陸の地図"></canvas>
         <div class="map-zoom"><button type="button" id="mapZoomIn" aria-label="拡大">＋</button><button type="button" id="mapZoomOut" aria-label="縮小" disabled>−</button><button type="button" id="mapZoomReset" class="wide" hidden>全体</button></div></div>
-      <p class="acc-note map-hint">＋−ボタン・ピンチ・ホイールで拡大、ドラッグで移動できます。</p>
+      <div class="calm-row"><p class="acc-note map-hint" style="margin:0">＋−ボタン・ピンチ・ホイールで拡大、ドラッグで移動できます。</p>
+        <button class="wbtn sub calm-btn" id="calmBtn2" type="button" aria-pressed="false">動きを減らす：オフ</button></div>
       <div class="shop-top" style="margin:8px 0 0"><button class="wbtn sub" id="worldShop" type="button">🏪 ショップ（建物を建てる）</button><span class="acc-note" id="bldLegend" style="margin:0"></span></div>
       <div class="mapinfo" id="mapInfo">地図の国や建物をタップすると、くわしく見られます（自分の建物は売ることもできます。海上鉄道は売れません）。</div>
     </div>
@@ -3999,7 +4009,7 @@ body.has-tabs #tabs { display: flex; }
     var q = JD[jdSet[jdPos]], b2 = $("jdQ2");
     $("jdQ1").hidden = true; b2.hidden = false;
     jdChoices(b2, "② この文の訳として正しいものは？", q.t, jdOrd2, function (o) { jdFinish(o === 0); });
-    b2.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    b2.scrollIntoView({ behavior: calmOn() ? "auto" : "smooth", block: "nearest" });
   }
   function jdReveal(box, o) { box.querySelectorAll(".ch").forEach(function (x) { x.classList.remove("sel"); if (+x.dataset.o === 0) x.classList.add("ok"); else if (+x.dataset.o === o) x.classList.add("ng"); }); }
   function jdFinish(ok2) {
@@ -4141,7 +4151,7 @@ body.has-tabs #tabs { display: flex; }
     $("hpNote").textContent = q.e;
     $("hpPanel").hidden = false;
     if (over) hpOver(); else { $("hpNext").textContent = "次の一撃へ"; }
-    $("hpPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    $("hpPanel").scrollIntoView({ behavior: calmOn() ? "auto" : "smooth", block: "nearest" });
   }
   function hpOver() {
     var won = huntHp <= 0;
@@ -4671,7 +4681,7 @@ body.has-tabs #tabs { display: flex; }
       }
     });
   }
-  setInterval(function () { if (!$("world").hidden && world && (world.bld || []).some(function (b) { return b[2] === "port" || b[2] === "balloon" || b[2] === "rail"; })) drawMap(); }, 120);
+  setInterval(function () { if (!$("world").hidden && world && !calmOn() && (world.bld || []).some(function (b) { return b[2] === "port" || b[2] === "balloon" || b[2] === "rail"; })) drawMap(); }, 120);
   (function () { var lg = $("bldLegend"); [["castle", "城"], ["port", "船場"], ["ship", "船"], ["balloonport", "気球のりば"], ["balloon", "気球"], ["pioneer", "開拓使"], ["rail", "海上鉄道"]].forEach(function (x) { var sp = el("span", "bld-legend", ""); sp.appendChild(bldIcon(x[0])); sp.appendChild(document.createTextNode(x[1])); lg.appendChild(sp); }); })();
   $("openHunt").addEventListener("click", function () { renderHunt(); show("hunt"); });
   $("huntBack").addEventListener("click", function () { renderHome(); show("home"); });
@@ -4928,7 +4938,7 @@ body.has-tabs #tabs { display: flex; }
     }
   }
   function nkIntro() {
-    var tok = ++nkTok, reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var tok = ++nkTok, reduce = calmOn();
     nkStars();
     $("quiz").classList.add("nk-wait");
     $("line").textContent = "……見せてあげよう。"; $("trans").hidden = true; $("reaction").hidden = true; $("panel").hidden = true;
@@ -5272,7 +5282,7 @@ body.has-tabs #tabs { display: flex; }
     $("next").textContent = dead ? "沙汰を聞く" : (last ? "結果を見る" : "次の問いへ");
     var panel = $("panel");
     panel.hidden = false;
-    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var reduce = calmOn();
     try { panel.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" }); } catch (e) {}
   }
 
@@ -5961,18 +5971,35 @@ body.has-tabs #tabs { display: flex; }
     strokeThemeEdges(g);
   }
 
+  /* ---------- 動きを減らす（視差効果を減らす）。端末の設定が「視差効果を減らす」なら、はじめからオン ---------- */
+  var CALM_KEY = "kobun-calm", calm = (function () {
+    try { var v = localStorage.getItem(CALM_KEY); if (v === "1" || v === "0") return v === "1"; } catch (e) {}
+    return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  })();
+  function calmOn() { return calm; }
+  function paintCalm() {
+    document.body.classList.toggle("calm", calm);
+    ["calmBtn", "calmBtn2"].forEach(function (id) { var b = $(id); if (!b) return; b.setAttribute("aria-pressed", calm ? "true" : "false"); b.textContent = (id === "calmBtn2" ? "動きを減らす：" : "") + (calm ? "オン" : "オフ"); });
+  }
+  function setCalm(v) { calm = !!v; try { localStorage.setItem(CALM_KEY, calm ? "1" : "0"); } catch (e) {} paintCalm(); if (world && !$("world").hidden) drawMap(); }
+  ["calmBtn", "calmBtn2"].forEach(function (id) { var b = $(id); if (b) b.addEventListener("click", function () { setCalm(!calm); }); });
+  paintCalm();
+
   /* ---------- のりかず戦の上位3人の国：1位＝銀河、2位＝金、3位＝白いクリスタル ---------- */
   var THEMES = ["galaxy", "gold", "crystal"], themeOf = {}, themeInfo = {}, taTop = null, taTopT = 0, themeLast = 0;
   async function loadTaTop() {
     if (taTop && Date.now() - taTopT < 60000) return;
-    try { var r = await rpc("kb_top", { p_limit: 5, p_sort: "ta" }); if (Array.isArray(r)) { taTop = r; taTopT = Date.now(); } } catch (e) {}
+    try { var r = await rpc("kb_top", { p_limit: 30, p_sort: "ta" }); if (Array.isArray(r)) { taTop = r; taTopT = Date.now(); } } catch (e) {}
   }
   function findThemes() {
     themeOf = {};
     if (!taTop || !world) return;
-    taTop.slice(0, 3).forEach(function (row, k) {
+    // 順位の高い人から順に、まだ飾りのない国へ（同じ国の人がいれば、次の順位の別の国へ回す）
+    var k = 0;
+    taTop.forEach(function (row) {
+      if (k >= THEMES.length) return;
       var n = (world.nations || []).filter(function (x) { return (x.members || []).some(function (m) { return m.n === row.name; }); })[0];
-      if (n && !themeOf[n.id]) themeOf[n.id] = THEMES[k];
+      if (n && !themeOf[n.id]) themeOf[n.id] = THEMES[k++];
     });
   }
   function themeHash(i, s) { var h = ((i + 1) * 2654435761 ^ (s || 0) * 40503) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; return (h >>> 8) / 16777216; }
@@ -6256,13 +6283,14 @@ body.has-tabs #tabs { display: flex; }
     }
   };
   function drawThemes(g, S, LZ) {
+    if (calmOn()) return;   // 動きを減らす：下絵（金・銀河・クリスタルの模様）だけで、動く光は描かない
     var t = performance.now() / 1000;
     Object.keys(themeInfo).forEach(function (id) { var T = themeInfo[id]; FX[T.theme](g, T, t, S, LZ); });
   }
   // テーマの国が見えている間は、なめらかに動かす（1秒に約25回描き直す）
   (function themeLoop() {
     requestAnimationFrame(themeLoop);
-    if (document.hidden || !world || $("world").hidden) return;
+    if (document.hidden || !world || $("world").hidden || calmOn()) return;
     for (var k in themeInfo) { var now = performance.now(); if (now - themeLast < 40) return; themeLast = now; drawMap(); return; }
   })();
   // 国の名前の飾り
@@ -6525,7 +6553,7 @@ body.has-tabs #tabs { display: flex; }
       mid.appendChild(ms);
       var ct = el("div", "ncells"); ct.appendChild(el("b", "", String(n.cells))); ct.appendChild(el("small", "", "マス"));
       li.appendChild(medal); li.appendChild(mid); li.appendChild(ct);
-      li.addEventListener("click", function () { selNation = n.id; tapMem = null; renderMapInfo(); drawMap(); $("mapCv").scrollIntoView({ behavior: "smooth", block: "center" }); });
+      li.addEventListener("click", function () { selNation = n.id; tapMem = null; renderMapInfo(); drawMap(); $("mapCv").scrollIntoView({ behavior: calmOn() ? "auto" : "smooth", block: "center" }); });
       ol.appendChild(li);
     });
     if (ns.length && !ol.children.length) ol.appendChild(el("li", "", "50マス以上の国はまだありません。"));
