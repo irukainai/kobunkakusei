@@ -1,9 +1,9 @@
-select (select count(*) from kb_land) land, (select count(*) from kb_land where i >= 221160) bad_land, (select count(*) from kb_isles) isles,
-       (select count(*) from kb_buildings where kind='rail') rails, (select count(*) from kb_cells) cells,
-       exists(select 1 from kb_meta where k='worldmap-1') done;
-select count(*) nations, count(*) filter (where cur <> tgt) off_target, sum(cur) cur, sum(tgt) tgt, count(*) filter (where array_length(ex,1) > 0) with_ex
-  from (select n.id, n.ex, (select count(*) from kb_cells c where c.nation_id = n.id) cur,
-               greatest(1, (select coalesce(sum(_kb_ce(p)),0) from kb_players p where p.nation_id = n.id) + n.delta) tgt
-          from kb_nations n where exists (select 1 from kb_players p where p.nation_id = n.id)) z;
-select n.name, n.cap % 760 x, n.cap / 760 y, (select count(*) from kb_cells c where c.nation_id = n.id) cells from kb_nations n where n.cap is not null order by 4 desc limit 12;
-select to_id, txt, created_at from kb_log where txt like '🚆%' order by id;
+select calls, round(mean_exec_time) mean_ms, round(max_exec_time) max_ms, left(regexp_replace(query, '\s+', ' ', 'g'), 90) q
+  from pg_stat_statements where query ilike '%kb\_%' order by max_exec_time desc limit 15;
+select name, now() - last_seen ago from kb_players order by last_seen desc nulls last limit 8;
+select n.id, n.name, (select count(*) from kb_cells c where c.nation_id = n.id) cur,
+       greatest(1, (select coalesce(sum(_kb_ce(p)),0) from kb_players p where p.nation_id = n.id) + n.delta) tgt, array_length(n.ex,1) ex
+  from kb_nations n where exists (select 1 from kb_players p where p.nation_id = n.id)
+   and (select count(*) from kb_cells c where c.nation_id = n.id) <> greatest(1, (select coalesce(sum(_kb_ce(p)),0) from kb_players p where p.nation_id = n.id) + n.delta);
+select count(*) from kb_players where nation_id is null or nation_id not in (select id from kb_nations);
+select count(*) nations_without_cap from kb_nations n where cap is null and exists (select 1 from kb_players p where p.nation_id = n.id);
