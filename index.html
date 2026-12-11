@@ -5936,6 +5936,7 @@ body.has-tabs #tabs { display: flex; }
       g.fillStyle = ownArr[i] ? nationColor(ownArr[i], (ownArr[i] === mine ? 48 : 60) + (hot ? 14 : 0)) : "#E8DDB5";
       g.fillRect(x * CELL, y * CELL, CELL + .2, CELL + .2);
     }
+    buildGold(g, N, memArr);
     // 境界線は種類ごとにまとめて描く（マスが多いので）
     var paths = {};
     function edge(x1, y1, x2, y2, col, w) { var k = col + "|" + w; (paths[k] = paths[k] || []).push(x1, y1, x2, y2); }
@@ -5948,6 +5949,7 @@ body.has-tabs #tabs { display: flex; }
         var n = nb[q];
         if (!land(n[0])) edge(n[1], n[2], n[3], n[4], "rgba(70,50,20,.65)", .8);
         else if (ownArr[n[0]] !== ownArr[i]) {
+          if (goldInfo && (ownArr[i] === goldId) !== (ownArr[n[0]] === goldId)) goldInfo.edge.push(n[1], n[2], n[3], n[4]);
           var sel = selNation && (ownArr[i] === selNation || ownArr[n[0]] === selNation);
           edge(n[1], n[2], n[3], n[4], sel ? "#F2B705" : "rgba(30,15,50,.55)", sel ? 2 : 1);
         } else if (ownArr[i] && memArr && memArr[n[0]] !== memArr[i]) edge(n[1], n[2], n[3], n[4], "rgba(255,255,255,.9)", 1.1);   // 同じ国のなかの、メンバーごとの境界
@@ -5959,7 +5961,121 @@ body.has-tabs #tabs { display: flex; }
       for (var t = 0; t < a.length; t += 4) { g.moveTo(a[t], a[t + 1]); g.lineTo(a[t + 2], a[t + 3]); }
       g.stroke();
     });
+    // 金の国の縁取り：外側に山吹色の太い線、内側に白い細い線（下絵に焼きこむ）
+    if (goldInfo && goldInfo.edge.length) {
+      var ep = new Path2D(), ea = goldInfo.edge;
+      for (var t2 = 0; t2 < ea.length; t2 += 4) { ep.moveTo(ea[t2], ea[t2 + 1]); ep.lineTo(ea[t2 + 2], ea[t2 + 3]); }
+      goldInfo.edgePath = ep;
+      g.lineCap = "round";
+      g.strokeStyle = "rgba(196,128,0,.95)"; g.lineWidth = 2.2; g.stroke(ep);
+      g.strokeStyle = "#FFD84A"; g.lineWidth = 1.3; g.stroke(ep);
+      g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = .5; g.stroke(ep);
+      g.lineCap = "butt";
+    }
   }
+
+  /* ---------- 金の国（歯学部の王のいる国）：金属の金色・きらめき・光の帯・星のまたたき ---------- */
+  var goldInfo = null, goldSparks = [], goldLast = 0;
+  function goldHash(i) { var h = (i ^ 0x5bd1e995) * 2654435761 >>> 0; h ^= h >>> 15; h = (h * 2246822519) >>> 0; return (h >>> 8) / 16777216; }
+  function buildGold(g, N, memArr) {
+    goldInfo = null; goldSparks = [];
+    if (goldId == null) return;
+    var cells = [], x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, i;
+    for (i = 0; i < N; i++) if (ownArr[i] === goldId) {
+      var cx = cellX(i), cy = cellY(i); cells.push(i);
+      if (cx < x0) x0 = cx; if (cy < y0) y0 = cy; if (cx > x1) x1 = cx; if (cy > y1) y1 = cy;
+    }
+    if (!cells.length) return;
+    var X0 = x0 * CELL, Y0 = y0 * CELL, X1 = (x1 + 1) * CELL, Y1 = (y1 + 1) * CELL, W = X1 - X0, H = Y1 - Y0;
+    // 磨いた金属のような、斜めの金のグラデーション（濃い金→黄→白に近い光→黄→濃い金…）
+    var gr = g.createLinearGradient(X0, Y0, X0 + W, Y0 + H * 1.15);
+    [[0, "#8C5A00"], [.10, "#C98E0A"], [.20, "#FFD23F"], [.27, "#FFF6C9"], [.32, "#FFE066"], [.45, "#D9A21B"], [.55, "#A66C00"],
+     [.66, "#E8B52A"], [.74, "#FFF3B0"], [.79, "#FFFDF0"], [.84, "#FFD84A"], [.93, "#C48A0C"], [1, "#8C5A00"]].forEach(function (st) { gr.addColorStop(st[0], st[1]); });
+    g.fillStyle = gr;
+    var path = new Path2D(), run = -1, rx = 0, ry = 0, rl = 0;
+    function flush() { if (rl) { path.rect(rx * CELL, ry * CELL, rl * CELL, CELL); rl = 0; } }
+    cells.forEach(function (c) {
+      var cx = cellX(c), cy = cellY(c);
+      g.fillRect(cx * CELL, cy * CELL, CELL + .2, CELL + .2);
+      if (rl && cy === ry && cx === rx + rl) rl++; else { flush(); rx = cx; ry = cy; rl = 1; }
+    });
+    flush();
+    // 金箔のきらめき：マスごとに、白い粒と、ほんのり暗い粒をまぶす
+    cells.forEach(function (c) {
+      var h = goldHash(c), cx = cellX(c) * CELL, cy = cellY(c) * CELL;
+      if (h < .22) { g.fillStyle = "rgba(255,255,255," + (.25 + h * 2.4).toFixed(2) + ")"; g.fillRect(cx + CELL * (.15 + h), cy + CELL * (.6 - h), CELL * .32, CELL * .32); }
+      else if (h > .86) { g.fillStyle = "rgba(110,62,0,.18)"; g.fillRect(cx + CELL * .5, cy + CELL * .2, CELL * .4, CELL * .4); }
+      else if (h > .5 && h < .58) { g.fillStyle = "rgba(255,250,210,.55)"; g.fillRect(cx + CELL * .3, cy + CELL * .3, CELL * .15, CELL * .15); }
+    });
+    // 同じ国のなかのメンバーの境界は、金の上でも見えるよう白で
+    if (memArr) {
+      g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = .9; g.beginPath();
+      cells.forEach(function (c) {
+        var lx = c % MAP_W, px = cellX(c) * CELL, py = cellY(c) * CELL;
+        if (lx < MAP_W - 1 && ownArr[c + 1] === goldId && memArr[c + 1] !== memArr[c]) { g.moveTo(px + CELL, py); g.lineTo(px + CELL, py + CELL); }
+        if (ownArr[c + MAP_W] === goldId && memArr[c + MAP_W] !== memArr[c]) { g.moveTo(px, py + CELL); g.lineTo(px + CELL, py + CELL); }
+      });
+      g.stroke();
+    }
+    goldInfo = { cells: cells, path: path, edge: [], edgePath: null, X0: X0, Y0: Y0, W: W, H: H };
+  }
+  // 4本の光の筋をもつ星（中心は白、まわりは黄色の光）
+  function goldStar(g, x, y, r, rot, a) {
+    var hg = g.createRadialGradient(x, y, 0, x, y, r * 1.7);
+    hg.addColorStop(0, "rgba(255,255,255," + (.95 * a).toFixed(3) + ")"); hg.addColorStop(.25, "rgba(255,244,170," + (.7 * a).toFixed(3) + ")");
+    hg.addColorStop(.6, "rgba(255,214,40," + (.25 * a).toFixed(3) + ")"); hg.addColorStop(1, "rgba(255,200,0,0)");
+    g.fillStyle = hg; g.beginPath(); g.arc(x, y, r * 1.7, 0, 6.2832); g.fill();
+    g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = "rgba(255,255,255," + a.toFixed(3) + ")";
+    for (var k = 0; k < 2; k++) {
+      var L = k ? r * .62 : r, w = r * .13;
+      g.beginPath(); g.moveTo(0, -L); g.quadraticCurveTo(w, -w, L, 0); g.quadraticCurveTo(w, w, 0, L); g.quadraticCurveTo(-w, w, -L, 0); g.quadraticCurveTo(-w, -w, 0, -L); g.fill();
+      g.rotate(Math.PI / 4);
+    }
+    g.restore();
+  }
+  function drawGold(g, S, LZ) {
+    var G = goldInfo; if (!G) return;
+    var t = performance.now() / 1000;
+    // 縁の光：山吹色の光がゆっくり脈打つ
+    if (G.edgePath) {
+      g.save(); g.lineCap = "round";
+      g.shadowColor = "rgba(255,221,64,1)"; g.shadowBlur = 10 + 7 * Math.sin(t * 2.1);
+      g.strokeStyle = "rgba(255,246,200," + (.55 + .3 * Math.sin(t * 2.1)).toFixed(3) + ")"; g.lineWidth = 1.2 * LZ + .4;
+      g.stroke(G.edgePath); g.restore();
+    }
+    g.save(); g.clip(G.path);
+    var dx = 1, dy = .55, len = G.W + G.H * .6;
+    // 光の帯：白い光が斜めに走り抜ける（3.6秒ごと）
+    var ph = (t % 3.6) / 3.6, bw = Math.max(26, len * .09), c = -bw * 2 + ph * (len + bw * 4);
+    var ox = G.X0 + c, oy = G.Y0;
+    var gb = g.createLinearGradient(ox - bw * dx, oy - bw * dy, ox + bw * dx, oy + bw * dy);
+    gb.addColorStop(0, "rgba(255,240,150,0)"); gb.addColorStop(.35, "rgba(255,236,120,.28)"); gb.addColorStop(.47, "rgba(255,255,235,.8)");
+    gb.addColorStop(.5, "rgba(255,255,255,.95)"); gb.addColorStop(.53, "rgba(255,255,235,.8)"); gb.addColorStop(.65, "rgba(255,236,120,.28)"); gb.addColorStop(1, "rgba(255,240,150,0)");
+    g.fillStyle = gb; g.fillRect(G.X0, G.Y0, G.W, G.H);
+    // ゆっくりした、幅の広いゆらめき
+    var ph2 = (t % 7.5) / 7.5, bw2 = len * .3, c2 = len + bw2 - ph2 * (len + bw2 * 2);
+    var gw = g.createLinearGradient(G.X0 + c2 - bw2, G.Y0 + bw2 * .3, G.X0 + c2 + bw2, G.Y0 - bw2 * .3);
+    gw.addColorStop(0, "rgba(255,255,220,0)"); gw.addColorStop(.5, "rgba(255,255,220,.22)"); gw.addColorStop(1, "rgba(255,255,220,0)");
+    g.fillStyle = gw; g.fillRect(G.X0, G.Y0, G.W, G.H);
+    g.restore();
+    // 星のまたたき：ランダムな場所で、生まれて、強く光って、消える
+    var want = Math.max(6, Math.min(26, Math.round(G.cells.length / 120)));
+    goldSparks = goldSparks.filter(function (sp) { return t - sp.t0 < sp.d; });
+    while (goldSparks.length < want) goldSparks.push({ i: G.cells[(Math.random() * G.cells.length) | 0], t0: t - Math.random() * (goldSparks.length ? 0 : 1), d: .9 + Math.random() * 1.4, s: .6 + Math.random() * .9, r0: Math.random() * 3 });
+    goldSparks.forEach(function (sp) {
+      var p = (t - sp.t0) / sp.d; if (p < 0) return;
+      var a = Math.pow(Math.sin(Math.PI * p), 1.6), r = (4.5 + 4 * sp.s) * a * LZ * 1.4;
+      if (r < .4) return;
+      goldStar(g, cellX(sp.i) * CELL + CELL / 2, cellY(sp.i) * CELL + CELL / 2, r, sp.r0 + t * .6, Math.min(1, a * 1.15));
+    });
+  }
+  // 金の国が見えている間は、なめらかに動かす（1秒に約25回描き直す）
+  (function goldLoop() {
+    requestAnimationFrame(goldLoop);
+    if (!goldInfo || document.hidden || !world || $("world").hidden) return;
+    var now = performance.now(); if (now - goldLast < 40) return; goldLast = now;
+    drawMap();
+  })();
 
   function drawMap() {
     var cv = $("mapCv"), g = cv.getContext("2d");
@@ -5973,9 +6089,17 @@ body.has-tabs #tabs { display: flex; }
     var V = mapView, S = mapScale(), LZ = 1 / Math.sqrt(S);
     g.setTransform(S, 0, 0, S, -V.x * S, -V.y * S);
     g.drawImage(baseCv, WB.x * CELL, WB.y * CELL, WB.w * CELL, WB.h * CELL);
+    drawGold(g, S, LZ);
     if (world) {
-      var sx = {}, sy = {}, cn = {};
-      world.cells.forEach(function (c) { var n = c[1]; sx[n] = (sx[n] || 0) + cellX(c[0]); sy[n] = (sy[n] || 0) + cellY(c[0]); cn[n] = (cn[n] || 0) + 1; });
+      // 国ごとのマスの合計（名前の位置）は、地図が変わったときだけ数え直す（金の国のきらめきで毎秒何度も描くため）
+      if (!world._sum || world._sumKey !== baseKey) {
+        var s0x = {}, s0y = {}, c0n = {};
+        world.cells.forEach(function (c) { var n = c[1]; s0x[n] = (s0x[n] || 0) + cellX(c[0]); s0y[n] = (s0y[n] || 0) + cellY(c[0]); c0n[n] = (c0n[n] || 0) + 1; });
+        var mx0 = {}, my0 = {}, mc0 = {};
+        if (rg) world.cells.forEach(function (c) { var k = c[1] + ":" + rg.arr[c[0]]; mx0[k] = (mx0[k] || 0) + cellX(c[0]); my0[k] = (my0[k] || 0) + cellY(c[0]); mc0[k] = (mc0[k] || 0) + 1; });
+        world._sum = { sx: s0x, sy: s0y, cn: c0n, mx: mx0, my: my0, mc: mc0 }; world._sumKey = baseKey;
+      }
+      var sx = world._sum.sx, sy = world._sum.sy, cn = world._sum.cn;
       var LP = labelPos();
       drawBuildings(g, LZ * Math.min(1, 0.62 + (V.z - 1) * 0.19));   // いちばん縮小したときは小さめ、拡大するにつれて元の大きさへ
       g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
@@ -5989,13 +6113,20 @@ body.has-tabs #tabs { display: flex; }
           var lx = lp[0] * CELL + CELL / 2, ly = lp[1] * CELL + CELL / 2 + 8 * LZ;
           g.font = "bold " + ((cn[n.id] >= 300 ? 14 : 11) * LZ).toFixed(1) + "px sans-serif";
           var t = n.name.replace(/の国$/, "");
+          if (n.id === goldId) {
+            // 金の国の名前：黄色く光る縁どり＋白い縁＋こげ茶の文字
+            g.save(); g.shadowColor = "rgba(255,215,0,1)"; g.shadowBlur = 9 + 4 * Math.sin(performance.now() / 480);
+            g.lineWidth = 5 * LZ; g.strokeStyle = "rgba(255,226,90,.95)"; g.strokeText(t, lx, ly); g.restore();
+            g.lineWidth = 2.4 * LZ; g.strokeStyle = "#FFFDF2"; g.strokeText(t, lx, ly);
+            g.fillStyle = "#5A3500"; g.fillText(t, lx, ly);
+          } else {
           g.lineWidth = 3 * LZ; g.strokeStyle = "rgba(255,255,255,.9)"; g.strokeText(t, lx, ly);
           g.fillStyle = n.id === mine ? "#5B33B0" : "#1B1030"; g.fillText(t, lx, ly);
+          }
         }
       });
       // メンバーごとの領域の名前
-      var mx = {}, my = {}, mc = {};
-      if (rg) world.cells.forEach(function (c) { var k = c[1] + ":" + rg.arr[c[0]]; mx[k] = (mx[k] || 0) + cellX(c[0]); my[k] = (my[k] || 0) + cellY(c[0]); mc[k] = (mc[k] || 0) + 1; });
+      var mx = world._sum.mx, my = world._sum.my, mc = world._sum.mc;
       g.font = "bold " + (9 * LZ).toFixed(1) + "px sans-serif";
       world.nations.forEach(function (n) {
         var L = rg && rg.list[n.id]; if (!L || L.names.length < 2) return;
