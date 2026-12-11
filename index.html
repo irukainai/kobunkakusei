@@ -5587,8 +5587,17 @@ body.has-tabs #tabs { display: flex; }
     wbCache = { x: b[0], y: b[1], w: b[2] - b[0], h: b[3] - b[1], isles: any }; wbMask = landMask; return wbCache;
   }
   var landN = 0, tapMem = null, landMask = null, world = null, meInfo = null, selNation = null, ownArr = [], warCtx = null, worldMsgT = 0;
-  function hueOf(id) { return (id * 137) % 360; }
-  function nationColor(id, l) { return "hsl(" + hueOf(id) + ",65%," + (l || 56) + "%)"; }
+  // 歯学部の王のいる国は金色。ほかの国は、金色とまぎれないよう黄色のあたりの色を避ける
+  var GOLD_WHO = "歯学部の王", goldId = null;
+  function findGold() {
+    goldId = null;
+    ((world && world.nations) || []).forEach(function (n) { if ((n.members || []).some(function (m) { return m.n === GOLD_WHO || m.name === GOLD_WHO; })) goldId = n.id; });
+  }
+  function hueOf(id) { var h = (id * 137) % 360; return h >= 28 && h <= 64 ? (h + 40) % 360 : h; }
+  function nationColor(id, l) {
+    if (id != null && id === goldId) return "hsl(45,92%," + Math.max(38, Math.min(70, (l || 56) - 6)) + "%)";
+    return "hsl(" + hueOf(id) + ",65%," + (l || 56) + "%)";
+  }
   function myNationId() { return meInfo && meInfo.nation ? meInfo.nation.id : null; }
   function wmsg(t) { $("worldMsg").textContent = t || ""; clearTimeout(worldMsgT); if (t) worldMsgT = setTimeout(function () { $("worldMsg").textContent = ""; }, 6000); }
   function auth(extra) { var o = { p_id: player.key, p_ph: player.ph }; for (var k in extra) o[k] = extra[k]; return o; }
@@ -5622,7 +5631,7 @@ body.has-tabs #tabs { display: flex; }
     try {
       var w = await rpc("kb_world", {});
       if (!landMask || (w.lm && w.lm !== landN)) { landMask = await rpc("kb_land_mask", {}); landN = (landMask.match(/1/g) || []).length; }
-      world = w; world._t = Date.now(); nameNations(); return true;
+      world = w; world._t = Date.now(); nameNations(); findGold(); return true;
     }
     catch (e) { return false; }
   }
