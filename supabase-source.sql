@@ -1415,3 +1415,16 @@ begin
     insert into public.kb_meta values ('worldmap-1');
   end if;
 end $$;
+
+-- ---------- 目標の広さに届いていない国を、時間の制限なしに広げる（一度だけ。世界地図にしたあとに仲間が増えた国など） ----------
+do $$
+declare n bigint;
+begin
+  if not exists (select 1 from public.kb_meta where k = 'catchup-2') then
+    perform set_config('kb.dl', 'infinity', true);
+    for n in select id from public.kb_nations q where exists (select 1 from public.kb_players p where p.nation_id = q.id) order by id loop
+      perform public._kb_rebalance(n);
+    end loop;
+    insert into public.kb_meta values ('catchup-2');
+  end if;
+end $$;
