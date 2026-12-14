@@ -600,7 +600,7 @@ body.has-tabs #tabs { display: flex; }
 .map-wrap { position: relative; }
 .map-zoom { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .map-zoom button { width: 36px; height: 36px; border: 2px solid var(--ink); background: #fff; color: var(--ink); font: 900 1.25rem/1 var(--f-body); box-shadow: 2px 2px 0 var(--ink); cursor: pointer; padding: 0; }
-.map-zoom button.wide { font-size: .72rem; }
+.map-zoom button.wide { font-size: .72rem; white-space: nowrap; width: auto; min-width: 36px; padding: 0 5px; }
 .map-zoom button:disabled { opacity: .4; cursor: default; }
 /* 地図の大画面表示（画面いっぱいに地図を出す） */
 .map-wrap.big { position: fixed; inset: 0; z-index: 300; background: #9CC9E8; display: flex; align-items: center; justify-content: center; }
@@ -1599,8 +1599,8 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 <div class="intro" id="news" hidden role="dialog" aria-modal="true" aria-labelledby="newsT">
   <div class="intro-card news-card">
     <p class="news-tag">UPDATE</p>
-    <h2 id="newsT">天下取りの地図が世界地図に</h2>
-    <p class="news-lead">海の島がなくなり、本土が世界地図のかたちになりました。陸地はこれまでの約1.85倍です。</p>
+    <h2 id="newsT">天下取りの世界地図がさらに広く</h2>
+    <p class="news-lead">世界地図がもう一回り広がり、陸地が約1.7倍（島があったころの約3倍）になりました。それぞれの国は、今までの場所のあたりで同じ広さに広げ直しました。</p>
     <ul>
       <li><b>🌏 世界地図</b>　太平洋を真ん中にした世界地図です。ユーラシア・アフリカ・アメリカ・オーストラリアなど、大陸ごとに広がっています。</li>
       <li><b>🏳 国は新しい場所へ</b>　すべての国が、大陸の上の新しい場所に移りました。国の広さ（マス数）はこれまでと同じです。</li>
@@ -5584,12 +5584,12 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
   $("openDue").addEventListener("click", startDue);
 
   /* ---------- 天下取り：地図・同盟・戦争 ---------- */
-  var MAP_W = 760, MAP_H = 291, CELL = 4, WAR_NQ = 10, WAR_MS = 12000, TA_MS = 60000, TA_PEN = 20000;
+  var MAP_W = 1000, MAP_H = 383, CELL = 4, WAR_NQ = 10, WAR_MS = 12000, TA_MS = 60000, TA_PEN = 20000;
 
   // 海上鉄道の島：マス番号は 23940 + (k-1)*19000 + ly*190 + lx。地図の上では本土の沖 (ox+lx, oy+ly) に描く
   var ISLE_BASE = 23940, ISLE_SZ = 19000, ISLE_ROWS = 100,
       ISLE_POS = [],
-      MAIN_N = MAP_W * MAP_H;   // 世界地図のかたちの本土（横760・縦291）。海上鉄道の島はなくなった
+      MAIN_N = MAP_W * MAP_H;   // 世界地図のかたちの本土（横1000・縦383）。海上鉄道の島はなくなった
   function cellX(i) { if (i < MAIN_N) return i % MAP_W; var k = ((i - ISLE_BASE) / ISLE_SZ | 0) + 1, r = (i - ISLE_BASE) % ISLE_SZ; return (ISLE_POS[k] || [0, 0])[0] + r % MAP_W; }
   function cellY(i) { if (i < MAIN_N) return (i / MAP_W) | 0; var k = ((i - ISLE_BASE) / ISLE_SZ | 0) + 1, r = (i - ISLE_BASE) % ISLE_SZ; return (ISLE_POS[k] || [0, 0])[1] + ((r / MAP_W) | 0); }
   function cellAt(x, y) {
@@ -7124,7 +7124,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 
   document.addEventListener("click", function () { if (player && !window.__askedN) { window.__askedN = 1; askNotify(); } });
   var INTRO_KEY = "kobun-intro-done";
-  var NEWS_KEY = "kobun-news-20261211w";
+  var NEWS_KEY = "kobun-news-20261214w";
   function closeIntro() { $("intro").hidden = true; try { localStorage.setItem(INTRO_KEY, "1"); localStorage.setItem(NEWS_KEY, "1"); } catch (e) {} }
   /* アップデートのお知らせ：一度だけ表示（はじめての人には遊び方を出すので、お知らせは出さない） */
   function closeNews() { $("news").hidden = true; try { localStorage.setItem(NEWS_KEY, "1"); } catch (e) {} }
